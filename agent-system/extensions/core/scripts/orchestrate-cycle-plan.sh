@@ -220,12 +220,17 @@
 # `dispatch[]`'s own `phase` vocabulary (which stays exactly {research, plan, implement} so the
 # `--phase` contract of orchestrate-cycle-postflight.sh is never touched by an aux row). Rows are
 # `{task, kind, agent, model, dispatch_file, orchestrator_mode: false}` with
-# `kind ∈ {drift-inspection, blocker-research, plan-revision, divergence-audit}` and a FIXED
-# `agent` chosen by `orchestrate-build-aux-dispatch.sh`'s own emitting logic (`fork`, `fork`,
-# `reviser-agent`, and the task's own already-resolved `research_agents[t]` respectively) — never
-# resolved through `command-route-agent.sh`. Emitted from `aux_pending[task]` (written by
-# orchestrate-cycle-postflight.sh's WORK (k) — divergence-audit under hard mode, drift-inspection
-# or blocker-research under base mode) and from the blocker-research/drift-inspection CHAIN
+# `kind ∈ {drift-inspection, blocker-research, plan-revision, divergence-audit, probe,
+# scribe-pass}` and a FIXED `agent` chosen by `orchestrate-build-aux-dispatch.sh`'s own emitting
+# logic (`fork`, `fork`, `reviser-agent`, the task's own already-resolved `research_agents[t]`,
+# `fork`, and `scribe-agent` respectively) — never resolved through `command-route-agent.sh`.
+# `scribe-pass` is written by `postflight-scribe-pass.sh` (core-shipped, unguarded, called from
+# BOTH task-completion paths — see that script's own header), never from WORK (k) below, and is
+# cleared the moment it is read here rather than confirm-then-cleared (no escalation-cap
+# machinery; see its own case arm further down). Every other kind is emitted from
+# `aux_pending[task]` (written by orchestrate-cycle-postflight.sh's WORK (k) — divergence-audit
+# under hard mode, drift-inspection or blocker-research under base mode) and from the
+# blocker-research/drift-inspection CHAIN
 # (`${TASK_DIR}/.blocker-research.json` / `.drift-inspection.json`, written by a PRIOR cycle's own
 # aux dispatch once it actually runs), which take priority over a fresh `aux_pending` entry for
 # the SAME task this cycle and produce a `plan-revision` row instead. Aux rows never reach
@@ -1954,6 +1959,8 @@ declare -A aux_consume_blocker_file=()  # t -> true: rm .blocker-research.json i
 declare -A aux_consume_drift_file=()    # t -> true: rm .drift-inspection.json in the live-only half
 declare -A aux_consume_probe_file=()    # t -> true: rm .probe-result.json in the live-only half
 declare -A aux_emit_question=()         # probe only
+declare -A aux_emit_due_layers=()       # scribe-pass only: comma-joined ext_name:layer_id pairs
+declare -A aux_consume_scribe_file=()   # t -> true: rm .scribe-pending.json in the live-only half
 # route_probe_answer is read by the build_args block forwarding --probe-answer to
 # orchestrate-build-dispatch.sh for a plan-phase dispatch, same consumption shape as
 # route_spec_from_report/route_plan_tier declared near apply_route_verdict_policy below.
@@ -2112,6 +2119,19 @@ for t in "${task_args[@]}"; do
       aux_emit_kind[$t]="probe"
       aux_emit_question[$t]=$(echo "$aux_pending_json" | jq -r '.question // "Unspecified question"')
       ;;
+    scribe-pass)
+      # No cap check, no confirm-then-clear: per the implementation plan's own Decisions
+      # ("queued at most once per carrier write, never re-queued on failure"), a scribe-pass
+      # obligation is cleared the moment it is read here, whether or not the resulting aux
+      # dispatch later succeeds. The durable .scribe-pending.json carrier this same
+      # aux_pending[t] entry was written alongside (postflight-scribe-pass.sh) is consumed
+      # (removed) in the SAME live-only pass below, so neither this cycle's own emission nor a
+      # later /scribe N can double-dispatch the same obligation.
+      aux_emit_kind[$t]="scribe-pass"
+      aux_emit_due_layers[$t]=$(echo "$aux_pending_json" | jq -r '(.due_layers // []) | map(.ext_name + ":" + .layer_id) | join(",")')
+      aux_clear_pending[$t]="true"
+      aux_consume_scribe_file[$t]="true"
+      ;;
     *)
       aux_clear_pending[$t]="true"
       continue
@@ -2137,6 +2157,7 @@ aux_fixed_agent() {
     drift-inspection|blocker-research|probe) echo "fork" ;;
     plan-revision) echo "reviser-agent" ;;
     divergence-audit) mt_get --arg t "$t" '.research_agents[$t] // "general-research-agent"' ;;
+    scribe-pass) echo "scribe-agent" ;;
     *) echo "" ;;
   esac
 }
@@ -2187,6 +2208,9 @@ else
         ;;
       probe)
         build_aux_args+=(--probe-question "${aux_emit_question[$t]:-Unspecified question}")
+        ;;
+      scribe-pass)
+        build_aux_args+=(--due-layers "${aux_emit_due_layers[$t]:-}")
         ;;
     esac
 
@@ -2242,6 +2266,10 @@ else
     if [ "${aux_consume_probe_file[$t]:-}" = "true" ]; then
       aux_task_dir_abs2="${PROJECT_ROOT}/$(task_lookup_dir "$t" "${project_names[$t]}" "$PROJECT_ROOT")"
       rm -f "${aux_task_dir_abs2}/.probe-result.json"
+    fi
+    if [ "${aux_consume_scribe_file[$t]:-}" = "true" ]; then
+      aux_task_dir_abs2="${PROJECT_ROOT}/$(task_lookup_dir "$t" "${project_names[$t]}" "$PROJECT_ROOT")"
+      rm -f "${aux_task_dir_abs2}/.scribe-pending.json"
     fi
   done
   mt_save

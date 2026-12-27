@@ -2153,6 +2153,18 @@ ${skel_bullets}" \
               "${SKILL_REPO_ROOT}/.claude/scripts/postflight-sapience-notes.sh" --task-dir "$TASK_DIR" \
               --task "$task_number" --session-id "$session_id" --phase implement \
               ${handoff_dispatch_seq:+--dispatch-seq "$handoff_dispatch_seq"} || echo "Note: postflight sapience note write failed (non-fatal)" >&2
+            # Scribe-pass pre-check (core dimension, always on -- never presence-guarded the way
+            # the sapience call above is, since scribe-agent/postflight-scribe-pass.sh ship with
+            # core itself rather than an optional extension). Same gating as the sapience call
+            # (postflight_rc==0 only -- see that call's own comment immediately above for why),
+            # and the same two-call-site anchoring shape: this script's own $defect_store is
+            # passed through so a due layer can be emitted as an aux_dispatch[] row THIS SAME
+            # invocation, in addition to the durable .scribe-pending.json carrier
+            # postflight-scribe-pass.sh always writes regardless.
+            bash "${SCRIPT_DIR}/postflight-scribe-pass.sh" --task-dir "$TASK_DIR" \
+              --task "$task_number" --session-id "$session_id" --phase implement \
+              --defect-store "$defect_store" \
+              ${handoff_dispatch_seq:+--dispatch-seq "$handoff_dispatch_seq"} || echo "Note: scribe-pass pre-check failed (non-fatal)" >&2
           fi
           fi
         else

@@ -5,7 +5,8 @@
 # Purpose: single-task Stage 5a (Drift Inspection), Stage 5b's H5 three-strikes divergence-audit
 # dispatch, and Stage 6 (Blocker Escalation)'s research-fork/plan-revision steps each used to
 # author their own inline Agent-tool prompt. This script is their batch-engine replacement for
-# FOUR fixed-agent, non-task-type-routed dispatch kinds: writes
+# SIX fixed-agent, non-task-type-routed dispatch kinds (originally four; `probe` and
+# `scribe-pass` were added later -- see each kind's own arm below): writes
 # `specs/{NNN}_{slug}/.dispatch/{seq}-aux-{kind}.md` carrying the kind's prompt content and the
 # same "read your dispatch file first" pointer convention orchestrate-build-dispatch.sh uses, and
 # prints `{dispatch_file, agent, model}` so the caller (orchestrate-cycle-plan.sh) can build an
@@ -28,6 +29,7 @@
 #                        "general-research-agent" default — never re-resolved here)
 #   probe             -> fork (same single-question, carrier-file shape as drift-inspection and
 #                        blocker-research)
+#   scribe-pass       -> scribe-agent (fixed; the one per-task postflight documentation pass)
 #
 # Usage:
 #   orchestrate-build-aux-dispatch.sh <task_number> <kind> --session SID --seq N
@@ -43,6 +45,8 @@
 #     --target "..." --verbatim-goal "..." --research-agent NAME
 #     # probe (required):
 #     --probe-question "..."
+#     # scribe-pass (required):
+#     --due-layers "ext1:layer1,ext2:layer2,..."
 #
 # Output: a single line of compact JSON on stdout:
 #   {"dispatch_file": "<absolute path>", "agent": "<fixed agent name>", "model": "<model|>"}
@@ -67,9 +71,9 @@ Usage: orchestrate-build-aux-dispatch.sh <task_number> <kind> --session SID --se
          [--dispatch-start-ts TS] [--plan-path PATH] [--blocker-desc "..."]
          [--revision-reason blocker|drift] [--findings-summary "..."]
          [--drift-pct N] [--drift-summary "..."] [--target "..."] [--verbatim-goal "..."]
-         [--research-agent NAME] [--probe-question "..."]
+         [--research-agent NAME] [--probe-question "..."] [--due-layers "..."]
 
-<kind> is one of: drift-inspection | blocker-research | plan-revision | divergence-audit | probe
+<kind> is one of: drift-inspection | blocker-research | plan-revision | divergence-audit | probe | scribe-pass
 USAGE
 }
 
@@ -82,9 +86,9 @@ task_number="$1"; shift
 kind="$1"; shift
 
 case "$kind" in
-  drift-inspection|blocker-research|plan-revision|divergence-audit|probe) ;;
+  drift-inspection|blocker-research|plan-revision|divergence-audit|probe|scribe-pass) ;;
   *)
-    echo "ERROR: orchestrate-build-aux-dispatch.sh: kind must be drift-inspection|blocker-research|plan-revision|divergence-audit|probe, got '$kind'" >&2
+    echo "ERROR: orchestrate-build-aux-dispatch.sh: kind must be drift-inspection|blocker-research|plan-revision|divergence-audit|probe|scribe-pass, got '$kind'" >&2
     usage >&2
     exit 2
     ;;
@@ -103,6 +107,7 @@ target=""
 verbatim_goal=""
 research_agent=""
 probe_question=""
+due_layers=""
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -119,6 +124,7 @@ while [ "$#" -gt 0 ]; do
     --verbatim-goal) verbatim_goal="${2:-}"; shift 2 ;;
     --research-agent) research_agent="${2:-}"; shift 2 ;;
     --probe-question) probe_question="${2:-}"; shift 2 ;;
+    --due-layers) due_layers="${2:-}"; shift 2 ;;
     --help|-h) usage; exit 0 ;;
     *)
       echo "ERROR: orchestrate-build-aux-dispatch.sh: unrecognized argument: $1" >&2
@@ -130,6 +136,12 @@ done
 
 if [ "$kind" = "probe" ] && [ -z "$probe_question" ]; then
   echo "ERROR: orchestrate-build-aux-dispatch.sh: kind=probe requires --probe-question" >&2
+  usage >&2
+  exit 2
+fi
+
+if [ "$kind" = "scribe-pass" ] && [ -z "$due_layers" ]; then
+  echo "ERROR: orchestrate-build-aux-dispatch.sh: kind=scribe-pass requires --due-layers" >&2
   usage >&2
   exit 2
 fi
@@ -171,6 +183,7 @@ case "$kind" in
   drift-inspection|blocker-research|probe) agent="fork" ;;
   plan-revision) agent="reviser-agent" ;;
   divergence-audit) agent="${research_agent:-general-research-agent}" ;;
+  scribe-pass) agent="scribe-agent" ;;
 esac
 
 # ─── Model resolution: the resolved agent's OWN frontmatter `model:` line, never --model/effort
@@ -255,6 +268,9 @@ case "$kind" in
     # Same unconditional-write insistence clause blocker-research uses above: the following
     # plan dispatch reads only this carrier file, never this fork's own returned text.
     prompt="Answer this single bounded question for task ${task_number}: ${probe_question}. Research only as much as needed to answer it directly -- this is a cheap, bounded probe, not an open-ended research round, and it produces no plan artifact. Write compact JSON to '${TASK_DIR_ABS}/.probe-result.json' with fields: verdict (string, one of 'answered' or 'inconclusive'), answer (string, the direct answer), evidence (array of strings, the signals that produced the answer). Write this file every time, unconditionally, regardless of what you also report in your own returned text — it is the ONLY carrier the next cycle's plan dispatch reads, and a response that describes findings without writing it leaves nothing for that dispatch to act on. The file is read ONCE, by the next cycle's orchestrate-cycle-plan.sh, which inlines the answer into that plan dispatch's own prompt and then DELETES it."
+    ;;
+  scribe-pass)
+    prompt="SCRIBE PASS for task ${task_number}, already [COMPLETED]. Due documentation layer(s) (ext_name:layer_id pairs, re-resolve each fresh via doc_layers_resolve rather than trusting this list as still current): ${due_layers}. For each due layer: reconcile its declared paths against the standard it names, run its own lint, commit any resulting edits through scripts/git-commit-scoped.sh, then draft (never publish) PR-body and comment prose under specs/{NNN}_{SLUG}/scribe/ per context/contracts/scribe-prose.md. Read your own agent file (agents/scribe-agent.md) for the full execution flow and hard boundaries before doing anything else."
     ;;
 esac
 

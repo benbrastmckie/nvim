@@ -177,30 +177,38 @@ command-registration) alongside unmapped markdown.
 
 ---
 
-### Phase 3: The Pre-Check, the Durable Carrier, and the Sixth Aux Kind [NOT STARTED]
+### Phase 3: The Pre-Check, the Durable Carrier, and the Sixth Aux Kind [COMPLETED]
 
 **Goal**: A completing task whose changed paths make a layer due queues exactly one scribe pass,
 durably; one that makes none due queues zero and costs no agent call.
 
 **Tasks**:
-- [ ] Write `scripts/postflight-scribe-pass.sh`: resolve changed paths, run
+- [x] Write `scripts/postflight-scribe-pass.sh`: resolve changed paths, run
       `doc_layers_resolve | doc_layers_match`, and on a non-empty result write both the durable
       `.scribe-pending.json` carrier and `aux_pending[task] = {kind: "scribe-pass", due_layers:
       [...]}`; on an empty result write neither and exit 0 silently. Apply the due-layer cap from
       Decisions, logging the remainder via `issue-record.sh`. Every failure path is non-fatal:
-      log and exit 0.
-- [ ] Wire the call into `orchestrate-cycle-postflight.sh` at the `postflight_rc -eq 0` branch,
+      log and exit 0. *(completed: changed-path source is .return-meta.json's modified_files;
+      aux_pending write is conditional on an optional --defect-store argument since this script
+      has no multi-task runtime-file access of its own — see Decisions/deviation note below)*
+- [x] Wire the call into `orchestrate-cycle-postflight.sh` at the `postflight_rc -eq 0` branch,
       alongside the sapience-notes call and after the dispatch-metrics and observer writes,
-      unguarded.
-- [ ] Add `scribe-pass` as a sixth kind to `orchestrate-build-aux-dispatch.sh`: widen the kind
+      unguarded. *(completed; also wired into reconcile-task-status.sh's implementing-> and
+      partial->completed arms, mirroring postflight-sapience-notes.sh's own two-call-site
+      anchoring exactly, to satisfy the Description's "runs on both completion paths" —
+      see deviation note below)*
+- [x] Add `scribe-pass` as a sixth kind to `orchestrate-build-aux-dispatch.sh`: widen the kind
       validation and usage text, fix `agent="scribe-agent"`, forward the due-layers list the way
-      `divergence-audit` forwards `--target`/`--verbatim-goal`.
-- [ ] Add the `scribe-pass` arm to `orchestrate-cycle-plan.sh`'s aux-decision `case`, clearing at
+      `divergence-audit` forwards `--target`/`--verbatim-goal`. *(completed)*
+- [x] Add the `scribe-pass` arm to `orchestrate-cycle-plan.sh`'s aux-decision `case`, clearing at
       emission and touching no counter; consume and remove `.scribe-pending.json` when the row is
-      emitted, so the two consumers cannot double-dispatch.
+      emitted, so the two consumers cannot double-dispatch. *(completed)*
 - [ ] Contingency: if the one-shot-vs-re-triggered distinction needs a durable home, add
       `context/patterns/aux-dispatch-kind-taxonomy.md` and register it in `index-entries.json`
       with a `summary` written against that note's actual content.
+      *(deviation: skipped — the `scribe-pass` arm's own inline comment in
+      orchestrate-cycle-plan.sh carries the one-shot-vs-re-triggered distinction adequately, per
+      this task's own stated skip condition)*
 
 **Timing**: 2.5 hours
 

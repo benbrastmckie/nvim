@@ -386,6 +386,7 @@
       "parse-command-args.sh",
       "plan-cloud-target-harvest.sh",
       "plan-file-scope-harvest.sh",
+      "postflight-scribe-pass.sh",
       "reap-session-runtime-files.sh",
       "reap-tmp-sweep.sh",
       "reconcile-artifacts.sh",
