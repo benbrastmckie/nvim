@@ -4969,7 +4969,7 @@
     {
       "project_number": 932,
       "project_name": "rewrite_slice_command_around_two_workflows",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "title": "Rewrite /slice around the two landing workflows, cut by commit range",
       "description": "commands/slice.md is 2,356 lines for a command the operator uses two ways. Re-author it as a short command over those two: `--pr` (a series of requests against a release line) and `--stack` (squash commits fast-forwarded onto a local line such as `dev`), each resolving its target and mode from the landing line.\n\nWHAT.\n1. Division by commit range is the default. Unsliced work on the work ref is read as consecutive ranges, one per completed milestone and one per completed task for work in no milestone; each range becomes one `cut_commit` slice. Measured case (sapience-app, 2026-12-26): three tasks in no milestone, 41 + 7 + 9 commits ahead of `dev`, which milestone derivation could not divide at all. Path-grain division through `narrow` stays available on request for ranges that interleave.\n2. One proposal, one approval. The prompts that remain are the approval of the division and the one question before requests are opened.\n3. A guard that only blocks local, reversible work becomes a printed note or is removed: the milestone-maturity refusal and the plan carve-out logic it needs, the default review-and-revise pass (kept behind a flag), and the bar as anything but a printed figure.\n4. Arms the two workflows do not use are removed once research confirms no caller: the goal grain, the prep-task arm, and the append and repair arms where a re-cut on the same line does the job. Script subcommands left with no caller go with them.\n5. The command text documents the two workflows end to end, in the order the operator performs them.\n\nEDIT TARGETS: agent-system/extensions/git/commands/slice.md; agent-system/extensions/git/scripts/slice-series.sh and tests/test-slice-series.sh; agent-system/extensions/git/context/contracts/slice-landing-modes.md; agent-system/extensions/git/README.md.\n\nDONE WHEN: from a work ref with a `pr` series in flight, `/slice --stack` against a second line proposes one slice per completed range, builds them and fast-forwards the local line, with no refusal and one approval; `/slice --pr` still builds a series; the command text is under 600 lines (target, not measured); every refusal that remains names the irreversible or outward action it protects.\n\nRemoves: about 1,700 lines of command text and the script paths only the removed arms reach. Net: -1,500 or lower.\n",
@@ -4978,7 +4978,7 @@
         931
       ],
       "created": "2026-12-26T22:07:54Z",
-      "last_updated": "2026-12-27T00:22:58Z",
+      "last_updated": "2026-12-27T00:26:12Z",
       "session_id": "sess_1798323021_eb72d3",
       "artifacts": [
         {
@@ -5060,8 +5060,8 @@
       "next_artifact_number": 2,
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 4
+        "overrides": 2,
+        "consumed_seq": 5
       }
     },
     {

@@ -1,0 +1,9 @@
+[
+  {
+    "question": "The plan removes the --plan flag and its whole plan-document machinery (STEP 4a, the plan-resume short-circuit, the carve-out, the retired-match branch, the hand-authored-plans section), which the task description names only indirectly through item 3's 'the plan carve-out logic it needs' and item 4's 'arms the two workflows do not use'. It also removes slice-series.sh's next subcommand, the one subcommand left with no caller.",
+    "answer": "Remove --plan and the next subcommand entirely, as planned (Decisions D1 and D3)",
+    "cycle": 5,
+    "timestamp": "2026-12-27T00:26:05Z",
+    "description_fingerprint": "38c116580f487e1780fd7e61281b7dd307ebdb0a210c665b6eec992201d95d4e"
+  }
+]

@@ -1,7 +1,7 @@
 # Implementation Plan: Rewrite /slice around the two landing workflows, cut by commit range
 
 - **Task**: 932 - Rewrite /slice around the two landing workflows, cut by commit range
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 11 hours
 - **Dependencies**: 931 (complete) — its `series-find` and keyed `landing-mode` accessors are the
   infrastructure this task consumes; see Research Integration below
@@ -282,7 +282,7 @@ Phases within the same wave can execute in parallel. Phase 1 and Phase 2 touch d
 (`commands/slice.md` vs `scripts/slice-series.sh`). Phase 3 and Phase 4 likewise touch disjoint
 files and both only need Phase 1's settled STEP structure.
 
-### Phase 1: Re-author `commands/slice.md` around the two workflows [NOT STARTED]
+### Phase 1: Re-author `commands/slice.md` around the two workflows [COMPLETED]
 
 **Goal**: replace the 2,356-line command with a short document covering `--pr` and `--stack` end
 to end in operator order, with commit-range division as the default and the per-landing-line
@@ -290,62 +290,74 @@ resolution wired in.
 
 **Tasks**:
 
-- [ ] Re-measure `wc -l agent-system/extensions/git/commands/slice.md` at HEAD and record the
-      figure; confirm it still matches the 2,356 this plan recorded at `ee62c0bb4`.
-- [ ] **First, before any prose is drafted**: write out the per-landing-line resolution order
+- [x] Re-measure `wc -l agent-system/extensions/git/commands/slice.md` at HEAD and record the
+      figure; confirm it still matches the 2,356 this plan recorded at `ee62c0bb4`. *(completed:
+      confirmed 2,356 at HEAD before editing)*
+- [x] **First, before any prose is drafted**: write out the per-landing-line resolution order
       (D5) and the commit-range drafting algorithm (D4) as the document's own STEP 2 and STEP 4
       skeletons. Research names this wiring a prerequisite for the DONE WHEN scenario, not a
-      trailing cleanup.
-- [ ] Draft the new front matter: drop `--plan` and `--skip-review` from `argument-hint`, add
+      trailing cleanup. *(completed)*
+- [x] Draft the new front matter: drop `--plan` and `--skip-review` from `argument-hint`, add
       `--review`; drop `Bash(.claude/scripts/audit-task-proposals.sh:*)`,
       `Bash(.claude/scripts/manage-topics.sh:*)`, and `Bash(.claude/scripts/state-write.sh:*)`
       from `allowed-tools` if and only if the prep-task arm was their only consumer (confirm by
-      grep against the new text before removing any grant).
-- [ ] Rewrite Vocabulary: remove the **Plan** entry (D1); keep Work ref, Target, Series, Slice;
-      add **Landing line** as the `(work ref, target)` pair.
-- [ ] Rewrite Usage: `--pr | --stack | --review | --local-greenness`, their composition, and the
+      grep against the new text before removing any grant). *(completed: confirmed by grep — no
+      remaining consumer in the new text; also dropped the now-unused `Write` grant, since the
+      per-slice body-edit flow that was its only consumer is removed under D2)*
+- [x] Rewrite Vocabulary: remove the **Plan** entry (D1); keep Work ref, Target, Series, Slice;
+      add **Landing line** as the `(work ref, target)` pair. *(completed)*
+- [x] Rewrite Usage: `--pr | --stack | --review | --local-greenness`, their composition, and the
       flag-versus-stored-value note. State the mutual-exclusion refusal naming what it protects.
-- [ ] Rewrite STEP 1 (resolution): keep the unconditional `reconcile` pass and its
+      *(completed)*
+- [x] Rewrite STEP 1 (resolution): keep the unconditional `reconcile` pass and its
       dirtiness-gated commit; keep the integration-branch half of admission, which protects a
       commit landing on the wrong branch; remove the plan-resume short-circuit, the goal-grain
       branch, the maturity route lines, and the `milestone_maturity_member_report` call. A
       non-ready milestone prints its clause and refuses nothing. Remove the "No open milestone to
       resolve as the cut candidate" STOP outright — zero ready milestones is item 1's measured
-      case, not a stop condition.
-- [ ] Rewrite STEP 2 (the target, the landing line, the mode): build the candidate set from the
+      case, not a stop condition. *(completed: milestone/task maturity resolution moved entirely
+      into STEP 4's own unit-set walk, per D4)*
+- [x] Rewrite STEP 2 (the target, the landing line, the mode): build the candidate set from the
       `series-find` probe over declared `landing_lines`, the remote's default branch, the bases of
       the user's own open requests, and free entry. Move landing-mode resolution here. Key the
       series-lock refusal on the `(work ref, target)` survivor. Remove the plan-sourced carve-out
-      and all four of its outcomes.
-- [ ] Rewrite STEP 3 (the review pass): flag-gated on `--review`, default OFF. Keep the
+      and all four of its outcomes. *(completed)*
+- [x] Rewrite STEP 3 (the review pass): flag-gated on `--review`, default OFF. Keep the
       50-file/2,000-line loud-degrading threshold — it protects against an unscoped "nothing
-      found" on no stated basis.
-- [ ] Rewrite the bar line as exactly one printed figure. Remove the `over_bar_reason` UX, the
-      OVER marker, and the adjust-bar arm of the response loop.
-- [ ] Rewrite STEP 4 (the division): the D4 algorithm as the default; `narrow` path-grain on
+      found" on no stated basis. *(completed)*
+- [x] Rewrite the bar line as exactly one printed figure. Remove the `over_bar_reason` UX, the
+      OVER marker, and the adjust-bar arm of the response loop. *(completed: folded into STEP 4's
+      own printed block, immediately above the division)*
+- [x] Rewrite STEP 4 (the division): the D4 algorithm as the default; `narrow` path-grain on
       request at the revise arm; `check` as the single validator; the proposal table; one
       approval. Collapse the response loop to approve / revise / cancel. Remove trigger (B), the
-      prep-task arm, and the goal-grain drafting branch.
-- [ ] Rewrite STEP 5 (on approval): both modes build the whole series. Remove the
+      prep-task arm, and the goal-grain drafting branch. *(completed)*
+- [x] Rewrite STEP 5 (on approval): both modes build the whole series. Remove the
       append/repair/continuation/refusal four-way classification, replacing it with "`check`
       passes → write and build; `check` refuses → print it and point at `abandon`". Remove the
       `next`-driven one-slice-at-a-time branch (D3). Keep both modes' push lines and the
-      undecorated-invocation warning.
-- [ ] Rewrite STEP 6 (continue) per D2: `status`, merged marking, declared-but-unbuilt build,
+      undecorated-invocation warning. *(completed)*
+- [x] Rewrite STEP 6 (continue) per D2: `status`, merged marking, declared-but-unbuilt build,
       rebuild-due, the once-per-series merge-up, the stack-mode landing push, the ONE
       multi-select open question with the body printed beneath it, greenness, the CI tracker, and
       the base retarget. Remove the append-ready-milestone offer, the reviewer pool, and the
-      reviewer question.
-- [ ] Keep STEP 7 (open and retarget) substantially as-is — it is the one forge-write step and
+      reviewer question. *(completed)*
+- [x] Keep STEP 7 (open and retarget) substantially as-is — it is the one forge-write step and
       the outward action the one question protects. Drop only the reviewer parameter.
-- [ ] Rewrite the closing sections: keep "The visible stack and re-derive, never rebase", "One
+      *(completed)*
+- [x] Rewrite the closing sections: keep "The visible stack and re-derive, never rebase", "One
       invocation, one target", and "Agent Restrictions"; remove "Hand-authored and declared
-      plans" (D1).
-- [ ] Audit every surviving refusal against the DONE WHEN bar: each must name the irreversible or
+      plans" (D1). *(completed)*
+- [x] Audit every surviving refusal against the DONE WHEN bar: each must name the irreversible or
       outward action it protects (a push, a forge open, a commit on the wrong branch, a ref
       overwrite). A refusal that protects only local, reversible work becomes a printed note.
-- [ ] Record the final `wc -l` figure and state it against the 600-line target without asserting
-      conformance the figure contradicts.
+      *(completed: 3 `Refused:`-labeled refusals remain — mode mutual-exclusion, integration
+      branch, and series-lock — plus the unlabeled no-remote STOP and the `check`-refusal STOP in
+      STEP 5; each names the outward/irreversible action it protects)*
+- [x] Record the final `wc -l` figure and state it against the 600-line target without asserting
+      conformance the figure contradicts. *(completed: 829 lines, above both the 600-line target
+      and this plan's own ~705-line D6 budget; recorded as a measurement per Risks & Mitigations,
+      not a rollback trigger — see the phase's own issue-record entry)*
 
 **Timing**: 5 hours
 

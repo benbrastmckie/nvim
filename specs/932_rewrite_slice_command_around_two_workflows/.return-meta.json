@@ -1,41 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/932_rewrite_slice_command_around_two_workflows/plans/01_rewrite-slice-two-workflows.md",
-      "summary": "Five-phase, three-wave plan re-authoring commands/slice.md around --pr and --stack with commit-range division as the default, settling the four design questions research left open (--plan removal, the one-question STEP 6 shape, the commit-range drafting algorithm, the per-landing-line resolution order) and sequencing the test re-sync after the redeploy to close a deploy-tree-first true-read hazard."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "The plan is fully scoped against stable research; every design question research flagged is settled with grounds, all baselines are measured, and no further research, revision, or division is needed.",
-    "evidence": [
-      "validate-artifact.sh PASS with 0 warnings",
-      "plan-file-scope-harvest.sh yields 8 clean paths including the __WHOLE_TREE__ sentinel",
-      "test-slice-series.sh measured GREEN and verify-deploy.sh --only-gate 3,4 measured GREEN at starting commit ee62c0bb4",
-      "suite_selection_select run once per phase file set; per-phase Tier Justifications match those measured outputs"
-    ]
-  },
-  "user_decision": {
-    "question": "The plan removes the --plan flag and its whole plan-document machinery (STEP 4a, the plan-resume short-circuit, the carve-out, the retired-match branch, the hand-authored-plans section), which the task description names only indirectly through item 3's 'the plan carve-out logic it needs' and item 4's 'arms the two workflows do not use'. It also removes slice-series.sh's next subcommand, the one subcommand left with no caller.",
-    "options": [
-      "Remove --plan and the next subcommand entirely, as planned (Decisions D1 and D3)",
-      "Keep --plan as a trimmed 'write a division for later review' feature and leave ss_cmd_next in place unreferenced"
-    ],
-    "recommended": "Remove --plan and the next subcommand entirely, as planned (Decisions D1 and D3)",
-    "blocking": false
-  },
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 932 to execute the plan",
-  "phase_count": 5,
-  "estimated_hours": 11,
-  "dependency_waves": [[1, 2], [3, 4], [5]],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1798323021_eb72d3_932",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1798323021_eb72d3",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 5
+  "dispatch_seq": 6
 }
