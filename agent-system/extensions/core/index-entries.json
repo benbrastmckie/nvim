@@ -506,7 +506,7 @@
       "domain": "core",
       "subdomain": "guides",
       "summary": "Guide for creating new extensions",
-      "line_count": 394,
+      "line_count": 395,
       "keywords": [
         "guide",
         "extension",
@@ -1845,7 +1845,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Documentation standards: formatting, naming, README requirements, prohibited content",
-      "line_count": 362,
+      "line_count": 371,
       "keywords": [
         "standards",
         "documentation",

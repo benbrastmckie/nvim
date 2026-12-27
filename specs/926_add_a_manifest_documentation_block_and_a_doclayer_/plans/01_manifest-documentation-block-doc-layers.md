@@ -217,12 +217,16 @@ existing role, and reconcile the `line_count` surface the two context-file edits
       `creating-extensions.md` rather than restating the schema.
       *(completed: "### Declaring Documentation Ownership" added after the Key Differences
       table, before "## Cross-References")*
-- [ ] Regenerate the coupled line-count surface in this same phase:
+- [x] Regenerate the coupled line-count surface in this same phase:
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write`, which
       updates `agent-system/extensions/core/index-entries.json`'s `line_count` for the two
       context files this phase edits (measured at HEAD: `guides/extension-development.md` 394,
       `standards/documentation-standards.md` 362). Rule R fails on a numeric mismatch, so this
       is commit-blocking and belongs here, not in the redeploy phase.
+      *(completed: regenerated via `REPO_ROOT="$(pwd)" bash .../generate-context-line-counts.sh
+      --write` -- the source-store refusal guard needs the explicit `REPO_ROOT` bypass it
+      documents for itself; updated to 395 and 371 respectively (post-edit line counts); Rule R
+      confirmed clean via `check-extension-docs.sh --only core`)*
 
 **Timing**: 1.5 hours
 
