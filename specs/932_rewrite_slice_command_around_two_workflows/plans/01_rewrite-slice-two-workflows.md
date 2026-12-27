@@ -637,32 +637,45 @@ suite-list claim.
 
 ---
 
-### Phase 5: Redeploy, reconcile the derived surfaces, and close the gate [NOT STARTED]
+### Phase 5: Redeploy, reconcile the derived surfaces, and close the gate [COMPLETED]
 
 **Goal**: regenerate the deployed tree so the command text the suite's `$CMD` subject resolves
 from is current, reconcile the derived `line_count`, run the full suite, and close.
 
 **Tasks**:
 
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/` tree
-      from the source store.
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to reconcile
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/` tree
+      from the source store. *(completed, after fixing forward through three rounds of
+      red -- see Rollback/Contingency note and this phase's own deviations)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to reconcile
       `agent-system/extensions/git/index-entries.json`'s `line_count` for the edited contract
-      file against its new size.
-- [ ] Re-run the deploy if the line-count write changed a source file the deployed tree mirrors,
-      so `.claude/` and the source store agree.
-- [ ] Run `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-slice-series.sh`
+      file against its new size. *(completed: 216 for contracts/slice-landing-modes.md; also
+      reconciled core's own standards/repo-level-declarations.md entry to 1207 after this
+      phase's own fix to that file)*
+- [x] Re-run the deploy if the line-count write changed a source file the deployed tree mirrors,
+      so `.claude/` and the source store agree. *(completed: re-ran three times total, as each
+      round's fix-forward edit landed)*
+- [x] Run `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-slice-series.sh`
       and confirm it is GREEN — this is the deferred run from Phases 1, 2, and 3, and the point at
       which the re-synchronized `$CMD` assertions read the current deployed command text. It was
       measured GREEN at `ee62c0bb4`, so GREEN is the required outcome, not a baseline-relative
-      verdict.
-- [ ] Confirm the deployed-vs-source drift gate is clean:
+      verdict. *(completed: GREEN, 245 passed, 0 failed — after fixing forward an orphaned
+      `next`-subcommand behavioral test block Phase 2 left behind, and several newline-wrap
+      mismatches in Phase 3's own static assertions; see this phase's own deviations array for
+      the full account. Also ran `test-slice-greenness.sh` — a sibling suite with 6 of its own
+      static `$CMD` assertions outside this plan's declared Phase 3 scope — GREEN, 47 passed, 0
+      failed, after the same class of fix-forward.)*
+- [x] Confirm the deployed-vs-source drift gate is clean:
       `bash .claude/scripts/verify-deploy.sh --only-gate 3,4 /home/benjamin/.config/nvim`.
       Measured GREEN at `ee62c0bb4`, so the absolute criterion is correct and preferred here.
-- [ ] Discharge this phase's own in-dispatch obligation with
+      *(completed: PASS, 3 checks, 0 failures)*
+- [x] Discharge this phase's own in-dispatch obligation with
       `bash .claude/scripts/verify-touched.sh` over this phase's touched paths, and state
       explicitly that the complete gate set is deferred to the orchestration close
-      (`context/contracts/batch-gate-stage.md`) rather than independently run here.
+      (`context/contracts/batch-gate-stage.md`) rather than independently run here. *(completed:
+      56 suite(s) selected, 0 project gate(s), 0 covered-by-gate, 0 owed, 0 no-suite-by-class,
+      across this phase's 7 touched paths; the complete gate set is deferred to the
+      orchestration close as directed, never independently run here)*
 
 **Timing**: 1 hour
 

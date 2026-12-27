@@ -5007,11 +5007,13 @@
       "file_scope": [
         ".claude-extensions.json",
         "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/standards/repo-level-declarations.md",
         "agent-system/extensions/git/README.md",
         "agent-system/extensions/git/commands/slice.md",
         "agent-system/extensions/git/context/contracts/slice-landing-modes.md",
         "agent-system/extensions/git/index-entries.json",
         "agent-system/extensions/git/scripts/slice-series.sh",
+        "agent-system/extensions/git/scripts/tests/test-slice-greenness.sh",
         "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
       ],
       "audit_verdict": {
