@@ -102,12 +102,16 @@ schema-validation rule in `check-extension-docs.sh`.
       `specs/926_add_a_manifest_documentation_block_and_a_doclayer_/records/verify-deploy-baseline.md`.
       Every gate criterion below is relative to THAT recorded baseline, never to an assumption
       that the gate is green.
-- [ ] Write `agent-system/extensions/core/scripts/lib/doc-layers-lib.sh`: `doc_layers_resolve()`
+- [x] Write `agent-system/extensions/core/scripts/lib/doc-layers-lib.sh`: `doc_layers_resolve()`
       (structural clone of `routing_resolve_observers()` — same `${ROUTE_MANIFEST_ROOT:-.claude}`
       root, same TAB-separated-line-per-layer stdout contract, never the `_ROUTE_LAST_VALUE`
       globals) and `doc_layers_match()` (changed-path subset, unquoted `[[ "$path" == $trigger ]]`
       with the SC2053 suppression comment). Observe `manifest-routing-lib.sh`'s sourced-library
       discipline: no shell options set, never `exit`, every variable `local` and unset on return.
+      *(completed: field order places `trigger` before the optional `lint`/`lint_tier` pair —
+      discovered during manual smoke testing that `IFS=$'\t' read` squeezes consecutive
+      mid-line empty fields, which would otherwise misalign `trigger`; shellcheck clean,
+      smoke-tested against a fixture manifest)*
 - [ ] Register the library: add `lib/doc-layers-lib.sh` at its alphabetical position in
       `agent-system/extensions/core/manifest.json`'s `provides.scripts`.
 - [ ] Write `agent-system/extensions/core/scripts/tests/test-doc-layers-lib.sh`, modelled on
