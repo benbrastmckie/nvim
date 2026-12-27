@@ -128,10 +128,18 @@ schema-validation rule in `check-extension-docs.sh`.
       `agent-system/extensions/core/scripts/tests/run-all.sh` (required because the suite resolves
       its subject source-store-only, exactly as `test-dependency-liveness-lib.sh` does).
       *(completed: inserted between `test-deploy-root-guard.sh` and `test-force-phases.sh`)*
-- [ ] Add core's five `documentation` entries to `agent-system/extensions/core/manifest.json`:
+- [x] Add core's five `documentation` entries to `agent-system/extensions/core/manifest.json`:
       the per-extension README.md/EXTENSION.md pair, `docs/**`, the context tree +
       `index-entries.json`, the generated CLAUDE.md sections, and `specs/**` (the latter's
       `standard` an array naming both no-citation rules, per Decision 1).
+      *(completed: five entries added (`readme-extension-md`, `docs-tree`, `context-tree`,
+      `generated-claudemd`, `specs-artifacts`); all `standard` targets verified to exist on
+      disk; `doc_layers_resolve` smoke-tested against the real manifest via
+      `ROUTE_MANIFEST_ROOT=agent-system` -- deviation: also had to register
+      `tests/test-doc-layers-lib.sh` in `provides.scripts` (not named by this task item, but
+      required by Rule Q -- every file under `scripts/` must be declared); confirmed via
+      `check-extension-docs.sh --only core`, which now shows only the one expected,
+      deferred-to-Phase-3 `run-all.sh` deployed-vs-source drift FAIL)*
 - [ ] Add Rule Y to `agent-system/extensions/core/scripts/check-extension-docs.sh` (next free
       letter, confirmed at HEAD against the rule-letter index at lines 52-82), cloning Rule X's
       `fail()`/`advisory()` split: `fail()` on an unknown field, on a `standard` element that

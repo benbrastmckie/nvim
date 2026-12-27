@@ -26,6 +26,39 @@
   "external_scripts": [
     "check-evidence-probes.sh"
   ],
+  "documentation": {
+    "readme-extension-md": {
+      "paths": ["README.md", "EXTENSION.md"],
+      "relative_to": "source_store",
+      "standard": "docs/reference/standards/extension-slim-standard.md",
+      "lint": "check-extension-docs.sh",
+      "lint_tier": "blocking"
+    },
+    "docs-tree": {
+      "paths": ["docs/**"],
+      "relative_to": "source_store",
+      "standard": "context/standards/documentation-standards.md"
+    },
+    "context-tree": {
+      "paths": ["context/**", "index-entries.json"],
+      "relative_to": "source_store",
+      "standard": "context/index.schema.json",
+      "lint": "check-extension-docs.sh",
+      "lint_tier": "blocking"
+    },
+    "generated-claudemd": {
+      "paths": ["merge-sources/claudemd.md"],
+      "relative_to": "source_store",
+      "standard": "docs/reference/standards/extension-slim-standard.md",
+      "lint": "check-extension-docs.sh",
+      "lint_tier": "blocking"
+    },
+    "specs-artifacts": {
+      "paths": ["specs/**"],
+      "relative_to": "repo",
+      "standard": ["rules/no-task-references-in-deliverables.md", "rules/no-record-versioning-in-deliverables.md"]
+    }
+  },
   "provides": {
     "agents": [
       "code-reviewer-agent.md",
@@ -425,6 +458,7 @@
       "tests/test-dispatch-metrics.sh",
       "tests/test-dispatch-return-meta-probe.sh",
       "tests/test-dispatch-strand-probe.sh",
+      "tests/test-doc-layers-lib.sh",
       "tests/test-double-loading-check.sh",
       "tests/test-engine-written-state-paths-lib.sh",
       "tests/test-force-phases.sh",
