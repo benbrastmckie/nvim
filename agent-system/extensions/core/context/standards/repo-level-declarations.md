@@ -36,7 +36,7 @@ whole file:
 | `verification_scope` | Repo-declared touched-path-verification topology |
 | `integration_branch` | The repository's long-lived integration branch; arms orchestration admission |
 | `worktree_isolation` | Per-repository isolation mode read by the same admission gate |
-| `slice_plan_dir` | Tracked directory a durable `/slice --plan` division lives under |
+| `slice_plan_dir` | Tracked directory a durable, hand-authored `slice-series.sh` plan document lives under (`/slice` itself no longer writes one) |
 | `landing_lines` | Repo-declared landing lines -- the `(work ref, target)` pairs `/slice` keys everything on |
 
 ## Why `.claude-extensions.json` Survives a Hand-Authored Sibling Key
@@ -994,13 +994,17 @@ Absence stays fail-open; only a declared value the system cannot honour refuses.
 }
 ```
 
-A top-level string key naming the tracked directory a durable `/slice --plan` division lives
+A top-level string key naming the tracked directory a durable, hand-authored plan document lives
 under: one JSON document per (work-ref, target) pair, each a series document at the proposed
 stage (`series_id`, `target`, `work_ref`, `bar`, `not_landing`, `slices`, every slice
 `state: "proposed"`) — the same schema `slice-series.sh check` already validates, so declaring
-this key adds no second schema. **Live**: it is read by
-`scripts/lib/batch-admission-lib.sh`'s `batch_admission_slice_plan_dir`, called from
-`commands/slice.md` at the head of the command, before any target is resolved.
+this key adds no second schema. `/slice` itself no longer writes a plan document (it carried a
+`--plan` terminal step before being re-authored around the two landing workflows); a plan
+document is now hand-authored and hand-validated only, by running
+`slice-series.sh check <document-path>` directly against it. **Live**: it is read by
+`scripts/lib/batch-admission-lib.sh`'s
+`batch_admission_slice_plan_dir`, called from `scripts/slice-series.sh`'s own `reconcile`
+subcommand, which still retires a plan document once every slice it describes has landed.
 
 **The default is deliberately outside `specs/`.** Undeclared, the directory is `.slice-plans`
 (repo-root-relative). `specs/` is a supported wholly- or partly-gitignored posture in this

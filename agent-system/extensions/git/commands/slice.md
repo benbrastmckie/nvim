@@ -356,11 +356,13 @@ command never produces either.)
 - **`project_gates` present, `closing_gate` absent**: `greenness  no
   verification_scope.closing_gate declared -- no post-build whole-tree confirmation will run;
   STEP 4 predicts per slice against the <N> declared project_gates below`
-- **`closing_gate` present**: with `--local-greenness`, `greenness  closing_gate declared --
-  post-build confirmation WILL run at STEP 5/STEP 6; STEP 4 additionally predicts per slice
-  against any declared project_gates`; without it, `greenness  closing_gate declared, but NO
-  local verdict will be taken this invocation -- CI is the sole authority for this slice's
-  greenness. Pass --local-greenness to reproduce that confirmation.`
+- **`closing_gate` present**:
+  - **`--local-greenness` present**: `greenness  closing_gate declared -- post-build
+    confirmation WILL run at STEP 5/STEP 6; STEP 4 additionally predicts per slice against any
+    declared project_gates`
+  - **`--local-greenness` absent**: `greenness  closing_gate declared, but NO local verdict
+    will be taken this invocation -- CI is the sole authority for this slice's greenness. Pass
+    --local-greenness to reproduce that confirmation.`
 
 **Resolve the unit set** (Decision D4 — commit-range division is the default grain):
 1. **Milestone units**: every `roadmap_milestones` entry that is not `closed` and for which
@@ -434,9 +436,10 @@ validated:
 bash .claude/scripts/slice-gate-forecast.sh forecast <target> ${work_ref} <candidate-path-or- "-" with the document piped>
 ```
 Print its output verbatim, one line per declared slice, as its own labeled block
-(`forecast   a  RED ... / b  GREEN ...`). This script is fail-open and prints nothing when this
-repository declares no `project_gates` at all — omit the block entirely rather than printing it
-empty.
+(`forecast   a  RED ... / b  GREEN ...`).
+This script is fail-open, absolute, and never refuses or exits nonzero on an absence: when this
+repository declares no `project_gates` at all, it prints nothing — omit the block entirely
+rather than printing it empty.
 
 Once `check` succeeds, print the proposal:
 ```
@@ -537,17 +540,18 @@ Ask via `AskUserQuestion`:
    every claimed commit is uniquely ordered, and the overlay primitive `build` uses is the same
    one the script's own suite statically proves preserves that assignment.
 4. Branch on `--local-greenness`:
-   - **Present**: run
+   - **`--local-greenness` present**: run
      ```bash
      bash .claude/scripts/slice-greenness.sh check specs/.orchestration/slices/<series_id>.json
      ```
      over the whole series and print each returned per-slice line verbatim (a clean verdict as-is;
      a new-regression or undeclared-dependency verdict, exit `30`/`31`, as-is; a skipped-no-command
      report, exit `20`, verbatim — back-referencing STEP 4's own greenness line rather than
-     re-explaining). The verdict is **printed, never gating**: item 5's push line still prints on
-     every outcome.
-   - **Absent**: run no capture. Print one explicit not-measured line, back-referencing STEP 4's
-     greenness line, and continue to item 5.
+     re-explaining; no greenness claim was made for this slice). The verdict is **printed, never
+     gating**: item 5's push line still prints on every outcome.
+   - **`--local-greenness` absent**: run no capture. Print one explicit not-measured line:
+     `greenness  not measured for <id> this invocation (no --local-greenness) -- see STEP 4's
+     greenness line above`, and continue to item 5.
 5. Print the push lines, branching on this invocation's resolved landing mode (STEP 2).
 
    **In `--pr` mode**: one line per built slice, and ONE typed line for the whole series:
@@ -668,10 +672,14 @@ series exists and resolution found it unambiguous):
      is attached on the forge, by hand, after the request opens; this command assembles no
      reviewer candidate pool and asks no reviewer question.
 8. **Per-slice greenness** (only when at least one slice in this series has a current, built
-   `commit`): with `--local-greenness`, run ONE `slice-greenness.sh check
-   specs/.orchestration/slices/<series_id>.json` over the whole series and print each returned
-   line (a skipped-no-command report, or an `[UNDECLARED-DEPENDENCY: ...]` reclassification,
-   prints verbatim). Without it, print the not-measured line once for the whole series.
+   `commit`):
+   - **`--local-greenness` present**: run ONE `slice-greenness.sh check
+     specs/.orchestration/slices/<series_id>.json` over the whole series and print each returned
+     line (a skipped-no-command report, exit `20`, prints verbatim — no greenness claim was made
+     for this series; or an `[UNDECLARED-DEPENDENCY: ...]` reclassification, also verbatim).
+   - **`--local-greenness` absent**: run no capture, once for the whole series, and print:
+     `greenness  not measured for this series this invocation (no --local-greenness) -- CI is
+     the sole authority for these slices' greenness`.
 9. **Tracked CI reconciliation** (unconditional, independent of `--local-greenness`): run ONE
    `slice-ci-tracker.sh check specs/.orchestration/slices/<series_id>.json` over the whole series
    and print each returned line verbatim — read-only, never waits, polls, or retries.

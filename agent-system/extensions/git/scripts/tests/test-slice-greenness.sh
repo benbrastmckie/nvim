@@ -646,7 +646,7 @@ fi
 #    argument-parsing paragraph -- the two-part shape test-slice-series.sh's --skip-review
 #    assertion uses.
 cmd_argument_hint_line="$(grep -n '^argument-hint:' "$CMD" || true)"
-cmd_arg_parsing_paragraph="$(grep -n -- '--local-greenness.*invocation; strip that token too' "$CMD" || true)"
+cmd_arg_parsing_paragraph="$(grep -n -- '`--review`, `--local-greenness`, `--pr`, and' "$CMD" || true)"
 if printf '%s' "$cmd_argument_hint_line" | grep -q -- '--local-greenness' \
   && [ -n "$cmd_arg_parsing_paragraph" ]; then
   common_test_pass "static check: --local-greenness is named in the argument-hint line and parsed in the argument-parsing paragraph"
@@ -663,17 +663,20 @@ else
   common_test_fail "static check: allowed-tools missing the slice-greenness.sh grant" "$cmd_allowed_tools_line"
 fi
 
-# 3. STEP 5 item 4's and STEP 6's capture call sites are each reachable only through text
-#    naming --local-greenness present, and each carries its own explicit default-path
-#    not-measured sentence. Four "present" forks and four "absent" forks total across STEP 3,
-#    STEP 4, STEP 5 and STEP 6 -- one pair per site -- is the mechanical proxy that every site
-#    was actually forked, not left unconditional.
+# 3. STEP 4's greenness statement, STEP 5 item 4's, and STEP 6's capture call sites are each
+#    reachable only through text naming --local-greenness present, and each carries its own
+#    explicit default-path not-measured sentence. Three "present" forks and three "absent"
+#    forks total across STEP 4, STEP 5 and STEP 6 -- one pair per site -- is the mechanical
+#    proxy that every site was actually forked, not left unconditional. (The command's rewrite
+#    around the two landing workflows merged the old separate STEP 3 bar/greenness statement and
+#    STEP 4's own restatement of it into one STEP 4 greenness statement, dropping the count from
+#    four sites to three -- a consolidation, not a dropped fork.)
 cmd_present_count="$(grep -c -- '--local-greenness` present' "$CMD" || true)"
 cmd_absent_count="$(grep -c -- '--local-greenness` absent' "$CMD" || true)"
-if [ "${cmd_present_count:-0}" -ge 4 ] && [ "${cmd_absent_count:-0}" -ge 4 ]; then
-  common_test_pass "static check: all four sites (STEP 3, STEP 4, STEP 5, STEP 6) fork on --local-greenness present/absent (present=${cmd_present_count}, absent=${cmd_absent_count})"
+if [ "${cmd_present_count:-0}" -ge 3 ] && [ "${cmd_absent_count:-0}" -ge 3 ]; then
+  common_test_pass "static check: all three sites (STEP 4, STEP 5, STEP 6) fork on --local-greenness present/absent (present=${cmd_present_count}, absent=${cmd_absent_count})"
 else
-  common_test_fail "static check: fewer than four present/absent forks found -- a capture call site may be unconditional" "present=${cmd_present_count} absent=${cmd_absent_count}"
+  common_test_fail "static check: fewer than three present/absent forks found -- a capture call site may be unconditional" "present=${cmd_present_count} absent=${cmd_absent_count}"
 fi
 
 # 4. STEP 5's and STEP 6's own not-measured sentences, naming CI as the authority, each appear

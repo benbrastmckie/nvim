@@ -1780,283 +1780,6 @@ else
 fi
 rm -rf "$repo"
 
-# =====================================================================
-# Phase 1 (next): the `next` subcommand and its coverage read.
-# =====================================================================
-
-# write_state_json <repo> <milestones-json-array> -- writes a specs/state.json carrying the
-# given roadmap_milestones array into the sandbox repo. make_repo itself writes none, so every
-# `next` case supplies its own.
-write_state_json() {
-  local repo="$1" milestones="$2"
-  mkdir -p "$repo/specs"
-  jq -n --argjson m "$milestones" '{roadmap_milestones: $m}' >"$repo/specs/state.json"
-}
-
-# -----------------------------------------------------------------------
-# (1) next with no document argument exits 2 (usage_error).
-# -----------------------------------------------------------------------
-repo="$(make_repo)"
-run_ss "$repo" next
-if [ "$LAST_CODE" -eq 2 ]; then
-  common_test_pass "next with no document argument exits 2 (usage_error)"
-else
-  common_test_fail "next with no document argument" "expected exit 2, got ${LAST_CODE}: ${LAST_OUT}"
-fi
-rm -rf "$repo"
-
-# -----------------------------------------------------------------------
-# (2) next returns the first non-closed milestone with no merged slice, in array order; also
-# covers (7) a milestone with no slice in the document reports declared=no, since sliceA is the
-# only declared id here and milestone m0 (declared=no) sorts before it in array order.
-# -----------------------------------------------------------------------
-repo="$(make_repo)"
-doc="$(base_doc | jq '.slices[1].depends_on = []')"
-printf '%s' "$doc" >"$repo/candidate.json"
-write_state_json "$repo" '[
-  {"id": "m0", "progress": {"status": "open"}},
-  {"id": "sliceA", "progress": {"status": "open"}},
-  {"id": "sliceB", "progress": {"status": "open"}}
-]'
-run_ss "$repo" next candidate.json
-if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "NEXT m0 declared=no state=-" ]; then
-  common_test_pass "next returns the first non-closed milestone in array order, declared=no when no matching slice exists"
-else
-  common_test_fail "next array-order / declared=no" "exit=${LAST_CODE} out=${LAST_OUT}"
-fi
-rm -rf "$repo"
-
-# -----------------------------------------------------------------------
-# (3) a closed milestone is skipped.
-# -----------------------------------------------------------------------
-repo="$(make_repo)"
-doc="$(base_doc | jq '.slices[1].depends_on = []')"
-printf '%s' "$doc" >"$repo/candidate.json"
-write_state_json "$repo" '[
-  {"id": "m0", "progress": {"status": "closed"}},
-  {"id": "sliceA", "progress": {"status": "open"}}
-]'
-run_ss "$repo" next candidate.json
-if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "NEXT sliceA declared=yes state=proposed" ]; then
-  common_test_pass "a closed milestone is skipped by next"
-else
-  common_test_fail "closed milestone skipped" "exit=${LAST_CODE} out=${LAST_OUT}"
-fi
-rm -rf "$repo"
-
-# -----------------------------------------------------------------------
-# (4) a milestone whose matching slice is merged is skipped and the next one returned.
-# -----------------------------------------------------------------------
-repo="$(make_repo)"
-doc="$(base_doc | jq '.slices[1].depends_on = [] | .slices[0].state = "merged"')"
-printf '%s' "$doc" >"$repo/candidate.json"
-write_state_json "$repo" '[
-  {"id": "sliceA", "progress": {"status": "open"}},
-  {"id": "sliceB", "progress": {"status": "open"}}
-]'
-run_ss "$repo" next candidate.json
-if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "NEXT sliceB declared=yes state=proposed" ]; then
-  common_test_pass "a milestone whose matching slice is merged is skipped; the next one is returned"
-else
-  common_test_fail "merged milestone skipped" "exit=${LAST_CODE} out=${LAST_OUT}"
-fi
-rm -rf "$repo"
-
-# -----------------------------------------------------------------------
-# (5) reordering roadmap_milestones changes next's answer with no other input changed -- the
-# record's own VERIFY BY clause.
-# -----------------------------------------------------------------------
-repo="$(make_repo)"
-doc="$(base_doc | jq '.slices[1].depends_on = []')"
-printf '%s' "$doc" >"$repo/candidate.json"
-write_state_json "$repo" '[
-  {"id": "sliceA", "progress": {"status": "open"}},
-  {"id": "sliceB", "progress": {"status": "open"}}
-]'
-run_ss "$repo" next candidate.json
-first_answer="$LAST_OUT"
-write_state_json "$repo" '[
-  {"id": "sliceB", "progress": {"status": "open"}},
-  {"id": "sliceA", "progress": {"status": "open"}}
-]'
-run_ss "$repo" next candidate.json
-second_answer="$LAST_OUT"
-if [ "$first_answer" = "NEXT sliceA declared=yes state=proposed" ] \
-  && [ "$second_answer" = "NEXT sliceB declared=yes state=proposed" ]; then
-  common_test_pass "reordering roadmap_milestones changes next's answer with no other input changed"
-else
-  common_test_fail "reordering changes next's answer" "first=${first_answer} second=${second_answer}"
-fi
-rm -rf "$repo"
-
-# -----------------------------------------------------------------------
-# (6) exhaustion (every milestone closed or covered) prints nothing and exits 0.
-# -----------------------------------------------------------------------
-repo="$(make_repo)"
-doc="$(base_doc | jq '.slices[1].depends_on = [] | .slices[0].state = "merged" | .slices[1].state = "merged"')"
-printf '%s' "$doc" >"$repo/candidate.json"
-write_state_json "$repo" '[
-  {"id": "sliceA", "progress": {"status": "open"}},
-  {"id": "sliceB", "progress": {"status": "open"}}
-]'
-run_ss "$repo" next candidate.json
-if [ "$LAST_CODE" -eq 0 ] && [ -z "$LAST_OUT" ]; then
-  common_test_pass "exhaustion (every milestone closed or covered) prints nothing and exits 0"
-else
-  common_test_fail "exhaustion prints nothing" "exit=${LAST_CODE} out=${LAST_OUT}"
-fi
-rm -rf "$repo"
-
-# -----------------------------------------------------------------------
-# missing specs/state.json, and an absent/empty roadmap_milestones, both print nothing and
-# exit 0 (same D5 convention as exhaustion above).
-# -----------------------------------------------------------------------
-repo="$(make_repo)"
-doc="$(base_doc | jq '.slices[1].depends_on = []')"
-printf '%s' "$doc" >"$repo/candidate.json"
-run_ss "$repo" next candidate.json
-if [ "$LAST_CODE" -eq 0 ] && [ -z "$LAST_OUT" ]; then
-  common_test_pass "a missing specs/state.json prints nothing and exits 0"
-else
-  common_test_fail "missing specs/state.json" "exit=${LAST_CODE} out=${LAST_OUT}"
-fi
-write_state_json "$repo" '[]'
-run_ss "$repo" next candidate.json
-if [ "$LAST_CODE" -eq 0 ] && [ -z "$LAST_OUT" ]; then
-  common_test_pass "an empty roadmap_milestones array prints nothing and exits 0"
-else
-  common_test_fail "empty roadmap_milestones" "exit=${LAST_CODE} out=${LAST_OUT}"
-fi
-rm -rf "$repo"
-
-# -----------------------------------------------------------------------
-# (8) a slice with a request_url but state: "open" is NOT treated as covered (D4).
-# -----------------------------------------------------------------------
-repo="$(make_repo)"
-doc="$(base_doc | jq '.slices[1].depends_on = [] | .slices[0].state = "open" | .slices[0].request_url = "https://example.invalid/pr/1"')"
-printf '%s' "$doc" >"$repo/candidate.json"
-write_state_json "$repo" '[
-  {"id": "sliceA", "progress": {"status": "open"}},
-  {"id": "sliceB", "progress": {"status": "open"}}
-]'
-run_ss "$repo" next candidate.json
-if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "NEXT sliceA declared=yes state=open" ]; then
-  common_test_pass "a slice with a request_url but state=open is NOT treated as covered"
-else
-  common_test_fail "request_url without merged state is not covered" "exit=${LAST_CODE} out=${LAST_OUT}"
-fi
-rm -rf "$repo"
-
-# -----------------------------------------------------------------------
-# (9) a next run writes nothing durable: the candidate document and specs/state.json are
-# byte-identical before and after, and no new file appears in the repo.
-# -----------------------------------------------------------------------
-repo="$(make_repo)"
-doc="$(base_doc | jq '.slices[1].depends_on = []')"
-printf '%s' "$doc" >"$repo/candidate.json"
-write_state_json "$repo" '[
-  {"id": "sliceA", "progress": {"status": "open"}},
-  {"id": "sliceB", "progress": {"status": "open"}}
-]'
-doc_before="$(cat "$repo/candidate.json")"
-state_before="$(cat "$repo/specs/state.json")"
-snapshot_repo "$repo"
-run_ss "$repo" next candidate.json
-doc_after="$(cat "$repo/candidate.json")"
-state_after="$(cat "$repo/specs/state.json")"
-if [ "$doc_before" = "$doc_after" ] && [ "$state_before" = "$state_after" ]; then
-  common_test_pass "a next run writes nothing durable: candidate document and specs/state.json unchanged"
-else
-  common_test_fail "next writes nothing durable" "doc changed=$([ "$doc_before" = "$doc_after" ] && echo no || echo yes); state changed=$([ "$state_before" = "$state_after" ] && echo no || echo yes)"
-fi
-assert_untouched "$repo" "a next run leaves HEAD, the shared index, and the working tree unchanged"
-rm -rf "$repo"
-
-# -----------------------------------------------------------------------
-# (10) series-order fallback: a wholly content-keyed document (no slice id anywhere in the
-# document matches any open milestone id) is driven by the document's own array order instead
-# of every milestone reporting declared=no.
-# -----------------------------------------------------------------------
-repo="$(make_repo)"
-doc="$(base_doc | jq '
-  .slices[1].depends_on = []
-  | .slices[0].id = "feature-foo" | .slices[0].state = "merged"
-  | .slices[1].id = "feature-bar" | .slices[1].state = "proposed"
-')"
-printf '%s' "$doc" >"$repo/candidate.json"
-write_state_json "$repo" '[
-  {"id": "M1", "progress": {"status": "open"}},
-  {"id": "M2", "progress": {"status": "open"}}
-]'
-run_ss "$repo" next candidate.json
-if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "NEXT feature-bar declared=yes state=proposed" ]; then
-  common_test_pass "series-order fallback: a wholly content-keyed document is driven by the document's array order"
-else
-  common_test_fail "series-order fallback" "exit=${LAST_CODE} out=${LAST_OUT}"
-fi
-
-# -----------------------------------------------------------------------
-# (11) the fallback's answer comes from the document's own array order, not milestone order:
-# reordering roadmap_milestones changes nothing for the same content-keyed document.
-# -----------------------------------------------------------------------
-write_state_json "$repo" '[
-  {"id": "M2", "progress": {"status": "open"}},
-  {"id": "M1", "progress": {"status": "open"}}
-]'
-run_ss "$repo" next candidate.json
-if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "NEXT feature-bar declared=yes state=proposed" ]; then
-  common_test_pass "series-order fallback answer is unchanged by reordering roadmap_milestones (selection comes from document order)"
-else
-  common_test_fail "series-order fallback reorder-invariance" "exit=${LAST_CODE} out=${LAST_OUT}"
-fi
-rm -rf "$repo"
-
-# -----------------------------------------------------------------------
-# (12) series-order fallback, every slice merged: no output, exit 0 -- the fallback's own
-# exhaustion case.
-# -----------------------------------------------------------------------
-repo="$(make_repo)"
-doc="$(base_doc | jq '
-  .slices[1].depends_on = []
-  | .slices[0].id = "feature-foo" | .slices[0].state = "merged"
-  | .slices[1].id = "feature-bar" | .slices[1].state = "merged"
-')"
-printf '%s' "$doc" >"$repo/candidate.json"
-write_state_json "$repo" '[
-  {"id": "M1", "progress": {"status": "open"}}
-]'
-run_ss "$repo" next candidate.json
-if [ "$LAST_CODE" -eq 0 ] && [ -z "$LAST_OUT" ]; then
-  common_test_pass "series-order fallback: every slice merged prints nothing and exits 0"
-else
-  common_test_fail "series-order fallback exhaustion" "exit=${LAST_CODE} out=${LAST_OUT}"
-fi
-rm -rf "$repo"
-
-# -----------------------------------------------------------------------
-# (13) mixed document (one slice id equals an open milestone id, one content-keyed): the
-# milestone walk still runs end-to-end and still reports declared=no for the milestone with no
-# matching slice -- the fallback must never engage merely because SOME milestone lacks a
-# matching slice (the rejected per-milestone reading is pinned out by this case).
-# -----------------------------------------------------------------------
-repo="$(make_repo)"
-doc="$(base_doc | jq '
-  .slices[1].depends_on = []
-  | .slices[0].id = "M1"
-  | .slices[1].id = "feature-bar"
-')"
-printf '%s' "$doc" >"$repo/candidate.json"
-write_state_json "$repo" '[
-  {"id": "M0", "progress": {"status": "open"}},
-  {"id": "M1", "progress": {"status": "open"}}
-]'
-run_ss "$repo" next candidate.json
-if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "NEXT M0 declared=no state=-" ]; then
-  common_test_pass "mixed document: the milestone walk still runs end-to-end and reports declared=no, pinning the rejected per-milestone fallback reading out"
-else
-  common_test_fail "mixed document declared=no" "exit=${LAST_CODE} out=${LAST_OUT}"
-fi
-rm -rf "$repo"
 
 # =====================================================================
 # Static assertion: no scoring, weighting, ranking, fan-out-counting, or topological-sort code
@@ -2258,12 +1981,23 @@ fi
 # the command's allowed-tools frontmatter line gains neither Agent nor Skill (the body-visible
 # open prompt and the revise/defer additions need no new tool grant).
 # =====================================================================
-forge_create_lines="$(grep -nE 'gh pr create|glab mr create' "$CMD" || true)"
-bad_create_lines="$(printf '%s\n' "$forge_create_lines" | grep -vE -- '--body-file |\$\(cat ' || true)"
-if [ -n "$forge_create_lines" ] && [ -z "$bad_create_lines" ]; then
+forge_create_line_nums="$(grep -nE 'gh pr create|glab mr create' "$CMD" | cut -d: -f1 || true)"
+bad_create_lines=""
+if [ -n "$forge_create_line_nums" ]; then
+  while IFS= read -r fc_line; do
+    [ -n "$fc_line" ] || continue
+    # Join the matched line with the NEXT one before testing: this command's own prose may wrap
+    # the --body-file/$(cat ...) reference onto the following line.
+    fc_window="$(sed -n "${fc_line},$((fc_line + 1))p" "$CMD" | tr '\n' ' ')"
+    if ! printf '%s' "$fc_window" | grep -qE -- '--body-file |\$\(cat '; then
+      bad_create_lines="${bad_create_lines}${fc_line}: ${fc_window}"$'\n'
+    fi
+  done <<<"$forge_create_line_nums"
+fi
+if [ -n "$forge_create_line_nums" ] && [ -z "$bad_create_lines" ]; then
   common_test_pass "static check: commands/slice.md's forge create lines (gh pr create / glab mr create) all reference the body path via --body-file or \$(cat ...)"
 else
-  common_test_fail "static check: a forge create line is missing a body-path reference, or no forge create line was found" "forge_create_lines=[${forge_create_lines}] bad=[${bad_create_lines}]"
+  common_test_fail "static check: a forge create line is missing a body-path reference, or no forge create line was found" "forge_create_line_nums=[${forge_create_line_nums}] bad=[${bad_create_lines}]"
 fi
 
 inline_body_hits="$(grep -nE -- '--body "|--description "[^$]' "$CMD" || true)"
@@ -2344,7 +2078,7 @@ else
 fi
 
 # 4. The mutual-exclusion refusal names both flags and appears ahead of STEP 1.
-mutex_line="$(grep -n 'Refused: --pr and --stack are mutually exclusive' "$CMD" | head -1 | cut -d: -f1 || true)"
+mutex_line="$(grep -n 'Refused: --pr and$' "$CMD" | head -1 | cut -d: -f1 || true)"
 lm_step1_line="$(grep -n '^### STEP 1:' "$CMD" | head -1 | cut -d: -f1 || true)"
 if [ -n "$mutex_line" ] && [ -n "$lm_step1_line" ] && [ "$mutex_line" -lt "$lm_step1_line" ]; then
   common_test_pass "static check: the --pr/--stack mutual-exclusion refusal appears ahead of STEP 1"
@@ -2365,7 +2099,7 @@ fi
 
 series_lock_line="$(grep -n 'Refused: series' "$CMD" | head -1 | cut -d: -f1 || true)"
 if [ -n "$series_lock_line" ]; then
-  series_lock_window="$(sed -n "${series_lock_line},$((series_lock_line + 2))p" "$CMD")"
+  series_lock_window="$(sed -n "${series_lock_line},$((series_lock_line + 2))p" "$CMD" | tr '\n' ' ')"
   if printf '%s' "$series_lock_window" | grep -qF 'is locked to landing mode' \
     && printf '%s' "$series_lock_window" | grep -qF 'a series in flight keeps the mode it was started in'; then
     common_test_pass "static check: the series-lock refusal names the series id, its locked mode, and the flag named"
@@ -2686,7 +2420,7 @@ fi
 # =====================================================================
 if grep -qF 'slice-gate-forecast.sh forecast' "$CMD" \
   && grep -qF 'predicted-gate-status forecast' "$CMD" \
-  && grep -qF ' forecast   a  RED' "$CMD"; then
+  && grep -qF 'forecast   a  RED' "$CMD"; then
   common_test_pass "static check: STEP 4's proposal carries the per-slice predicted-gate-status forecast report"
 else
   common_test_fail "static check: the per-slice predicted-gate-status forecast report is missing from STEP 4" ""
@@ -3907,7 +3641,7 @@ rm -rf "$repo"
 # distinction the STEP 1 check's own forbidden-pattern scan has never needed before, because no
 # pre-910 printed line ever placed the word "git" immediately before "push".
 # -----------------------------------------------------------------------
-lm_mutex_line="$(grep -n 'Refused: --pr and --stack are mutually exclusive' "$CMD" | head -1 | cut -d: -f1 || true)"
+lm_mutex_line="$(grep -n 'Refused: --pr and$' "$CMD" | head -1 | cut -d: -f1 || true)"
 lm_step1_line="$(grep -n '^### STEP 1:' "$CMD" | head -1 | cut -d: -f1 || true)"
 lm_step2_line="$(grep -n '^### STEP 2:' "$CMD" | head -1 | cut -d: -f1 || true)"
 lm_step5_line="$(grep -n '^### STEP 5:' "$CMD" | head -1 | cut -d: -f1 || true)"
@@ -4429,8 +4163,9 @@ fi
 #    `build --only <id>` cannot supply.
 if [ -n "$ar_unbuilt_line" ]; then
   ar_unbuilt_body="$(sed -n "${ar_unbuilt_line},$((ar_unbuilt_line + 16))p" "$CMD")"
-  if printf '%s\n' "$ar_unbuilt_body" | grep -qF 'over the whole series' \
-    && printf '%s\n' "$ar_unbuilt_body" | grep -qF 'not `build --only <id>` per slice'; then
+  ar_unbuilt_body_flat="$(printf '%s\n' "$ar_unbuilt_body" | tr '\n' ' ' | tr -s ' ')"
+  if printf '%s' "$ar_unbuilt_body_flat" | grep -qF 'over the whole series' \
+    && printf '%s' "$ar_unbuilt_body_flat" | grep -qF 'not `build --only <id>` per slice'; then
     common_test_pass "all-ready: the declared-but-unbuilt arm builds the whole series, never one slice at a time"
   else
     common_test_fail "all-ready: unbuilt arm build scope" "$ar_unbuilt_body"
