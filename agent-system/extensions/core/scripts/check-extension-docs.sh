@@ -80,6 +80,11 @@
 #       (missing script, missing both topic/task_type, a stray key, an undeployable script) or
 #       undocumented in the declaring extension's own README.md (distinct from the top-level
 #       `hooks` lifecycle-hook block Rule W governs)
+#   Y - check_documentation_resolve         : manifest `documentation` block entry is malformed
+#       (an unknown field, a `standard` element resolving to no existing file, a `lint` basename
+#       absent from `provides.scripts`, an off-enum `lint_tier`, or `lint`/`lint_tier` appearing
+#       without its pair) -- schema validation only, no README-documented sub-check (unlike
+#       Rule X's observers precedent)
 #
 # Exit codes:
 #   0 - all extensions pass (Core Deploy-Drift Advisories, if any, do NOT affect this)
@@ -757,6 +762,106 @@ check_observers_documented() {
     fi
     fail "observers.$key: declared but not mentioned (by key name or script basename) in README.md"
   done < <(jq -r '.observers | keys[]?' "$manifest" 2>/dev/null)
+}
+
+# Rule Y: the manifest `documentation` block -- the doc-layers registry seam
+# (scripts/lib/doc-layers-lib.sh) a loaded extension uses to declare which documentation
+# surfaces it owns. Modeled on Rule X's check_observers_resolve for the structural half,
+# including its ADVISORY-vs-fail() deploy-timing split for the optional `lint` script, plus four
+# genuinely new schema checks the task description calls for: an unknown field, a `standard`
+# element that resolves to no existing file, a `lint` basename absent from `provides.scripts`,
+# and a `lint_tier` outside the `blocking|advisory` enum. Schema validation ONLY -- deliberately
+# no `check_observers_documented`-style README-documented sub-check (Decision 4: out of scope
+# for this task; core's own README.md is outside this task's declared file scope).
+check_documentation_resolve() {
+  local ext_path="$1"
+  local manifest="$ext_path/manifest.json"
+
+  jq -e 'has("documentation")' "$manifest" > /dev/null 2>&1 || return 0
+
+  local allowed_keys="paths relative_to standard lint lint_tier trigger"
+  local key stray_keys sk
+  local paths_ok relative_to standard_type lint lint_tier
+  local -a standard_list
+  local one_standard script_basename deployed
+
+  while IFS= read -r key; do
+    [[ -n "$key" ]] || continue
+
+    stray_keys=$(jq -r --arg k "$key" '.documentation[$k] | keys[]' "$manifest" 2>/dev/null)
+    for sk in $stray_keys; do
+      case " $allowed_keys " in
+        *" $sk "*) ;;
+        *) fail "documentation.$key: key '$sk' is not one of the allowed keys ($allowed_keys)" ;;
+      esac
+    done
+
+    paths_ok=$(jq -r --arg k "$key" \
+      '((.documentation[$k].paths // []) | type == "array" and length > 0)' \
+      "$manifest" 2>/dev/null)
+    if [[ "$paths_ok" != "true" ]]; then
+      fail "documentation.$key: missing required 'paths' (must be a non-empty array)"
+      continue
+    fi
+
+    relative_to=$(jq -r --arg k "$key" '.documentation[$k].relative_to // empty' "$manifest" 2>/dev/null)
+    case "$relative_to" in
+      repo|source_store) ;;
+      "") fail "documentation.$key: missing required 'relative_to'" ;;
+      *) fail "documentation.$key: 'relative_to' must be 'repo' or 'source_store' (got '$relative_to')" ;;
+    esac
+
+    standard_type=$(jq -r --arg k "$key" '(.documentation[$k].standard // empty) | type' "$manifest" 2>/dev/null)
+    if [[ "$standard_type" != "string" && "$standard_type" != "array" ]]; then
+      fail "documentation.$key: missing required 'standard' (must be a string or an array of strings)"
+    else
+      # 'standard' accepts a string or an array of strings (Decision 1) -- every element must
+      # resolve to an existing file under the DECLARING extension's own source-store directory
+      # (the standard is a governing document shipped with the extension, independent of the
+      # layer's own 'relative_to', which governs 'paths'/'trigger' instead).
+      mapfile -t standard_list < <(jq -r --arg k "$key" \
+        '(.documentation[$k].standard // empty) | if type == "array" then .[] else . end' \
+        "$manifest" 2>/dev/null)
+      for one_standard in "${standard_list[@]}"; do
+        [[ -n "$one_standard" ]] || continue
+        if [[ ! -f "$ext_path/$one_standard" ]]; then
+          fail "documentation.$key: 'standard' entry '$one_standard' does not resolve to an existing file"
+        fi
+      done
+    fi
+
+    lint=$(jq -r --arg k "$key" '.documentation[$k].lint // empty' "$manifest" 2>/dev/null)
+    lint_tier=$(jq -r --arg k "$key" '.documentation[$k].lint_tier // empty' "$manifest" 2>/dev/null)
+
+    if [[ -n "$lint" && -z "$lint_tier" ]]; then
+      fail "documentation.$key: 'lint' is declared without its required pair 'lint_tier'"
+      continue
+    fi
+    if [[ -z "$lint" && -n "$lint_tier" ]]; then
+      fail "documentation.$key: 'lint_tier' is declared without its required pair 'lint'"
+      continue
+    fi
+    [[ -n "$lint" ]] || continue
+
+    case "$lint_tier" in
+      blocking|advisory) ;;
+      *) fail "documentation.$key: 'lint_tier' must be 'blocking' or 'advisory' (got '$lint_tier')"; continue ;;
+    esac
+
+    script_basename=$(basename "$lint")
+    if ! jq -e --arg s "$script_basename" \
+        '.provides.scripts[]? | select((. | (split("/") | last)) == $s)' \
+        "$manifest" > /dev/null 2>&1; then
+      fail "documentation.$key ('$lint') basename '$script_basename' is not declared in provides.scripts -- it will never deploy, regardless of regeneration"
+      continue
+    fi
+    deployed="$REPO_ROOT/.claude/scripts/$script_basename"
+    if [[ ! -f "$deployed" ]]; then
+      advisory "documentation.$key ('$lint') resolves to scripts/$script_basename, which is not yet deployed (regenerate via <leader>al 'Reload All', or bash .claude/scripts/deploy-headless.sh) $(redeploy_remedy_fragment)"
+    elif [[ ! -x "$deployed" ]]; then
+      advisory "documentation.$key ('$lint') resolves to scripts/$script_basename, which is deployed but not executable"
+    fi
+  done < <(jq -r '.documentation | keys[]?' "$manifest" 2>/dev/null)
 }
 
 # INDEX_TRUTH_GATE_MODE controls severity for Rules R and S (the two checks this block
@@ -1687,6 +1792,7 @@ run_one_extension() {
       check_lifecycle_hooks_resolve "$ext_path"
       check_observers_resolve "$ext_path"
       check_observers_documented "$ext_path"
+      check_documentation_resolve "$ext_path"
     else
       fail "manifest.json is not valid JSON"
     fi

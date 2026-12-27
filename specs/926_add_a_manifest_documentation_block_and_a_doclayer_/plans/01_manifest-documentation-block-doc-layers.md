@@ -140,13 +140,17 @@ schema-validation rule in `check-extension-docs.sh`.
       required by Rule Q -- every file under `scripts/` must be declared); confirmed via
       `check-extension-docs.sh --only core`, which now shows only the one expected,
       deferred-to-Phase-3 `run-all.sh` deployed-vs-source drift FAIL)*
-- [ ] Add Rule Y to `agent-system/extensions/core/scripts/check-extension-docs.sh` (next free
+- [x] Add Rule Y to `agent-system/extensions/core/scripts/check-extension-docs.sh` (next free
       letter, confirmed at HEAD against the rule-letter index at lines 52-82), cloning Rule X's
       `fail()`/`advisory()` split: `fail()` on an unknown field, on a `standard` element that
       resolves to no existing file, on a `lint` basename absent from `provides.scripts`, on a
       `lint_tier` outside `blocking|advisory`, and on `lint`/`lint_tier` appearing without its
       pair; `advisory()` (never `fail()`) when the `lint` script is declared but not yet deployed.
       Add the Rule Y row to the rule-letter index comment in the same edit.
+      *(completed: `check_documentation_resolve`, wired into the per-extension invocation loop
+      right after `check_observers_documented`; all 5 fail() conditions confirmed via a
+      malformed fixture extension (EXT_DIR override), core's own real block confirmed clean
+      (zero `documentation.*` FAIL lines); shellcheck clean)*
 
 **Timing**: 3.25 hours
 
