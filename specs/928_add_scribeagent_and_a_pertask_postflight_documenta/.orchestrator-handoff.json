@@ -1,25 +1,16 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phase": "implement",
+  "phases_completed": 5,
   "phases_total": 5,
-  "summary": "Authored a light-tier five-phase implementation plan for scribe-agent, skill-scribe and /scribe. The plan reuses doc-layers-lib.sh and scribe-prose.md unchanged, adds a sixth scribe-pass aux-dispatch kind, and sites the mechanical pre-check at orchestrate-cycle-postflight.sh's postflight_rc==0 completion branch. Two research-open items are settled in Decisions (a due-layer-count cap rather than the Unverified maxTurns field; drafts under specs/{NNN}_{SLUG}/scribe/). One research gap was found and closed in-plan: aux_pending lives in a per-invocation runtime store, so the plan adds a durable .scribe-pending.json task-directory carrier.",
+  "summary": "Built scribe-agent, skill-scribe, and /scribe on the existing doc-layer registry and scribe-prose contract, plus a mechanically-anchored postflight-scribe-pass.sh pre-check wired into both task-completion paths (orchestrate-cycle-postflight.sh and reconcile-task-status.sh) with a durable .scribe-pending.json carrier and a sixth scribe-pass aux-dispatch kind. All 5 plan phases completed with tests covering the due/not-due pre-check, the due-layer cap, and the failure path. Redeployed clean (43/43 fast-gate checks PASS) after fixing 3 findings the first deploy run surfaced, each attributable to this task's own new content.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/928_add_scribeagent_and_a_pertask_postflight_documenta/plans/01_scribe-agent-postflight-pass.md",
-      "summary": "Light-tier five-phase plan: baseline measurement, the three registered artifacts, the pre-check plus durable carrier plus sixth aux kind, tests, redeploy and close."
+      "type": "summary",
+      "path": "specs/928_add_scribeagent_and_a_pertask_postflight_documenta/summaries/01_scribe-agent-postflight-pass-summary.md",
+      "summary": "All 5 plan phases completed: scribe-agent, skill-scribe, and /scribe exist and are registered; the postflight-scribe-pass.sh pre-check is wired into both completion paths with a durable carrier and a sixth scribe-pass aux-dispatch kind; tests cover the due/not-due pre-check, the cap, and the failure path; the deployed tree matches the source store with the fast-gate set fully green."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; the two items research left open are settled in the plan's Decisions section as ordinary planning judgment, and no further research, revision, or division is needed.",
-    "evidence": [
-      "validate-artifact.sh PASS (one known advisory light-tier size WARN)",
-      "plan-file-scope-harvest.sh accepted all 17 declared paths including the __WHOLE_TREE__ sentinel",
-      "suite_selection_select run once per phase over its whole Files-to-modify set; every Tier Justification matches that output"
-    ]
-  },
-  "dispatch_seq": 13
+  "dispatch_seq": 15
 }

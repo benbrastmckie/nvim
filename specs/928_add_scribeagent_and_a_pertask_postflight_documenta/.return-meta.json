@@ -1,21 +1,123 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 15,
-  "metadata": {
-    "session_id": "sess_1798355639_a1c239",
-    "agent_type": "general-implementation-agent",
-    "delegation_depth": 2,
-    "delegation_path": [
-      "orchestrator",
-      "implement",
-      "general-implementation-agent"
-    ]
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/928_add_scribeagent_and_a_pertask_postflight_documenta/summaries/01_scribe-agent-postflight-pass-summary.md",
+      "summary": "All 5 plan phases completed: scribe-agent, skill-scribe, and /scribe exist and are registered; the postflight-scribe-pass.sh pre-check is wired into both completion paths with a durable carrier and a sixth scribe-pass aux-dispatch kind; tests cover the due/not-due pre-check, the cap, and the failure path; the deployed tree matches the source store with the fast-gate set fully green."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Built scribe-agent, skill-scribe, and /scribe on the existing doc-layer registry and scribe-prose contract, plus a mechanically-anchored postflight-scribe-pass.sh pre-check wired into both task-completion paths with a durable .scribe-pending.json carrier and a sixth scribe-pass aux-dispatch kind. All 5 phases completed; redeployed clean (43/43 fast-gate checks PASS) after fixing 3 findings the first deploy surfaced (a README.md doc-lint gap, a hand-rolled task-lookup shape, and a reviewed eager-load baseline move)."
   },
+  "modified_files": [
+    ".claude-extensions.json",
+    "agent-system/extensions/core/README.md",
+    "agent-system/extensions/core/agents/scribe-agent.md",
+    "agent-system/extensions/core/commands/scribe.md",
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/merge-sources/claudemd.md",
+    "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh",
+    "agent-system/extensions/core/scripts/orchestrate-build-aux-dispatch.sh",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/postflight-scribe-pass.sh",
+    "agent-system/extensions/core/scripts/reconcile-task-status.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-build-aux-dispatch.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/tests/test-postflight-scribe-pass.sh",
+    "agent-system/extensions/core/skills/skill-scribe/SKILL.md",
+    "specs/928_add_scribeagent_and_a_pertask_postflight_documenta/records/verify-deploy-baseline.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "scripts/lib/doc-layers-lib.sh's doc_layers_resolve() resolves `${ROUTE_MANIFEST_ROOT:-.claude}/extensions/*/manifest.json` as a CWD-relative glob with no cwd-independent default of its own. Any new caller that is not guaranteed to run with CWD already at the repo root (e.g. a script invoked from inside a test harness's own scripts/ directory) must replicate run-task-observers.sh's own D6 pattern: resolve PROJECT_ROOT via `common_repo_root \"$SCRIPT_DIR\" 2`, then `export ROUTE_MANIFEST_ROOT=\"${PROJECT_ROOT}/.claude\"` before sourcing the library -- otherwise the glob silently resolves to nothing under a non-repo-root CWD, with no error.",
+      "category": "PATTERN",
+      "source_artifact": "specs/928_add_scribeagent_and_a_pertask_postflight_documenta/summaries/01_scribe-agent-postflight-pass-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["doc-layers-lib", "ROUTE_MANIFEST_ROOT", "cwd-independent", "manifest-routing-lib", "D6"]
+    },
+    {
+      "content": "git-commit-phase.sh's Phase-Commit Containment Self-Check silently drops any files_touched path not in the task's own declared file_scope, depositing it into .return-meta.json's proposed_file_scope and emitting a WARNING, rather than failing the commit. The remedy is two steps every time: (1) `update-task-status.sh preflight <N> implement <session_id> --file-scope-add='[\"<path>\"]'` to widen file_scope (a no-status-transition call), then (2) a scoped follow-up commit via git-commit-scoped.sh of that one path. This fired 5 separate times in one implementation dispatch whose plan had under-declared file_scope relative to its own phase-level Files-to-modify lists (lint-agent-contracts.sh, reconcile-task-status.sh, test-orchestrate-cycle-plan.sh, README.md, and a context/config JSON file were each added as necessary support work not named in any phase's own list).",
+      "category": "WORKFLOW",
+      "source_artifact": "specs/928_add_scribeagent_and_a_pertask_postflight_documenta/summaries/01_scribe-agent-postflight-pass-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["git-commit-phase", "file_scope", "proposed_file_scope", "Containment Self-Check", "scoped follow-up commit"]
+    },
+    {
+      "content": "verify-deploy.sh mechanically DEFERS (exit 3, verdict DEFERRED) an unscoped invocation whenever a LIVE (not stale, <3600s old) batch-gate-pending marker exists for the current /orchestrate session, independent of which phase or task is running -- this is a session/invocation-level mechanism, not something scoped to only the phase(s) a dispatch's own Batch Gate Deferral directive names as declaring Verification Tier: full. A plan phase whose own task literally calls for running verify-deploy.sh unscoped (e.g. to capture a measured baseline) will hit this same defer under a multi-task batch and should record the DEFERRED verdict plus the marker evidence rather than treating it as a script failure.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/928_add_scribeagent_and_a_pertask_postflight_documenta/summaries/01_scribe-agent-postflight-pass-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["verify-deploy", "batch-gate-pending", "DEFERRED", "Batch Gate Deferral", "session-level"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "git-commit-phase.sh Containment Self-Check",
+      "predicate": "finding is",
+      "value": "Silently drops a files_touched path not in the task's declared file_scope into .return-meta.json's proposed_file_scope with a WARNING, rather than failing the commit. The correct two-step remedy is update-task-status.sh preflight --file-scope-add (widen, no status transition) followed by a scoped git-commit-scoped.sh follow-up of that one path -- never a widened pathspec on the original commit.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/git-commit-phase.sh"
+    },
+    {
+      "subject": "verify-deploy.sh batch-gate-pending defer",
+      "predicate": "finding is",
+      "value": "An unscoped verify-deploy.sh invocation mechanically DEFERS (exit 3) whenever a LIVE (<3600s old) batch-gate-pending marker exists for the current /orchestrate session -- a session/invocation-level mechanism, not scoped only to phases a dispatch's Batch Gate Deferral directive names. A stale (>=3600s) marker from a crashed session is separately ignored with its own WARNING line.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/verify-deploy.sh"
+    },
+    {
+      "subject": "scribe-pass aux-dispatch carrier design",
+      "predicate": "decision is",
+      "value": "scribe-pass's durable carrier (.scribe-pending.json) is a REQUEST carrier written BEFORE any dispatch, to survive an /orchestrate invocation boundary and be consumable by either orchestrate-cycle-plan.sh (same invocation) or /scribe N (later, on demand). This is structurally distinct from the pre-existing aux-kind carriers (.blocker-research.json, .drift-inspection.json, .probe-result.json), which are RESULT carriers written by a completed fork and read once by a later cycle. A future aux kind needing cross-invocation durability should follow the REQUEST-carrier shape, not assume the RESULT-carrier shape is the only precedent.",
+      "ko_type": "decision",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/postflight-scribe-pass.sh"
+    },
+    {
+      "subject": "doc-layers-lib.sh manifest-root resolution",
+      "predicate": "constraint is",
+      "value": "doc_layers_resolve()/doc_layers_match() resolve ${ROUTE_MANIFEST_ROOT:-.claude}/extensions/*/manifest.json as a CWD-relative glob with no cwd-independent default of its own -- any caller not guaranteed to run with CWD at the repo root must export ROUTE_MANIFEST_ROOT=\"${PROJECT_ROOT}/.claude\" first (PROJECT_ROOT via common_repo_root), matching run-task-observers.sh's own D6 discipline, or the registry silently resolves empty with no error.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/doc-layers-lib.sh"
+    },
+    {
+      "subject": "check-extension-docs.sh command-mention doc-lint",
+      "predicate": "finding is",
+      "value": "The doc-lint rule checking that every manifest-declared command is 'mentioned in README.md' is a bare substring grep (grep -q \"/$cmd_name\" README.md), not a structured table-row check -- any occurrence of the literal command string anywhere in the file satisfies it.",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/check-extension-docs.sh"
+    },
+    {
+      "subject": "orchestrator-context-budget.json rounding conventions",
+      "predicate": "finding is",
+      "value": "The eager_load.baseline_bytes field rounds a reviewed, deliberate growth up to the next 100 B; the per-file ceiling_bytes fields round up to the next 500 B. These are two distinct, established rounding conventions in the same config file, not interchangeable.",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    }
+  ],
   "proposed_file_scope": [
     "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh",
     "agent-system/extensions/core/scripts/reconcile-task-status.sh",
     "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
     "agent-system/extensions/core/README.md",
     "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
-  ]
+  ],
+  "metadata": {
+    "session_id": "sess_1798355639_a1c239",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 5,
+    "phases_total": 5
+  }
 }
