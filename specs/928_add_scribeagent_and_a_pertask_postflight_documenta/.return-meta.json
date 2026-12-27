@@ -1,40 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/928_add_scribeagent_and_a_pertask_postflight_documenta/plans/01_scribe-agent-postflight-pass.md",
-      "summary": "Light-tier five-phase plan building scribe-agent, skill-scribe and /scribe on the existing doc-layer registry and prose contract, with a mechanically-anchored postflight pre-check plus a durable task-directory carrier and a sixth scribe-pass aux-dispatch kind."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; the two items research left open (cost ceiling, draft artifact path) are settled in the plan's Decisions section as ordinary planning judgment, and no further research, revision, or division is needed.",
-    "evidence": [
-      "validate-artifact.sh PASS (one known advisory light-tier size WARN)",
-      "plan-file-scope-harvest.sh accepted all 17 declared paths including the __WHOLE_TREE__ sentinel",
-      "suite_selection_select run once per phase over its whole Files-to-modify set; every Tier Justification matches that output",
-      "the one research gap found (aux_pending's per-invocation store) is closed in-plan by a durable .scribe-pending.json carrier"
-    ]
-  },
-  "next_steps": "Run /orchestrate 928 to execute the plan",
-  "phase_count": 5,
-  "estimated_hours": 6,
-  "dependency_waves": [[1],[2],[3],[4],[5]],
-  "memory_candidates": [
-    {
-      "content": "The aux_pending/aux_dispatch seam in this agent-system is NOT durable across /orchestrate invocations: orchestrate-cycle-postflight.sh resolves its write target ($defect_store) to the single-task loop-guard file or the per-session multi-state runtime file, never specs/state.json. Any postflight-queued work for a task that completes on an invocation's last cycle is therefore silently dropped. A design that must survive invocation boundaries needs a durable task-directory carrier file (the .blocker-research.json / .probe-result.json idiom) alongside the aux_pending entry, with both consumers clearing the carrier so the work cannot double-dispatch.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/928_add_scribeagent_and_a_pertask_postflight_documenta/plans/01_scribe-agent-postflight-pass.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["aux_pending", "aux_dispatch", "defect_store", "postflight-durability", "carrier-file", "orchestrate-cycle-plan"]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 15,
   "metadata": {
-    "session_id": "sess_1798355639_a1c239_928",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 13
+    "session_id": "sess_1798355639_a1c239",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

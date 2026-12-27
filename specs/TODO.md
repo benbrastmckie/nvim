@@ -13,8 +13,8 @@ next_project_number: 934
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,808,813,815,830,887,891,905,924,928,929 | -- | extensions, neovim, orchestrator, ... |
-| 2 | 883,925 | 887,924 | agent-system, cloud-offload |
+| 1 | 718,808,813,815,830,887,891,905,924,928 | -- | extensions, neovim, orchestrator, ... |
+| 2 | 883,925,929 | 887,924,928 | agent-system, cloud-offload, scribe |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -48,8 +48,8 @@ next_project_number: 934
 
 ### Scribe
 
-928 [PLANNED] — Add scribe-agent and a per-task postflight documentation pass
-929 [PLANNED] — Declare each extension's documentation layers in its manifest
+928 [IMPLEMENTING] — Add scribe-agent and a per-task postflight documentation pass
+  └─ 929 [PLANNED] — Declare each extension's documentation layers in its manifest
 
 ### Core Agent System
 
@@ -83,10 +83,11 @@ Removes: one typed line per stack landing and one per slice of a `--pr` series. 
 ---
 
 ### 929. Declare each extension's documentation layers in its manifest
-- **Status**: [PLANNED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is PLANNED, held by task #928 (implementing)
 - **Task Type**: meta
 - **Topic**: scribe
-- **Dependencies**: Task 926
+- **Dependencies**: Task 926, Task 928
 - **Research**: [929_declare_each_extensions_documentation_layers_in_it/reports/01_declare_extension_documentation_layers.md]
 - **Plan**: [929_declare_each_extensions_documentation_layers_in_it/plans/01_declare-extension-documentation-layers.md]
 
@@ -103,7 +104,7 @@ DONE WHEN: every extension that owns a documentation layer declares it; every de
 ---
 
 ### 928. Add scribe-agent and a per-task postflight documentation pass
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: scribe
 - **Dependencies**: Task 926, Task 927

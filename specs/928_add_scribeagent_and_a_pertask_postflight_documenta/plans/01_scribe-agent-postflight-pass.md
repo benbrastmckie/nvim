@@ -1,7 +1,7 @@
 # Implementation Plan: Task #928
 
 - **Task**: 928 - Add `scribe-agent` and a per-task postflight documentation pass
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 6 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/928_add_scribeagent_and_a_pertask_postflight_documenta/reports/01_scribe-agent-postflight-pass.md
@@ -88,16 +88,16 @@ follow-up work); any redesign of `doc-layers-lib.sh` or `scribe-prose.md`; any n
 | 4 | 4 | 3 |
 | 5 | 5 | 4 |
 
-### Phase 1: Measure and Record the Pre-Change Gate Baseline [NOT STARTED]
+### Phase 1: Measure and Record the Pre-Change Gate Baseline [COMPLETED]
 
 **Goal**: Establish, before any edit, what `verify-deploy.sh` reports at this task's starting
 commit, so Phase 5's "no worse than baseline" criterion has a measured referent.
 
 **Tasks**:
-- [ ] Record the starting commit (`git rev-parse HEAD`).
-- [ ] Run `bash .claude/scripts/verify-deploy.sh`; capture exit status and per-gate summary verbatim.
-- [ ] Write both to the record file, noting that the deployed tree is stale for `core` and `git`
-      at measurement time so a later reader can tell staleness from a regression.
+- [x] Record the starting commit (`git rev-parse HEAD`). *(completed: c252ebc5d)*
+- [ ] Run `bash .claude/scripts/verify-deploy.sh`; capture exit status and per-gate summary verbatim. *(deviation: altered — unscoped run was DEFERRED, exit 3, by this session's own live batch-gate-pending marker; recorded the DEFERRED verdict and marker evidence instead of a per-gate summary — see records/verify-deploy-baseline.md)*
+- [x] Write both to the record file, noting that the deployed tree is stale for `core` and `git`
+      at measurement time so a later reader can tell staleness from a regression. *(completed)*
 
 **Timing**: 0.5 hours
 
