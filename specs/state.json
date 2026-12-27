@@ -5,7 +5,7 @@
     {
       "project_number": 905,
       "project_name": "lean_challenge_snapshot_dotted_and_variable",
-      "status": "partial",
+      "status": "completed",
       "task_type": "meta",
       "description": "Make lean-challenge-snapshot.sh able to carry a dotted declaration name, a variable-based Challenge block, and a variable line between two declarations. Three measured defects in agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh, all reached during one run and each stopping the tool before a verdict. First, LEAN_IDENT_PATTERN is dot-free, so a declaration named Ok.adj harvests as the bare Ok on the declaration side and a backticked dotted token terminates a Goals bullet leading identifier run; --check then refuses with \"Ok resolves to more than one declaration in the current tree\", naming one file twice, which is a false ambiguity rather than a real collision. Second, --dry-run --compile exits 74 on any variable-based Challenge block: the assembler truncates each forced declaration chunk at its top-level :=, so a mid-block variable line or structure is deleted outright. Third, the R1 extractor keeps the preamble up to the first declaration and then only declaration chunks, so a variable line sitting between two declarations is silently dropped from the assembled Challenge module. Land the three fixes in that script plus a test for each, so --check gives a verdict on a tree holding a dotted name and --compile assembles a variable-based block unchanged.\n\nEFFICIENCY CLASS: (c) recurring per-cycle cost -- the Lean observer calls `--check`, which walks the project tree, from `orchestrate-cycle-postflight.sh` on each cycle of a `lean4` task. Also owed: before-and-after timings of `--check` on one real tree, and a check that its verdicts on a tree with no dotted name are unchanged.",
       "topic": "extensions",
@@ -18,7 +18,7 @@
         "agent-system/extensions/lean/scripts/tests/test-lean-challenge-snapshot.sh"
       ],
       "created": "2026-12-20T15:42:18Z",
-      "last_updated": "2026-12-24T17:25:21Z",
+      "last_updated": "2026-12-27T13:58:08Z",
       "audit_verdict": {
         "proposal": {
           "id": "lean_challenge_snapshot_dotted_and_variable",
@@ -56,7 +56,7 @@
           "kind": "serialization"
         }
       },
-      "session_id": "sess_1798101957_a7178a",
+      "session_id": "sess_1798379808_98abf1",
       "route_verdict": {
         "verdict": "implement",
         "rationale": "Plan is fully scoped against research whose premise claims and candidate fix were both verified live; no further research, revision, or division needed.",
@@ -316,12 +316,12 @@
       "description": "Create a `logos` extension at `agent-system/extensions/logos/`, depending on `typst`, that carries the house rules for Logos manuals written in Typst, so every writing and reviewing agent working under a `typst/` directory looks back to one set of conventions. First consumer: the manual on the Logos semantics and proof theory over Veil models at `/home/benjamin/Projects/Sapience/hackathon-frontend/typst/`.\n\nEFFICIENCY CLASS: (c) recurring per-dispatch cost -- `logos-verify.sh` lints every document directory at each `logos` dispatch's verification stage, and the rule file loads whenever a `.typ` file under `typst/` is touched.\n\nDELIVERABLES.\n- `manifest.json` (dependencies core and typst; routing to the existing typst research and implementation agents; no new agents), `EXTENSION.md`, `README.md`, `index-entries.json`, and the extension's row in `agent-system/extensions/README.md`.\n- One rule file scoped by `paths:` to `typst/**/*.typ`: a path-scoped rule is the only channel that reaches the typst agent without a discovery step.\n- Context files under `context/project/logos/`: writing style, statement environments, proofs in the appendix, ordering and references, tables and figures, manual structure, notation, terminology, Lean citation, the appendix-proof pattern, chapter and appendix templates.\n- A lint script with a test suite and, if the extension takes its own task type, a verification hook.\n\nRULES TO ENCODE, each with a rationale, a compliant and a non-compliant example, and its check. No semicolon unless it follows a colon in the same sentence. No large table where prose or displayed clauses serve. No technical term before its one defining occurrence. No proof, sketch or lemma outside the appendix. No forward reference of any kind. An exact decision procedure for definition, notation, convention, axiom, theorem, proposition, corollary, lemma, example and remark. Terminology reserved as the owner's review comments require ('interpretation', 'signature', 'first-order', 'refer', 'model'). Sentence, paragraph, punctuation and economy rules. A seven-pass revision protocol. The extension states by rule number which `typst` standards it overrides: proofs after statements, informal previews, required chapter outlines, summaries and exercises.\n\nRESEARCH INPUTS, read first: `05_typst-assets-and-extension-survey.md` (the 85-rule catalogue, manifest sketch, lint design probed on typst 0.14.2, recommendations R9 to R13) and `06_writing-style-specification.md` (sixty rules, the environment procedure, the revision protocol, the checks to build), both in `/home/benjamin/Projects/Sapience/hackathon-frontend/specs/019_logos_veil_manual_foundations/reports/`.\n\nOWNER DECISIONS during research, listed in those reports: the exact semicolon exception; the size at which a table is large; whether a result may be followed by up to two sentences on why it holds; whether an introduction may describe later chapters; dashes and footnotes; own task type or `typst` routing; whether to repair the `typst` extension's own inconsistencies here or only override them. Routing a task type to another domain extension's agents has no precedent: research runs `lint-routing-wiring.sh` and `check-extension-docs.sh` against a draft manifest before planning.\n\nDONE WHEN. The extension loads; both lints pass; the rule file reaches a typst dispatch editing a `.typ` file; the lint suite passes with a compliant and a non-compliant case per mechanical rule; the owner decisions are recorded. Before-and-after timings of that verification stage, without and with the hook, are recorded with the rule file's byte count, and the lint's verdicts on the suite cases are unchanged between a direct run and the hook's.",
       "project_number": 830,
       "project_name": "logos_extension_typst_manual_house_rules",
-      "status": "partial",
+      "status": "completed",
       "task_type": "meta",
       "topic": "extensions",
       "dependencies": [],
       "created": "2026-12-12T09:09:15Z",
-      "last_updated": "2026-12-24T17:25:21Z",
+      "last_updated": "2026-12-27T13:56:54Z",
       "audit_verdict": {
         "proposal": {
           "id": "logos_extension_typst_manual_house_rules",
@@ -340,7 +340,7 @@
         "degradations_count": 49
       },
       "dependency_rationale": {},
-      "session_id": "sess_1798101957_a7178a",
+      "session_id": "sess_1798379808_98abf1",
       "route_verdict": {
         "verdict": "implement",
         "rationale": "Plan is fully scoped against stable research; the novel cross-extension routing shape is already probe-validated, baselines are measured, and no further research, revision, or division is needed.",
@@ -670,7 +670,7 @@
     {
       "project_number": 891,
       "project_name": "translation_equivalence_contract_and_validator",
-      "status": "partial",
+      "status": "completed",
       "task_type": "meta",
       "title": "Translation extension: validator, layering lint, verify hook, agents and skills, then load, redeploy and verify end to end",
       "description": "Build every executable part of the translation extension under `agent-system/extensions/translation/`, then load it, redeploy and verify it end to end.\n\nEFFICIENCY CLASS: (c) recurring per-dispatch cost -- `translation-verify.sh` and both lints run at the verification stage of every `typescript:port` dispatch.\n\nTask 888 writes the prose and manifest; this record adds what runs. Design: the closed record `port_pipeline_and_translation_extension_design`; a disagreement is a finding to record.\n\nPARTS, in order.\n- 891, case-list contract and validator: `context/contracts/port-equivalence-case-list.md`, `scripts/port-case-list-validate.sh` and its suite. The suite passes with both negative controls; a conforming list passes and the same list with one subtotal altered fails with the offending suite named.\n- 892 (archived), layering lint: `scripts/port-layering-lint.sh` and its suite, implementing the import-direction invariant in `module-map-schema.md`. The suite passes with all three negative controls; a map with one upward import exits non-zero and names that exact edge.\n- 894 (archived), phase sizing and verify hook: `context/project/translation/patterns/port-phase-sizing.md`; `scripts/translation-verify.sh`, declared as the `verification` hook. Its first action invokes the base extension's `typescript-verify.sh` explicitly, because hooks do not chain across a dependency; then it runs both lints, reports per sub-check, and never reports a pass when nothing was configured. Its suite asserts the delegation happened.\n- 893 (archived), agents and skills: `agents/port-research-agent.md`, `agents/port-implementation-agent.md`, `skills/skill-port-research/SKILL.md`, `skills/skill-port-implementation/SKILL.md`, the `EXTENSION.md` mapping rows (still at most 60 lines) and `opencode-agents.json`. `lint-agent-contracts.sh` passes, with a recorded ruling for each of its four curated arrays, including each reasoned exclusion.\n- 895 (archived), load and verify: load through the picker or `deploy-headless.sh`, recording whether the typescript dependency auto-loaded; redeploy; then record each check as observed, a check not run as not run: docs check clean, `EXTENSION.md` within 60 lines after merge, every index `line_count` matching the deployed file, the claudemd, index and opencode merges landed, a live routing resolution through all three phases, a live hook resolution selecting this extension's hook, and whether the type form 888 adopted survived.\n\nDONE WHEN. All three suites pass, the agent-contract lint passes, and the load step's checks are recorded with `verify-deploy.sh` run at or after the redeploy. Before-and-after timings of that stage, the base `typescript-verify.sh` alone against this hook delegating to it, are recorded, with a check that the base hook's verdicts are unchanged.",
@@ -727,7 +727,7 @@
         }
       ],
       "created": "2026-12-18T01:21:07Z",
-      "last_updated": "2026-12-26T09:28:29Z",
+      "last_updated": "2026-12-27T13:57:27Z",
       "audit_verdict": {
         "proposal": {
           "id": "translation_equivalence_contract_and_validator",
@@ -775,7 +775,7 @@
         "overrides": 2,
         "consumed_seq": 3
       },
-      "session_id": "sess_1798258670_af34e6",
+      "session_id": "sess_1798379808_98abf1",
       "completion_summary": "Built and landed the translation extension's remaining executable parts (case-list validator, module-layering lint, verification hook delegating to typescript-verify.sh, two port agents and two skills with their lint-agent-contracts.sh rulings), then loaded the extension (auto-loading typescript), redeployed through five fix-forward iterations, and verified every enumerated end-to-end check as observed. check-extension-docs.sh now reports all extensions PASS, lint-agent-contracts.sh is 0 failures, and Gate 20 is within its eager-context budget after trimming both EXTENSION.md files."
     },
     {
@@ -911,7 +911,7 @@
     {
       "project_number": 924,
       "project_name": "next_batch_surfaces_lead_with_milestone_aim",
-      "status": "partial",
+      "status": "completed",
       "task_type": "meta",
       "title": "Next-batch surfaces lead with the milestone's aim and the widest batch serving it",
       "description": "Make both next-batch surfaces open with what the next milestone is actually for, then offer the largest batch of ready tasks that serves it.\n\nEFFICIENCY CLASS: (d) operator-facing output quality -- every `/next` invocation and every `/orchestrate` conclusion pays it.\n\nWHY. `roadmap_milestones[].aim` already holds motivated prose: M12's reads \"Make a green battery informative: clear the standing verify-deploy reds, settle the suites the cost probe indicts, repair the enforcement that silently never runs, and make narrowing resolve to a suite set the edit actually touched.\" `orchestrate-suggest-next-batch.sh` never reads the field -- a `grep` for `aim` in its 1746 lines returns only unrelated prose. What the operator sees instead is authored-batch skip lines, per-task `admit` verdicts, band arithmetic (\"narrower than its own size-adjusted target of 7 (band: floor 3, ceiling 7)\") and \"2 of a possible 3 selection-doctrine option(s)\" -- machinery, with no statement of purpose. Observed 2026-12-24: the render led with a 1-task authored batch (M12 batch 3) followed by two unexplained mechanical fallbacks, and the operator could not tell what any of it was for.\n\nEDIT TARGETS (under `agent-system/extensions/core/`): `scripts/orchestrate-suggest-next-batch.sh`, `skills/skill-next/SKILL.md`, `context/patterns/orchestrate-batch-results-template.md`, `commands/next.md`, and the suggester's own suite.\n\nPARTS.\n1. Lead with the aim. Both surfaces -- the suggester's Mode A render, and `orchestrate-batch-results-template.md`'s `### Next Batch` block, which `skill-next` and the conclusion stage both consume -- open with the milestone's `aim`, its title and the batch label, then the `/orchestrate` command line. One render shape, defined once and shared, not two copies that can drift.\n2. Collapse the diagnostics. Every mechanical detail -- authored-batch skip lines, per-task `admit` verdicts, band arithmetic, selection-doctrine option labels, the ready-candidate tally -- collapses into one compact footer line. No flag is needed to read the default output. Decide where a skipped batch's reason survives; a reason the operator can never reach is not a reason.\n3. Widen toward the aim. Selection prefers the widest admissible set of ready tasks serving the rendered milestone's aim. A `file_scope` collision between two members is sequenced by proposing a dependency edge, not by excluding a member and not by falling through to a mechanical option unrelated to the aim. The existing single `--write-edges` approval gate is kept -- this changes what is offered, never how many times the operator is asked.\n4. Keep the fallback honest. When no milestone is admissible at all, say so in one sentence naming why, then render the mechanical option. The fallback is the exception path, not the default presentation.\n\nDONE WHEN. `/next` and the conclusion-stage `### Next Batch` block both open with the milestone's aim in prose a reader can act on. Neither prints band arithmetic, selection-doctrine labels, per-task admit verdicts or authored-batch skip lines above the footer. A milestone whose ready members exceed the currently-rendered batch width renders the wider set, with any dependency edge needed to sequence it shown at the one existing approval gate. A run with no admissible milestone states that in one sentence before any mechanical option. Tests cover the aim render, the footer collapse, the widening, and the no-milestone fallback.\n\nRELATED. Task 919 owns keeping milestone batch membership current (terminal members pruned, stale review reset); this task consumes that membership and never repairs it.\n\nRemoves: the multi-block mechanical render and its three parallel option sections, replaced by one aim-led block plus a footer line. Net: about -60 lines in the render path, +40 in tests.",
@@ -937,6 +937,11 @@
           "path": "specs/924_next_batch_surfaces_lead_with_milestone_aim/plans/01_next-batch-aim-led-render.md",
           "type": "plan",
           "summary": "Two-phase light-tier plan for the aim-led render, footer collapse, milestone-wide widening, and honest fallback -- both phases closed [COMPLETED]."
+        },
+        {
+          "path": "specs/924_next_batch_surfaces_lead_with_milestone_aim/summaries/01_next-batch-aim-led-render-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary: 01_next-batch-aim-led-render-summary.md"
         }
       ],
       "route_verdict": {
@@ -971,7 +976,7 @@
         "rationale": "No open milestone covers 'the planning surfaces say what the next move is for'. M18 (self-description truthfulness) and M23 (goal maturity feeding the slice invitation and a Neovim dashboard) are adjacent but different concerns. Recording none deliberately rather than forcing a poor fit; grouping this with the stale-milestone-state repair into a new milestone is /roadmap's call."
       },
       "created": "2026-12-25T01:57:19Z",
-      "last_updated": "2026-12-25T07:52:04Z",
+      "last_updated": "2026-12-27T13:58:24Z",
       "audit_verdict": {
         "proposal": {
           "id": "next_batch_surfaces_lead_with_milestone_aim",
@@ -994,7 +999,7 @@
         "overrides": 2,
         "consumed_seq": 2
       },
-      "session_id": "sess_1798165912_7c3c35",
+      "session_id": "sess_1798379808_98abf1",
       "dependency_rationale": {
         "919": {
           "kind": "serialization"
@@ -1005,7 +1010,7 @@
     {
       "project_number": 925,
       "project_name": "suggest_the_dependencyclosed_sequence_batch_not_on",
-      "status": "partial",
+      "status": "completed",
       "task_type": "meta",
       "title": "Suggest the dependency-closed sequence batch, not only the ready-now pool",
       "description": "The next-batch suggester ranks candidates by ready-now -- zero unmet dependencies -- and so understates what can actually be run on a chain-shaped dependency graph, because /orchestrate dispatches a batch in dependency-aware waves and will run a predecessor and its dependents in sequence, unattended, within one invocation.\n\nMEASURED, in the lean-agents consumer repo on 2026-12-25. Of 37 open tasks exactly two carried zero unmet dependencies, so `/next` rendered `/orchestrate 104` and reported a ready pool of 3. The genuinely admissible dependency-closed batch was eight tasks -- `80, 81, 82, 83, 84, 85, 86, 104` once two in-flight predecessors land, or `78, 79, 80, 81, 82, 83, 84, 104` including those predecessors -- which is exactly MAX_TASKS. A dry run of the eight-task form dispatched cleanly with nothing blocked and no territory collision; the same dry run with the predecessor OMITTED reported its dependents blocked, naming the remedy in its own text: 'dependencies[] names non-terminal task(s) 78 that are not in this batch; no cycle of this run can advance them, so this task cannot be dispatched -- add them to the invocation (e.g. /orchestrate 78,80)'.\n\nThe suggester therefore contradicts two things the system already states. `orchestrate-cycle-plan.sh` names adding the predecessor as the remedy, in the blocked reason quoted above. `context/patterns/batch-orchestration-guardrails.md` already rules that batching is the default rather than an optimization, and that an unordered overlap should add the edge and run as a sequence rather than excluding a member. A suggester whose primary output is a width-1 batch on a graph whose dependency-closed set reaches MAX_TASKS is not reporting the backlog truthfully.\n\nWHAT THE FIX MUST ESTABLISH. The suggestion surfaces compute and offer the maximal dependency-closed set as the PRIMARY suggestion whenever the graph is chain-shaped -- capped at MAX_TASKS, and ordered so that a predecessor always precedes its dependents in the rendered `/orchestrate` line. Dependency-closed means every member's `dependencies[]` resolves either to a terminal task or to another member of the same batch. A predecessor MUST NOT be dropped from the set merely because a live session currently holds it: a transient lock defers that one task for a cycle, which the engine already handles, and it never makes the batch itself wrong. The ready-now pool stays available as a distinct, labelled rendering rather than becoming the only answer.\n\nSCOPE DECIDED BY THE OWNER: the suggestion surfaces only. `/orchestrate`'s own admission in `orchestrate-cycle-plan.sh` is explicitly OUT OF SCOPE and is not to be changed -- an explicit invocation that omits a predecessor must keep refusing with the blocked reason it already gives, rather than silently widening a batch the user typed. This task changes what is SUGGESTED, never what an explicit invocation means.\n\nSURFACES, all in the core extension source store (`agent-system/extensions/core/`), never the deployed `.claude/` mirror: `scripts/orchestrate-suggest-next-batch.sh` (Mode A's candidate walk and its selection-doctrine rendering); `scripts/lib/task-readiness-lib.sh` (`READY_PRIORITY_RANK` and the shared readiness predicate -- note both `/next` and the conclusion stage's Step 7 consume this, and `lint/lint-roadmap-batch-proposals.sh` findings (g) and (h) already derive readiness and dependency-closure from `task_ids` against `active_projects[].status`/`.dependencies`, so reuse that derivation rather than writing a second copy); `skills/skill-next/SKILL.md`; `commands/next.md`; and the selection-doctrine text in `context/patterns/batch-orchestration-guardrails.md`.\n\nDONE WHEN: on a chain-shaped graph the suggester's primary rendering is the dependency-closed sequence batch, predecessors first, capped at MAX_TASKS; a predecessor held by a live session is still included; the ready-now pool remains available as its own labelled option; `/next` and the conclusion stage's Step 7 agree because they share one derivation rather than two; `commands/next.md`, `skills/skill-next/SKILL.md` and `batch-orchestration-guardrails.md` state the new doctrine; the existing suggester and readiness test suites pass with assertions updated to the new contract where they encoded the old one; and `bash .claude/scripts/verify-deploy.sh` is no worse than its pre-change baseline, which must be measured and recorded before any edit.",
@@ -1097,8 +1102,8 @@
           "kind": "serialization"
         }
       },
-      "last_updated": "2026-12-25T07:52:09Z",
-      "session_id": "sess_1798165912_7c3c35",
+      "last_updated": "2026-12-27T13:58:35Z",
+      "session_id": "sess_1798379808_98abf1",
       "next_artifact_number": 2,
       "completion_summary": "The next-batch suggester now renders the maximal dependency-closed sequence batch as its primary suggestion (predecessor-first, capped at MAX_TASKS) whenever it is strictly larger than the ready-only union, from both the milestone-wide union and the mechanical fallback, with the ready-now pool surviving as its own labelled line. Four documents (commands/next.md, skills/skill-next/SKILL.md, batch-orchestration-guardrails.md, conclusion-stage.md) state the new doctrine. The deployed tree was redeployed and true-read; all 9 suites this task touches pass against the deployed copy."
     },
@@ -1918,11 +1923,13 @@
         {
           "task_ids": [
             815,
-            540,
-            905
+            540
           ],
           "description": "Behind the guard repair: memory-starved starts, the measured facts, the snapshot's gaps",
-          "rationale": "Wave 2, dependency-closed on 533 alone, with no edge among the three. Runs as one dispatch once 533 lands."
+          "rationale": "Wave 2, dependency-closed on 533 alone, with no edge among the three. Runs as one dispatch once 533 lands.",
+          "done_ids": [
+            905
+          ]
         },
         {
           "task_ids": [
@@ -2107,11 +2114,13 @@
       "batches": [
         {
           "task_ids": [
-            830,
             813
           ],
           "description": "Two extension-owned conventions: Logos Typst house rules, a clean tree before a rebuild",
-          "rationale": "Two members, both ready, no edges, and co-batched on a shared theme rather than shared files: each exists because a consumer had to ask for the same thing by hand -- one set of conventions for every agent writing a Logos manual in Typst, and a commit before a rebuild that a session had to be told to make across four changed files. Declared scopes are disjoint (the new logos extension tree and the extensions README, against the nix extension's two tool guides, its rule and its preflight script). Width 2 with a reason: no other open record is extension-owned convention work of this class. No --hard: neither state-checkable criterion applies, since no member carries a formal-verification task_type and neither is literature-based implementation."
+          "rationale": "Two members, both ready, no edges, and co-batched on a shared theme rather than shared files: each exists because a consumer had to ask for the same thing by hand -- one set of conventions for every agent writing a Logos manual in Typst, and a commit before a rebuild that a session had to be told to make across four changed files. Declared scopes are disjoint (the new logos extension tree and the extensions README, against the nix extension's two tool guides, its rule and its preflight script). Width 2 with a reason: no other open record is extension-owned convention work of this class. No --hard: neither state-checkable criterion applies, since no member carries a formal-verification task_type and neither is literature-based implementation.",
+          "done_ids": [
+            830
+          ]
         }
       ]
     },

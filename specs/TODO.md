@@ -13,15 +13,10 @@ next_project_number: 934
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,808,813,815,830,887,891,905,924 | -- | extensions, neovim, orchestrator, ... |
-| 2 | 883,925 | 887,924 | agent-system, cloud-offload |
+| 1 | 718,808,813,815,887 | -- | neovim, orchestrator, cloud-offload, ... |
+| 2 | 883 | 887 | cloud-offload |
 
 **Grouped by Topic** (indented = depends on parent):
-
-### Extensions
-
-830 [PARTIAL] — Create a logos extension on top of typst: house rules,...
-905 [PARTIAL] — Make lean-challenge-snapshot.sh able to carry a dotted...
 
 ### Neovim
 
@@ -30,11 +25,6 @@ next_project_number: 934
 ### Orchestrator
 
 815 [NOT STARTED] — Local build safety: refuse to start under a memory threshold,...
-
-### Agent System
-
-924 [PARTIAL] — Next-batch surfaces lead with the milestone's aim and the...
-  └─ 925 [PARTIAL] — Suggest the dependency-closed sequence batch, not only the...
 
 ### Cloud Offload
 
@@ -45,10 +35,6 @@ next_project_number: 934
 ### Nix Extension
 
 813 [NOT STARTED] — Recommend a clean git tree before a NixOS rebuild in the nix...
-
-### Core Agent System
-
-891 [PARTIAL] — Translation extension: validator, layering lint, verify hook,...
 
 ## Tasks
 
@@ -147,8 +133,7 @@ DONE WHEN: an extension can declare its layers, and a consumer repository's regi
 ---
 
 ### 925. Suggest the dependency-closed sequence batch, not only the ready-now pool
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is PARTIAL, held by task #924 (partial)
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 924
@@ -173,11 +158,12 @@ DONE WHEN: on a chain-shaped graph the suggester's primary rendering is the depe
 ---
 
 ### 924. Next-batch surfaces lead with the milestone's aim and the widest batch serving it
-- **Status**: [PARTIAL]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 919
 - **Plan**: [924_next_batch_surfaces_lead_with_milestone_aim/plans/01_next-batch-aim-led-render.md]
+- **Summary**: [924_next_batch_surfaces_lead_with_milestone_aim/summaries/01_next-batch-aim-led-render-summary.md]
 
 **Description**: Make both next-batch surfaces open with what the next milestone is actually for, then offer the largest batch of ready tasks that serves it.
 
@@ -261,7 +247,7 @@ naming one that does.
 ---
 
 ### 905. Lean challenge snapshot dotted and variable
-- **Status**: [PARTIAL]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 533
@@ -276,7 +262,7 @@ EFFICIENCY CLASS: (c) recurring per-cycle cost -- the Lean observer calls `--che
 ---
 
 ### 891. Translation extension: validator, layering lint, verify hook, agents and skills, then load, redeploy and verify end to end
-- **Status**: [PARTIAL]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 679, Task 888
@@ -354,7 +340,7 @@ DONE WHEN. Each part's cases pass in the suites with a stub provider where one a
 ---
 
 ### 830. Create a logos extension on top of typst: house rules, conventions and lints for Logos manuals
-- **Status**: [PARTIAL]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None

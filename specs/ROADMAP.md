@@ -25,7 +25,7 @@
   - M15: A cycle that cannot start, or is paid for and returns nothing -- completed, ready to slice -- gate not met
 
 - **Counts and rosters are generated, never transcribed**: Counts and rosters are generated (`generate-task-order.sh --print`, `roadmap-integration.sh --regenerate`, `orchestrate-suggest-next-batch.sh --next-batch`). Never transcribe one here; read the generated dashboard instead.
-  - M18: What the system says about its own backlog and its own docs is true -- active -- 7/8 tasks done
+  - M18: What the system says about its own backlog and its own docs is true -- completed, ready to slice -- 8/8 tasks done -- gate not met
   - M36: A milestone's review state never outlives the work it covers -- completed, ready to slice -- 1/1 tasks done -- gate not met
   - M23: The living model: goal maturity computed, checked, and shown in Neovim -- completed, ready to slice
 
@@ -36,13 +36,13 @@
   - M26: A cloud-built proof is witnessed locally, not reported by the remote machine -- completed, ready to slice -- gate not met
   - M27: One warm machine solves many targets, and a plan declares what it pays for -- active -- 1/4 tasks done
   - M24: The solver extension disposes what it rents, and owns no diverged copy -- completed, ready to slice
-  - M7: The plan contract, Lean compliance checks and the build guard's refusals -- active -- 3/5 tasks done
+  - M7: The plan contract, Lean compliance checks and the build guard's refusals -- active -- 4/5 tasks done
 
 - **Each domain lives in its own loadable extension**: Domain knowledge, rules, agents and scripts belong to the extension that owns them, never to core: loading one turns the domain on, unloading turns it off, and what an extension reports about its own work -- what it retrieved, converted, saved or deployed -- is true. A convention a consumer has had to ask for by hand twice belongs in an extension instead of in the asking.
   - M19: The extension loader trusts its project root -- completed, ready to slice
   - M21: The port off Bash: a translation extension that emits its work as tasks -- completed, ready to slice -- gate not met
-  - M32: The translation extension is built, loaded and verified end to end -- planned -- 1/2 tasks done
-  - M29: An extension carries the house rules its consumers keep asking for by hand -- planned -- 0/2 tasks done
+  - M32: The translation extension is built, loaded and verified end to end -- completed, ready to slice -- 2/2 tasks done -- gate not met
+  - M29: An extension carries the house rules its consumers keep asking for by hand -- planned -- 1/2 tasks done
   - M2: Sapience linked projects, capture activation and collaborator access -- completed, ready to slice -- 2/2 tasks done -- gate not met
   - M33: No Sapience note is lost to a vault outage -- completed, ready to slice -- 1/1 tasks done -- gate not met
   - M20: The literature pipeline reports what it retrieved and what it ingested -- completed, ready to slice -- 3/3 tasks done -- gate not met
@@ -55,7 +55,7 @@
 **M7 batch 2** -- Behind the guard repair: memory-starved starts, the measured facts, the snapshot's gaps
 
 ```
-/orchestrate 815, 905
+/orchestrate 815
 ```
 
 **M27 batch 1** -- Alone and attended: it rents a real machine, so rebuild the stale warm image under watch
@@ -67,7 +67,7 @@
 **M29 batch 1** -- Two extension-owned conventions: Logos Typst house rules, a clean tree before a rebuild
 
 ```
-/orchestrate 830, 813
+/orchestrate 813
 ```
 
 **M13 batch 1** -- The himalaya-to-notmuch port as one record: audit through deletion
@@ -76,23 +76,15 @@
 /orchestrate 718
 ```
 
-<a id="milestone-m18"></a>
-## M18: What the system says about its own backlog and its own docs is true
-
-Make the system self-description trustworthy: a topic taxonomy that classifies rather than guesses, duplicate and stranded-record verdicts that hold, and standards documents that conform to the rules they state.
-
-No open batch.
-
 <a id="milestone-m7"></a>
 ## M7: The plan contract, Lean compliance checks and the build guard's refusals
 
 Stop the compliance check failing on end-state deliverables it cannot yet see, make lake-build-guard refuse a stale replay and a build the machine cannot afford, and land the plan-format amendments, a checkable Lean Challenge block first.
 
-**Batch 2** -- Behind the guard repair: memory-starved starts, the measured facts, the snapshot's gaps (1/3 done)
+**Batch 2** -- Behind the guard repair: memory-starved starts, the measured facts, the snapshot's gaps (1/2 done)
 
 ```
-/orchestrate 815, 905
-905 PARTIAL         lean_challenge_snapshot_dotted_and_variable
+/orchestrate 815
 815 ready           Local build safety: refuse to start under a memory threshold, and never resum...
 ```
 
@@ -124,13 +116,6 @@ No command: waiting on 887 outside this batch
 883 blocked:887     Offload run mechanics: replay gate follows the batch list, image retention, a...
 ```
 
-<a id="milestone-m32"></a>
-## M32: The translation extension is built, loaded and verified end to end
-
-Build the translation extension the closed port design specifies: its root and context prose, then the validator, layering lint, verify hook, agents and skills, loaded and redeployed so a port task routes and verifies end to end.
-
-No open batch.
-
 <a id="milestone-m29"></a>
 ## M29: An extension carries the house rules its consumers keep asking for by hand
 
@@ -139,8 +124,7 @@ Put a convention a consumer asks for repeatedly into the extension that owns it:
 **Batch 1** -- Two extension-owned conventions: Logos Typst house rules, a clean tree before a rebuild
 
 ```
-/orchestrate 830, 813
-830 PARTIAL         Create a logos extension on top of typst: house rules, conventions and lints ...
+/orchestrate 813
 813 ready           Recommend a clean git tree before a NixOS rebuild in the nix extension
 ```
 
@@ -155,7 +139,3 @@ Replace the Himalaya-CLI-backed email plugin with a notmuch.nvim data layer unde
 /orchestrate 718
 718 ready           Move local email from the Himalaya CLI to notmuch.nvim: audit, adapter, UI po...
 ```
-
-## Open tasks in no batch
-
-891, 924, 925
