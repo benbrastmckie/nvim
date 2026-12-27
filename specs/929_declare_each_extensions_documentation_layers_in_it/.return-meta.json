@@ -1,16 +1,130 @@
 {
-  "status": "in_progress",
-  "started_at": "2026-12-27T07:17:01Z",
+  "status": "implemented",
   "dispatch_seq": 17,
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "initializing",
-    "details": "Agent started, parsing delegation context and plan for task 929 implement phase"
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/929_declare_each_extensions_documentation_layers_in_it/summaries/01_declare-extension-documentation-layers-summary.md",
+      "summary": "All four plan phases completed: twelve documentation layers declared across ten manifests, git's thirteenth layer authored and registered, the fictional worked example replaced with two real declarations, and the loaded-subset registry verified post-redeploy."
+    },
+    {
+      "type": "implementation",
+      "path": "specs/929_declare_each_extensions_documentation_layers_in_it/records/registry-verification.md",
+      "summary": "Post-redeploy registry listing and gate comparison against the recorded baseline."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Declared thirteen documentation layers across eleven extensions, authored git's previously-missing PR-body standard document and registered it in all three required places, replaced the fictional worked example in creating-extensions.md with two real, verifiable declarations, and redeployed to confirm the loaded-subset registry lists exactly core plus the eight loaded declaring extensions while the three unloaded ones (books, cslib, present) appear only via the source-store-wide read."
   },
+  "modified_files": [
+    "agent-system/extensions/books/manifest.json",
+    "agent-system/extensions/typst/manifest.json",
+    "agent-system/extensions/lean/manifest.json",
+    "agent-system/extensions/literature/manifest.json",
+    "agent-system/extensions/sapience/manifest.json",
+    "agent-system/extensions/logos/manifest.json",
+    "agent-system/extensions/nvim/manifest.json",
+    "agent-system/extensions/approvals/manifest.json",
+    "agent-system/extensions/present/manifest.json",
+    "agent-system/extensions/cslib/manifest.json",
+    "agent-system/extensions/git/context/contracts/slice-pr-body-contract.md",
+    "agent-system/extensions/git/manifest.json",
+    "agent-system/extensions/git/index-entries.json",
+    "agent-system/extensions/git/README.md",
+    "agent-system/extensions/core/docs/guides/creating-extensions.md",
+    ".claude-extensions.json",
+    "specs/929_declare_each_extensions_documentation_layers_in_it/records/registry-verification.md",
+    "specs/929_declare_each_extensions_documentation_layers_in_it/plans/01_declare-extension-documentation-layers.md",
+    "specs/929_declare_each_extensions_documentation_layers_in_it/summaries/01_declare-extension-documentation-layers-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "The 'documentation' manifest block schema (Rule Y, resolved by doc-layers-lib.sh): paths (required array), relative_to (required: 'repo'|'source_store'), standard (required string or array, must resolve under the DECLARING extension's own source-store dir regardless of relative_to), lint/lint_tier (optional pair, lint must be a basename in provides.scripts), trigger (optional, defaults to paths). An array standard is for a layer whose compliance obligation spans more than one document.",
+      "category": "CONFIG",
+      "source_artifact": "specs/929_declare_each_extensions_documentation_layers_in_it/summaries/01_declare-extension-documentation-layers-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "documentation-layer",
+        "manifest-schema",
+        "doc-layers-lib",
+        "Rule Y",
+        "check-extension-docs"
+      ]
+    },
+    {
+      "content": "A dispatch's Batch Gate Deferral directive scopes verify-touched.sh's narrowing usage to the specific phase(s) that declare Verification Tier: full -- never a blanket substitute for every phase's own declared discharge. A phase declaring a lesser tier (prose/local/interface) is discharged via its own Tier Justification/Verification section (e.g. verify-deploy.sh --skip-slow --only-gate N,M for a prose-tier markdown edit), not via verify-touched.sh. Mis-invoking verify-touched.sh against a non-full-tier phase produces a FINDING (zero real coverage) and a stray OWED record even when the phase's own correct discharge is clean.",
+      "category": "WORKFLOW",
+      "source_artifact": "specs/929_declare_each_extensions_documentation_layers_in_it/summaries/01_declare-extension-documentation-layers-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "batch-gate-deferral",
+        "verify-touched",
+        "verification-tier",
+        "orchestrate"
+      ]
+    },
+    {
+      "content": "generate-context-line-counts.sh --write --only expects a repo-root-relative CONTEXT-DOC path (e.g. agent-system/extensions/<ext>/context/<entry.path>), not the index-entries.json path itself and not the entry's bare 'path' field value -- passing the entry's own relative path form is refused with 'does not resolve to any known index-entries.json entry'.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/929_declare_each_extensions_documentation_layers_in_it/summaries/01_declare-extension-documentation-layers-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "generate-context-line-counts",
+        "index-entries",
+        "line_count"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "doc_layers_resolve ROUTE_MANIFEST_ROOT behavior",
+      "value": "With ROUTE_MANIFEST_ROOT unset, doc_layers_resolve resolves against the deployed, loaded-only tree (.claude/extensions/*/manifest.json), so an unloaded extension's documentation layer never appears there even though it is declared in the source store. Setting ROUTE_MANIFEST_ROOT=agent-system instead reads every source-store extension's manifest.json directly, regardless of load state -- this is how check-extension-docs.sh validates a layer declared by an extension the current repo does not load.",
+      "predicate": "mechanism is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/doc-layers-lib.sh"
+    },
+    {
+      "subject": "git-commit-phase.sh unnamed-dirty-territory advisory sweep",
+      "value": "git-commit-phase.sh sweeps the task's declared file_scope (read from specs/state.json) after each phase commit and warns, non-fatally via issue-record.sh, about any declared path that is dirty but was never named in any objective's files_touched. This caught a pre-existing, unrelated dirty .claude-extensions.json across three consecutive phase commits (Phases 1-3) before Phase 4's redeploy legitimately rewrote and committed it -- the warning is detection-only and never blocks the commit.",
+      "predicate": "mechanism is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/git-commit-phase.sh"
+    },
+    {
+      "subject": "check-extension-docs.sh gate baselines recorded mid-session",
+      "value": "A plan's recorded gate baseline (measured at the plan's starting commit) can improve between plan time and implement dispatch purely from a concurrently-dispatched sibling task landing its own, unrelated commit -- in this case task 933 (git extension push-grant work) cleared all four of the plan's recorded check-extension-docs.sh drift FAILs and the one check-task-references.sh occurrence before this task's own Phase 1 even ran, simply by completing and redeploying first. A baseline-relative verification criterion must therefore re-measure at implementation time rather than assume the plan-time baseline still holds.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "ss_write_pr_body_if_absent (slice-series.sh) PR-body assembly",
+      "value": "The /slice pull-request body is assembled purely mechanically (jq reads over specs/state.json plus printf, no agent dispatch, no model call) from a roadmap milestone's title/aim/gate and its member tasks' titles only (never description, which is long unfiltered prose). It degrades to a byte-identical three-line stub when no milestone resolves for the slice id, keeping legacy letter-id series and the test suite's own base fixture working unchanged.",
+      "predicate": "mechanism is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/git/scripts/slice-series.sh"
+    },
+    {
+      "subject": "Extension documentation-layer registration for a new context file",
+      "value": "Registering a new context document for an extension requires three coordinated edits beyond the document itself: provides.context in manifest.json, a matching entry in index-entries.json (path/domain/subdomain/summary/line_count/keywords/topics/load_when/on_demand), and the extension's own README.md context-contract list -- confirmed as the complete registration set (no fourth surface) by check-extension-docs.sh reporting zero new undeclared-context or missing-registration findings after all three were added.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798355639_a1c239",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
   }
 }

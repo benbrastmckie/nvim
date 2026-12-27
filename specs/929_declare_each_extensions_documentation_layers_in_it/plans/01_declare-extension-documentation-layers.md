@@ -1,7 +1,7 @@
 # Implementation Plan: Task #929
 
 - **Task**: 929 - Declare each extension's documentation layers in its manifest
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4.5 hours
 - **Dependencies**: 926 (COMPLETED -- schema, `doc-layers-lib.sh`, and Rule Y all landed and deployed)
 - **Research Inputs**: specs/929_declare_each_extensions_documentation_layers_in_it/reports/01_declare_extension_documentation_layers.md

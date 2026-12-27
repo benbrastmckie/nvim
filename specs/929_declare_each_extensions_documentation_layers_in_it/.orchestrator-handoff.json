@@ -1,25 +1,21 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phase": "implement",
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Authored a four-phase plan declaring thirteen documentation layers across eleven extensions (books, typst x2, lean, literature, git, sapience, logos, nvim, approvals, present, cslib), resolving both open research questions: git's absent standard is closed by authoring one context document promoted from slice-series.sh's own header comment, and nvim's glob is fixed by plan-time measurement (47 lua/ + 2 after/ READMEs). All 14 pre-existing cited standard paths and all 3 lint registrations were re-verified on disk, and three gate baselines were measured against starting commit 7a62af846 and recorded in the plan. Phase 2 is deliberately isolated because task 933 holds four of this plan's paths in its own live file_scope.",
+  "dispatch_seq": 17,
+  "summary": "Declared thirteen documentation layers across eleven extensions, authored and registered git's previously-missing PR-body standard document, replaced the fictional worked example in creating-extensions.md with two real declarations, and redeployed to verify the loaded-subset registry. Two recorded gate baselines (check-extension-docs.sh's 4 drift FAILs, check-task-references.sh's 1 occurrence) both cleared to 0/0 -- an improvement, not a regression, since a concurrent sibling (task 933) landed its own unrelated commit before this task's work ran. All four phases closed [COMPLETED] with full verification.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/929_declare_each_extensions_documentation_layers_in_it/plans/01_declare-extension-documentation-layers.md",
-      "summary": "Four-phase plan declaring thirteen documentation layers across eleven extensions, authoring git's one missing standard document, correcting the fictional worked example, and redeploying to verify the loaded-subset registry."
+      "type": "summary",
+      "path": "specs/929_declare_each_extensions_documentation_layers_in_it/summaries/01_declare-extension-documentation-layers-summary.md",
+      "summary": "All four plan phases completed: twelve documentation layers declared across ten manifests, git's thirteenth layer authored and registered, the fictional worked example replaced with two real declarations, and the loaded-subset registry verified post-redeploy."
+    },
+    {
+      "type": "implementation",
+      "path": "specs/929_declare_each_extensions_documentation_layers_in_it/records/registry-verification.md",
+      "summary": "Post-redeploy registry listing and gate comparison against the recorded baseline."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; every cited standard path, lint registration, gate baseline and glob was re-measured at plan time, and the two open research questions (git's missing standard, nvim's glob) are resolved in the plan itself.",
-    "evidence": [
-      "All 14 pre-existing cited standard paths verified present on disk at 7a62af846",
-      "Gate baselines measured at plan time: check-extension-docs.sh exit 1 / 4 drift FAILs / 0 documentation.* findings; check-task-references.sh exit 1 / 1 occurrence; verify-deploy.sh unfiltered DEFERRED (exit 3)",
-      "suite_selection_select run once per phase over each phase's whole Files to modify set; validate-artifact.sh passes with 0 warnings"
-    ]
-  },
-  "dispatch_seq": 14
+  ]
 }
