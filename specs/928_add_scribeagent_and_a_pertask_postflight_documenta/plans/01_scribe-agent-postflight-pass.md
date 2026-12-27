@@ -245,21 +245,31 @@ cycle-plan, cycle-postflight) alongside unmapped markdown.
 
 ---
 
-### Phase 4: Tests for the Due/Not-Due Pre-Check and the Failure Path [NOT STARTED]
+### Phase 4: Tests for the Due/Not-Due Pre-Check and the Failure Path [COMPLETED]
 
 **Goal**: Both behaviors the DONE WHEN bar names are covered by tests that fail on regression.
 
 **Tasks**:
-- [ ] Write `scripts/tests/test-postflight-scribe-pass.sh`: a fixture matching a declared layer
+- [x] Write `scripts/tests/test-postflight-scribe-pass.sh`: a fixture matching a declared layer
       queues exactly one carrier and one `aux_pending` entry; a fixture matching none queues zero
       of each; a forced failure exits 0, writes an `issue-record.sh` entry, and leaves completion
-      unaffected; the due-layer cap truncates and logs the remainder.
-- [ ] Extend `test-orchestrate-build-aux-dispatch.sh`: the `scribe-pass` kind resolves
-      `scribe-agent` and writes its dispatch file.
-- [ ] Extend `test-orchestrate-cycle-postflight.sh`: the pre-check is called on the completion
-      branch and not on the `postflight_rc -ne 0` paths.
-- [ ] Assert that emitting a `scribe-pass` row moves no `*_escalation_count` or
-      `*_inspection_count` counter.
+      unaffected; the due-layer cap truncates and logs the remainder. *(completed: 8 cases,
+      including --defect-store aux_pending write, missing .return-meta.json, empty
+      modified_files, and --dry-run)*
+- [x] Extend `test-orchestrate-build-aux-dispatch.sh`: the `scribe-pass` kind resolves
+      `scribe-agent` and writes its dispatch file. *(completed)*
+- [x] Extend `test-orchestrate-cycle-postflight.sh`: the pre-check is called on the completion
+      branch and not on the `postflight_rc -ne 0` paths. *(completed: structural source-level
+      proof that the call sits inside the same `postflight_rc -eq 0` block as the sapience call
+      and forwards --defect-store; a full behavioral postflight_rc-branch simulation was not
+      added, matching the existing sapience/observer call sites' own precedent of no such
+      simulation either)*
+- [x] Assert that emitting a `scribe-pass` row moves no `*_escalation_count` or
+      `*_inspection_count` counter. *(completed in test-orchestrate-cycle-plan.sh's own aux-case
+      coverage, alongside a new Case L proving the scribe-pass row, dispatch-file due-layers
+      content, immediate aux_pending clear, and .scribe-pending.json carrier consumption --
+      deviation: this file was not named in this phase's own Files to modify, but is the correct
+      home for this assertion since that is where the counters are read/written)*
 
 **Timing**: 1 hour
 

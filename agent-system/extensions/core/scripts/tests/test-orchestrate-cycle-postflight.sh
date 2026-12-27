@@ -7294,6 +7294,38 @@ else
   common_test_fail "fixture (Open offload runs, c): expected infra_exempt_cycle=true and persisted_status=researched unaffected, got: $LAST_STDOUT"
 fi
 
+# ─── scribe-pass pre-check call site (structural, source-level): postflight-scribe-pass.sh is
+# called unguarded alongside the sapience-notes call, inside the SAME `postflight_rc -eq 0`
+# conditional -- gating it on the completion branch, never the postflight_rc -ne 0 paths (exit
+# 6 deploy-pending, exit 7 landing-refused, and every arm that never reaches that branch at
+# all). A full behavioral simulation across every postflight_rc value is not added here, the
+# same way the directly analogous run-task-observers.sh/sapience call sites have none either
+# (see test-run-task-observers.sh for THAT script's own behavioral coverage) -- this is a
+# structural proof that the call is correctly placed in the source, not a second copy of
+# postflight-scribe-pass.sh's own behavioral suite (test-postflight-scribe-pass.sh covers that).
+# ────────────────────────────────────────────────────────────────────────────────────────────────
+scribe_pass_call_line="$(grep -n 'postflight-scribe-pass\.sh' "$SUT_SRC" | grep -v '^[0-9]*:[[:space:]]*#' | head -1 | cut -d: -f1)"
+sapience_call_line="$(grep -n 'postflight-sapience-notes\.sh' "$SUT_SRC" | grep -v '^[0-9]*:[[:space:]]*#' | head -1 | cut -d: -f1)"
+postflight_rc_eq0_line="$(grep -n 'if \[ "\$postflight_rc" -eq 0 \]; then' "$SUT_SRC" | head -1 | cut -d: -f1)"
+# The next top-level `fi` after that `if` closes the guarded block -- approximate with the next
+# blank-or-`fi`-only line at or past both call sites, which is safe here because this is the
+# narrowest enclosing conditional either call site sits in (confirmed by both calls appearing
+# strictly after it and strictly before the very next bare `fi` line in the live source).
+next_fi_line="$(awk -v start="$postflight_rc_eq0_line" 'NR > start && $0 ~ /^[[:space:]]*fi[[:space:]]*$/ {print NR; exit}' "$SUT_SRC")"
+if [ -n "$scribe_pass_call_line" ] && [ -n "$sapience_call_line" ] && [ -n "$postflight_rc_eq0_line" ] && \
+   [ -n "$next_fi_line" ] && \
+   [ "$scribe_pass_call_line" -gt "$postflight_rc_eq0_line" ] && [ "$scribe_pass_call_line" -lt "$next_fi_line" ] && \
+   [ "$sapience_call_line" -gt "$postflight_rc_eq0_line" ] && [ "$sapience_call_line" -lt "$next_fi_line" ]; then
+  common_test_pass "scribe-pass pre-check call site: postflight-scribe-pass.sh is called inside the same postflight_rc -eq 0 block as postflight-sapience-notes.sh"
+else
+  common_test_fail "scribe-pass pre-check call site: not found inside the postflight_rc -eq 0 block (scribe=$scribe_pass_call_line sapience=$sapience_call_line if=$postflight_rc_eq0_line fi=$next_fi_line)"
+fi
+if sed -n "${scribe_pass_call_line},$((scribe_pass_call_line + 4))p" "$SUT_SRC" | grep -q -- '--defect-store'; then
+  common_test_pass "scribe-pass pre-check call site: forwards --defect-store so a same-invocation aux_dispatch[] row can still be emitted"
+else
+  common_test_fail "scribe-pass pre-check call site: does not forward --defect-store"
+fi
+
 # ─── Source-store invariants: unconditional, never skipped -- the whole point of each check is
 # that it must run every time, so a check that could silently no-op would provide no guarantee.
 # ────────────────────────────────────────────────────────────────────────────────────────────────

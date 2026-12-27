@@ -576,6 +576,7 @@
       "tests/test-postflight-deploy-gate.sh",
       "tests/test-postflight-landing-gate.sh",
       "tests/test-postflight-marker-schema.sh",
+      "tests/test-postflight-scribe-pass.sh",
       "tests/test-push-grant-consume-once.sh",
       "tests/test-reap-tmp-sweep.sh",
       "tests/test-recap-session-stop.sh",

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # test-orchestrate-build-aux-dispatch.sh - Fixture suite for orchestrate-build-aux-dispatch.sh,
-# proving the fixed-agent-per-kind mapping, the frontmatter-only model resolution, the four
+# proving the fixed-agent-per-kind mapping, the frontmatter-only model resolution, the six
 # kind-specific prompts, the "read your dispatch file first" pointer convention, and the negative
 # assertion that this script NEVER shells out to sapience-retrieve.sh, any literature script, or
 # command-route-agent.sh (Decision 2's own MUST NOT).
@@ -109,6 +109,13 @@ else
   common_test_fail "probe without --probe-question did not fail as expected (exit=$LAST_EXIT stderr=$LAST_STDERR)"
 fi
 
+run_sut "$TASK_NUM" "scribe-pass"
+if [ "$LAST_EXIT" -eq 2 ] && [[ "$LAST_STDERR" == *"due-layers"* ]]; then
+  common_test_pass "scribe-pass without --due-layers exits 2 naming the missing flag"
+else
+  common_test_fail "scribe-pass without --due-layers did not fail as expected (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 # Fixed agent per kind -- never task-type-routed
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -172,6 +179,18 @@ if [ "$(jqf '.model')" = "" ]; then
   common_test_pass "probe's fixed agent (fork) has no agent-frontmatter file -- model resolves to empty, never the string null"
 else
   common_test_fail "probe's model did not resolve to empty (got: $(jqf '.model'))"
+fi
+
+run_sut "$TASK_NUM" "scribe-pass" --due-layers "core:readme-extension-md,core:docs-tree"
+if [ "$LAST_EXIT" -eq 0 ] && [ "$(jqf '.agent')" = "scribe-agent" ]; then
+  common_test_pass "scribe-pass resolves agent=scribe-agent (fixed, never task-type-routed)"
+else
+  common_test_fail "scribe-pass did not resolve agent=scribe-agent (exit=$LAST_EXIT stdout=$LAST_STDOUT stderr=$LAST_STDERR)"
+fi
+if [ "$(jqf '.model')" = "sonnet" ]; then
+  common_test_pass "scribe-pass's model is read from scribe-agent.md's OWN real frontmatter (sonnet)"
+else
+  common_test_fail "scribe-pass's model did not resolve to sonnet (got: $(jqf '.model'))"
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -278,6 +297,24 @@ if grep -qi "produces no plan artifact" "$DF6" 2>/dev/null; then
   common_test_pass "probe prompt states it produces no plan artifact"
 else
   common_test_fail "probe prompt does not state the no-plan-artifact contract"
+fi
+
+run_sut "$TASK_NUM" "scribe-pass" --due-layers "core:readme-extension-md,core:docs-tree"
+DF7=$(jqf '.dispatch_file')
+if grep -q "SCRIBE PASS" "$DF7" 2>/dev/null && grep -qF "core:readme-extension-md,core:docs-tree" "$DF7" 2>/dev/null; then
+  common_test_pass "scribe-pass prompt names SCRIBE PASS and the due-layers list verbatim"
+else
+  common_test_fail "scribe-pass prompt missing expected content"
+fi
+if grep -qi "re-resolve each fresh" "$DF7" 2>/dev/null; then
+  common_test_pass "scribe-pass prompt instructs re-resolving the due layers fresh, not trusting the forwarded snapshot"
+else
+  common_test_fail "scribe-pass prompt does not state the re-resolve-fresh instruction"
+fi
+if grep -q "already \[COMPLETED\]" "$DF7" 2>/dev/null; then
+  common_test_pass "scribe-pass prompt states the task is already [COMPLETED]"
+else
+  common_test_fail "scribe-pass prompt does not state the task is already completed"
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════

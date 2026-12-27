@@ -1254,6 +1254,7 @@
         "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
         "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
         "agent-system/extensions/core/scripts/postflight-scribe-pass.sh",
+        "agent-system/extensions/core/scripts/reconcile-task-status.sh",
         "agent-system/extensions/core/scripts/tests/test-orchestrate-build-aux-dispatch.sh",
         "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh",
         "agent-system/extensions/core/scripts/tests/test-postflight-scribe-pass.sh",
