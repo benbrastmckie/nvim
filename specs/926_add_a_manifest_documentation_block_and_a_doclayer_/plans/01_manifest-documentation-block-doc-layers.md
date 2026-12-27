@@ -203,9 +203,11 @@ existing role, and reconcile the `line_count` surface the two context-file edits
       on the existing Observer Schema / Example / Adding-an-Observer subsections.
       *(completed: new "## Documentation Layers" section inserted after "Adding an Observer to
       Your Extension", before "## Troubleshooting")*
-- [ ] `agent-system/extensions/core/context/guides/extension-development.md`: one new row in the
+- [x] `agent-system/extensions/core/context/guides/extension-development.md`: one new row in the
       Manifest Fields table (`documentation`, optional, resolve-ALL like `observers`) plus a
       one-line description pointing at `creating-extensions.md` for the schema.
+      *(completed: row added after `merge_targets`, linking
+      `creating-extensions.md#documentation-layers`)*
 - [ ] `agent-system/extensions/core/docs/architecture/extension-system.md`: add `documentation`
       to the `### 1. Manifest` illustrative JSON and one row to its field table.
 - [ ] `agent-system/extensions/core/context/standards/documentation-standards.md`: a short

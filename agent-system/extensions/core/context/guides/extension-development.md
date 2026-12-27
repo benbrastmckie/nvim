@@ -85,6 +85,7 @@ For the full directory layout including agents, skills, rules, context, and opti
 | `provides` | object | Yes | Agents, skills, commands, rules, context, scripts, hooks, docs, templates, systemd, root_files, data |
 | `routing` | object | No | Task-type to skill mapping for research/plan/implement |
 | `merge_targets` | object | Yes | Source-to-target file mappings for system integration |
+| `documentation` | object | No | Resolve-ALL (like `observers`) declaration of the documentation layers this extension owns -- see [Creating Extensions](../../docs/guides/creating-extensions.md#documentation-layers) for the full schema |
 
 **Valid `merge_targets` keys**: `claudemd` (or `opencode_md`), `settings`, `index`, `mcp`,
 `opencode_json`. `validate_merge_targets()` in `manifest.lua` is deliberately **open-set**, not a
