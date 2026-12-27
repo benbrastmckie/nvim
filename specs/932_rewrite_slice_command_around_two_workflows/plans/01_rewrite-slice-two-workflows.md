@@ -474,30 +474,49 @@ over it at plan time returned exactly these seven), run directly against the sou
 
 ---
 
-### Phase 3: Re-synchronize `test-slice-series.sh` with the new command text [NOT STARTED]
+### Phase 3: Re-synchronize `test-slice-series.sh` with the new command text [COMPLETED]
 
 **Goal**: bring the suite's ~92 static `$CMD` assertions and its `next` coverage into agreement
 with Phases 1 and 2, and add coverage pinning the command text's consumption of `series-find`.
 
 **Tasks**:
 
-- [ ] Enumerate every `grep`-against-`$CMD` assertion (`grep -n 'grep[^|]*"\$CMD"'`) and record
-      the measured count at HEAD before editing.
-- [ ] Remove the assertions keyed on removed surfaces: `STEP 4b`, `STEP 4c`, `STEP 4d`,
+- [x] Enumerate every `grep`-against-`$CMD` assertion (`grep -n 'grep[^|]*"\$CMD"'`) and record
+      the measured count at HEAD before editing. *(completed: 92 grep-against assertions, 122
+      total `"$CMD"` references, matching the plan's own figures)*
+- [x] Remove the assertions keyed on removed surfaces: `STEP 4b`, `STEP 4c`, `STEP 4d`,
       `prep task`, `over_bar`, `slice_grain`, `--skip-review`, `--plan`, and the
-      `slice-series.sh next` invocation-count assertion at `3270-3274`.
-- [ ] Rewrite the surviving assertions against the new STEP labels and bullet wording, reading
+      `slice-series.sh next` invocation-count assertion at `3270-3274`. *(completed: removed the
+      STEP 4a-fixture/STEP 4c-append block wholesale (286 lines) and replaced every remaining
+      removed-surface-keyed assertion; `grep -c` for each named marker against the new file's
+      live assertions returns 0 — the few remaining occurrences are this phase's own comments/
+      assertions explicitly checking for absence, not stale targets)*
+- [x] Rewrite the surviving assertions against the new STEP labels and bullet wording, reading
       the SOURCE-STORE `agent-system/extensions/git/commands/slice.md` directly for the exact
-      strings — never the deployed mirror, which is stale until Phase 5.
-- [ ] Add static assertions pinning the new text's consumption of the per-landing-line wiring:
+      strings — never the deployed mirror, which is stale until Phase 5. *(completed: every
+      rewritten assertion's literal string was independently confirmed present in the
+      source-store file by direct `grep` before being left in place; running the suite itself
+      pre-redeploy — 240 passed, 20 failed — correctly shows RED on exactly these rewritten
+      assertions, since `$CMD` resolves deploy-tree-first and reads the stale deployed mirror,
+      never on any previously-passing assertion)*
+- [x] Add static assertions pinning the new text's consumption of the per-landing-line wiring:
       that `series-find --work-ref` appears, that `landing-mode get --work-ref` appears, and that
-      the series-lock refusal text names a target.
-- [ ] Add static assertions pinning the one-question shape: exactly one `multiSelect: true`
+      the series-lock refusal text names a target. *(completed)*
+- [x] Add static assertions pinning the one-question shape: exactly one `multiSelect: true`
       `AskUserQuestion` block in STEP 6, and no reviewer-pool or per-slice-body question.
-- [ ] Confirm the behavioral `series-find` coverage at `4283-4356` still passes unchanged — it is
+      *(completed)*
+- [x] Confirm the behavioral `series-find` coverage at `4283-4356` still passes unchanged — it is
       the script-layer proof of the DONE WHEN cross-target coexistence scenario and this phase
-      must not disturb it.
-- [ ] Record the post-edit assertion count alongside the pre-edit figure.
+      must not disturb it. *(completed: unaffected by this phase's edits — PASS, unchanged)*
+- [x] Record the post-edit assertion count alongside the pre-edit figure. *(completed: 59
+      grep-against assertions, 74 total `"$CMD"` references, down from 92/122; file line count
+      5,676 -> 5,039)*
+- [x] *(deviation, outside this phase's own task list)* While writing the 880/D4 commit-cut
+      static assertions, discovered Phase 1's STEP 4 narrow-on-request paragraph never stated
+      that requesting a path-grain narrow converts the WHOLE draft to path-grain (`check` refuses
+      `39 mixed_series_cut_commit` for a document mixing `cut_commit` and `paths`-bearing
+      slices). Corrected `commands/slice.md`'s STEP 4 narrow paragraph in place rather than
+      reopening Phase 1; recorded via `issue-record.sh`.
 
 **Timing**: 3 hours
 

@@ -394,13 +394,15 @@ command never produces either.)
    ordering mechanism.
 
 **Path-grain `narrow`, available on request, never the default**: at "revise" below, the
-operator may ask for a path-grain division of one or more interleaved units instead of a commit
-cut. Build a skeleton (each requested unit's slice holding its un-narrowed path-set union, in
-unit order) and run
+operator may ask for a path-grain division instead of a commit cut. `check` refuses (`39
+mixed_series_cut_commit`) a document mixing a `cut_commit`-bearing slice with a `paths`-bearing
+one, so a narrow request for one or more units converts the WHOLE draft to path-grain, never
+only the named units: build a skeleton over every unit's own un-narrowed path-set union, in unit
+order, and run
 ```bash
 bash .claude/scripts/slice-series.sh narrow <skeleton-path-or- "-" with the skeleton piped>
 ```
-taking its `document` as that part of the candidate. `narrow`'s own header comment in
+taking its `document` as the whole candidate. `narrow`'s own header comment in
 `slice-series.sh` is the authority for what it decides (one owner per shared path, rename
 placement, the fold into `not_landing`); this command never re-derives any of that by hand.
 

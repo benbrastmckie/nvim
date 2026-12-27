@@ -7,12 +7,17 @@
 # `status` cases, the union check, and two further static assertions (repo-agnosticism; no
 # dependency on review-stack-prepare.sh). A later addition covers the proposal-time
 # greenness-verifiability statement and the per-slice predicted-gate-status forecast (static
-# assertions over commands/slice.md) and the STEP 4a plan-commit fixture (slice_plan_dir is left
-# clean by a /slice --plan-shaped write-then-commit). A later addition covers the per-repo
+# assertions over commands/slice.md). A later addition covers the per-repo
 # `landing-mode` subcommand (get/set), the OPTIONAL `landing_mode` document-schema validation in
 # `check`, its inertness to `reconcile`, the squash-mode no-stack gate in `build`, and static
-# assertions over the mutual-exclusion refusal, STEP 1's resolution/printed-line/record-write
-# wiring, STEP 5's open-class refspec, and STEP 6's squash-mode landing-push bullet.
+# assertions over the mutual-exclusion refusal, STEP 5's open-class refspec, and STEP 6's
+# squash-mode landing-push bullet. A later re-authoring (this task) re-synchronizes every static
+# assertion over commands/slice.md with the two-workflow rewrite: `--plan`/STEP 4a-4d/the
+# prep-task arm/the goal-grain branch/`over_bar_reason`'s UX/`--skip-review` are gone from the
+# command text (never from the script's own schema or exit codes, which this suite's unrelated
+# behavioral cases still exercise unchanged); the per-landing-line wiring (series-find, the keyed
+# landing-mode forms) now lives in STEP 2, not STEP 1; and STEP 4's default drafting grain is
+# commit-range (Decision D4), with path-grain `narrow` available only on request.
 #
 # Follows the deployed-shape sandbox convention established by test-milestone-review-handoff.sh
 # / test-review-stack-prepare.sh (deploy-root-guard.sh's default structural check requires the
@@ -2278,461 +2283,139 @@ else
 fi
 
 # =====================================================================
-# Static assertions over commands/slice.md: the fifth "create prep task" STEP 4 arm, its
-# response-handling routing to STEP 4b, STEP 4b itself, the three new allowed-tools grants it
-# needs, a re-assertion that Agent/Skill are still absent after those grants landed, the
-# single-AskUserQuestion-object pin for STEP 4 (Phase 2's own hypothesis), and the dead-trigger
-# guard over trigger (A)'s reachable-refusal-set definition.
+# Static assertions over commands/slice.md: the command has been re-authored around the two
+# workflows (--pr / --stack), commit-range division by default, the per-landing-line resolution
+# wiring (D5), and one approval on the division (D2/D4). These assertions re-synchronize this
+# suite with that rewrite: zero-occurrence checks for every removed surface, presence checks for
+# every added surface, and structural checks on the surviving AskUserQuestion shapes.
 # =====================================================================
 
-# 1. The new arm's option label appears inside STEP 4's AskUserQuestion options array.
-create_prep_label_hit="$(grep -n '"label": "create prep task"' "$CMD" || true)"
-if [ -n "$create_prep_label_hit" ]; then
-  common_test_pass "static check: commands/slice.md's STEP 4 options array carries the 'create prep task' label"
-else
-  common_test_fail "static check: 'create prep task' label not found in commands/slice.md" "$create_prep_label_hit"
-fi
-
-# 2. The response-handling list carries a bullet for it that routes to STEP 4b -- matched as a
-#    single-line CONTINUE clause, never merely "STEP 4b appears somewhere nearby", so a bullet
-#    that continues to the wrong step but still mentions STEP 4b in trailing prose is caught.
-create_prep_continue_line="$(grep -nE -- '\*\*"create prep task"\*\*: \*\*IMMEDIATELY CONTINUE\*\* to STEP 4b\b' "$CMD" || true)"
-if [ -n "$create_prep_continue_line" ]; then
-  common_test_pass "static check: the 'create prep task' response-handling bullet's own CONTINUE clause routes to STEP 4b"
-else
-  common_test_fail "static check: 'create prep task' response-handling bullet missing, or its CONTINUE clause does not name STEP 4b" "$create_prep_continue_line"
-fi
-
-# 3. A ### STEP 4b heading exists and names state-write.sh, --allocate-into, and --audit-verdict.
-step4b_heading_line="$(grep -n '^### STEP 4b:' "$CMD" | head -1 | cut -d: -f1 || true)"
-if [ -n "$step4b_heading_line" ]; then
-  next_heading_line="$(awk -v start="$step4b_heading_line" 'NR > start && /^### /{print NR; exit}' "$CMD")"
-  if [ -z "$next_heading_line" ]; then
-    next_heading_line="$(wc -l < "$CMD" | tr -d ' ')"
-  else
-    next_heading_line=$((next_heading_line - 1))
+# 1. Zero remaining occurrences of every removed surface: --plan and its whole terminal step,
+#    STEP 4a/4b/4c/4d, goal-grain maturity, the bar's over_bar_reason UX, --skip-review, and the
+#    (phase-2-removed) slice-series.sh next invocation.
+removed_surface_hits=""
+for pat in '\-\-plan\b' 'STEP 4a' 'STEP 4b' 'STEP 4c' 'STEP 4d' 'goal_maturity' 'over_bar_reason' '\-\-skip-review' 'slice-series\.sh next'; do
+  hit_count="$(grep -c -- "$pat" "$CMD" 2>/dev/null || true)"
+  if [ "${hit_count:-0}" -ne 0 ]; then
+    removed_surface_hits="${removed_surface_hits}${pat}=${hit_count} "
   fi
-  step4b_body="$(sed -n "${step4b_heading_line},${next_heading_line}p" "$CMD")"
-  if printf '%s' "$step4b_body" | grep -q 'state-write.sh' \
-    && printf '%s' "$step4b_body" | grep -q -- '--allocate-into' \
-    && printf '%s' "$step4b_body" | grep -q -- '--audit-verdict'; then
-    common_test_pass "static check: STEP 4b exists and names state-write.sh, --allocate-into, and --audit-verdict"
-  else
-    common_test_fail "static check: STEP 4b body missing one of state-write.sh / --allocate-into / --audit-verdict" "$step4b_body"
-  fi
+done
+if [ -z "$removed_surface_hits" ]; then
+  common_test_pass "static check: commands/slice.md carries zero occurrences of every removed surface (--plan, STEP 4a-4d, goal_maturity, over_bar_reason, --skip-review, slice-series.sh next)"
 else
-  common_test_fail "static check: no ### STEP 4b heading found in commands/slice.md" "$step4b_heading_line"
+  common_test_fail "static check: a removed surface still appears in commands/slice.md" "$removed_surface_hits"
 fi
 
-# 4. The allowed-tools line now contains state-write.sh, manage-topics.sh, and
-#    audit-task-proposals.sh.
-if printf '%s' "$allowed_tools_line" | grep -q 'state-write.sh' \
-  && printf '%s' "$allowed_tools_line" | grep -q 'manage-topics.sh' \
-  && printf '%s' "$allowed_tools_line" | grep -q 'audit-task-proposals.sh'; then
-  common_test_pass "static check: allowed-tools line grants state-write.sh, manage-topics.sh, and audit-task-proposals.sh"
+# 2. The front matter's allowed-tools line grants neither Write nor any of the three
+#    prep-task-only scripts (audit-task-proposals.sh, manage-topics.sh, state-write.sh), and the
+#    argument-hint line names --review but neither --plan nor --skip-review.
+if ! printf '%s' "$allowed_tools_line" | grep -qE '(^|, )Write(,|$)' \
+  && ! printf '%s' "$allowed_tools_line" | grep -qF 'audit-task-proposals.sh' \
+  && ! printf '%s' "$allowed_tools_line" | grep -qF 'manage-topics.sh' \
+  && ! printf '%s' "$allowed_tools_line" | grep -qF 'state-write.sh'; then
+  common_test_pass "static check: allowed-tools line grants neither Write nor any of the three prep-task-only scripts"
 else
-  common_test_fail "static check: allowed-tools line missing one of the three new grants" "$allowed_tools_line"
+  common_test_fail "static check: allowed-tools line still grants Write or a prep-task-only script" "$allowed_tools_line"
 fi
 
-# 5. Re-assert, after the three new grants above, that Agent/Skill are still absent (do not
-#    replace the earlier check above -- this is a second, independent assertion of the same
-#    property, written fresh so a regression introduced by this phase's own grants is caught by
-#    name here too).
-if [ -n "$allowed_tools_line" ] \
-  && ! printf '%s' "$allowed_tools_line" | grep -qE '\bAgent\b' \
-  && ! printf '%s' "$allowed_tools_line" | grep -qE '\bSkill\b'; then
-  common_test_pass "static check (re-asserted after the three new grants): allowed-tools line still names neither Agent nor Skill"
-else
-  common_test_fail "static check (re-asserted): allowed-tools line regressed to include Agent or Skill" "$allowed_tools_line"
-fi
-
-# 6. STEP 4 still contains exactly one AskUserQuestion call (Phase 2's own hypothesis, now
-#    pinned as a test rather than left as a one-time check).
-step4_start_line="$(grep -n '^### STEP 4: ' "$CMD" | head -1 | cut -d: -f1 || true)"
-step4_end_line="$(grep -n '^### STEP 4b:' "$CMD" | head -1 | cut -d: -f1 || true)"
-if [ -n "$step4_start_line" ] && [ -n "$step4_end_line" ]; then
-  step4_body="$(sed -n "${step4_start_line},$((step4_end_line - 1))p" "$CMD")"
-  step4_ask_count="$(printf '%s\n' "$step4_body" | grep -c 'Ask via `AskUserQuestion`:')"
-  if [ "$step4_ask_count" -eq 1 ]; then
-    common_test_pass "static check: STEP 4 still contains exactly one AskUserQuestion call"
-  else
-    common_test_fail "static check: STEP 4 AskUserQuestion call count is not 1" "count=${step4_ask_count}"
-  fi
-else
-  common_test_fail "static check: could not locate STEP 4 / STEP 4b heading bounds" "start=[${step4_start_line}] end=[${step4_end_line}]"
-fi
-
-# 7. Trigger (A)'s definition names exactly the two refusals a narrowed fresh draft can still
-#    reach -- depends_on_cycle and unclaimed_deletion_or_rename -- and names none of
-#    path_unassigned, path_in_two_slices or glob_empty as reachable: `narrow` produced the
-#    candidate, so a trigger keyed on any of those three would be dead (the dead-trigger guard).
-trigger_a_reachable_line="$(grep -n 'reachable refusal set here is exactly' "$CMD" || true)"
-if [ -n "$trigger_a_reachable_line" ]; then
-  trigger_a_window_start="$(printf '%s' "$trigger_a_reachable_line" | head -1 | cut -d: -f1)"
-  trigger_a_window="$(sed -n "${trigger_a_window_start},$((trigger_a_window_start + 2))p" "$CMD")"
-  if printf '%s' "$trigger_a_window" | grep -q 'depends_on_cycle' \
-    && printf '%s' "$trigger_a_window" | grep -q 'unclaimed_deletion_or_rename' \
-    && ! printf '%s' "$trigger_a_window" | grep -q 'path_in_two_slices' \
-    && ! printf '%s' "$trigger_a_window" | grep -q 'glob_empty' \
-    && ! printf '%s' "$trigger_a_window" | grep -q 'path_unassigned'; then
-    common_test_pass "static check: trigger (A)'s reachable-set definition names depends_on_cycle and unclaimed_deletion_or_rename, and names none of path_unassigned, path_in_two_slices or glob_empty as reachable (dead-trigger guard)"
-  else
-    common_test_fail "static check: trigger (A)'s reachable-set definition is missing expected codes, or wrongly names a code narrow makes unreachable" "$trigger_a_window"
-  fi
-else
-  common_test_fail "static check: could not locate trigger (A)'s reachable-set definition in commands/slice.md" "$trigger_a_reachable_line"
-fi
-
-# 7b. Both drafting branches route through the one `narrow` call, and no sentence of the
-#     command prescribes removing a file_scope entry as the remedy for a drafting refusal.
-#     The second half is a line-level scan: any line pairing a removal verb with file_scope
-#     must also carry "never", "no " or "not" -- i.e. every such line is a prohibition.
-narrow_call_hits="$(grep -c -F 'slice-series.sh narrow' "$CMD" || true)"
-goal_branch_narrow="$(sed -n '/^\*\*When `slice_grain == "goal"`\*\*/,/^\*\*The diff is a defect detector/p' "$CMD" | grep -c -F 'slice-series.sh narrow' || true)"
-milestone_branch_narrow="$(sed -n '/^\*\*When `slice_grain == "milestone"`\*\*/,/^\*\*When the included milestones cannot be partitioned/p' "$CMD" | grep -c -F 'bash .claude/scripts/slice-series.sh narrow' || true)"
-removal_remedy_hits="$(grep -nE 'file_scope' "$CMD" | grep -iE '\b(remov|delet|drop)[a-z]*\b' | grep -viE '\b(never|no|not|neither)\b' || true)"
-if [ "${narrow_call_hits:-0}" -ge 2 ] && [ "${goal_branch_narrow:-0}" -ge 1 ] && [ "${milestone_branch_narrow:-0}" -eq 1 ] \
-  && grep -qF 'ever grounds for removing a `file_scope` entry' "$CMD" \
-  && [ -z "$removal_remedy_hits" ]; then
-  common_test_pass "static check: both drafting branches route through slice-series.sh narrow, and no line prescribes removing a file_scope entry as a refusal remedy"
-else
-  common_test_fail "static check: narrow routing / no-removal remedy" "narrow_calls=${narrow_call_hits} goal=${goal_branch_narrow} milestone=${milestone_branch_narrow} removal_lines=[${removal_remedy_hits}]"
-fi
-
-# =====================================================================
-# Static assertions over commands/slice.md: STEP 2.5, the review-and-revise pass inserted on
-# the STEP 2 -> STEP 3 edge. Pins the insertion point, the skip arm, the apply arm and its
-# recompute-after-fix ordering (never STEP 4), the division-never-precedes-review guard, the
-# single-AskUserQuestion-object pin for this new step, --skip-review parsing, the two new
-# allowed-tools grants, a third independent re-assertion that Agent/Skill are still absent, and
-# the STEP 4b boundary sentence.
-# =====================================================================
-
-# 1. A ^### STEP 2.5: heading exists, strictly between ^### STEP 2: and ^### STEP 3: (the
-#    insertion-point pin).
-step2_heading_line="$(grep -n '^### STEP 2: ' "$CMD" | head -1 | cut -d: -f1 || true)"
-step2_5_heading_line="$(grep -n '^### STEP 2\.5: ' "$CMD" | head -1 | cut -d: -f1 || true)"
-step3_heading_line="$(grep -n '^### STEP 3: ' "$CMD" | head -1 | cut -d: -f1 || true)"
-if [ -n "$step2_heading_line" ] && [ -n "$step2_5_heading_line" ] && [ -n "$step3_heading_line" ] \
-  && [ "$step2_heading_line" -lt "$step2_5_heading_line" ] \
-  && [ "$step2_5_heading_line" -lt "$step3_heading_line" ]; then
-  common_test_pass "static check: commands/slice.md's STEP 2.5 heading sits strictly between the STEP 2 and STEP 3 headings"
-else
-  common_test_fail "static check: STEP 2.5 heading missing, or not strictly between STEP 2 and STEP 3" "step2=[${step2_heading_line}] step2_5=[${step2_5_heading_line}] step3=[${step3_heading_line}]"
-fi
-
-# STEP 2.5's own body, bounded by its heading and the next heading (STEP 3), for the
-# per-property assertions below.
-if [ -n "$step2_5_heading_line" ] && [ -n "$step3_heading_line" ]; then
-  step2_5_body="$(sed -n "${step2_5_heading_line},$((step3_heading_line - 1))p" "$CMD")"
-else
-  step2_5_body=""
-fi
-
-# 2. STEP 2.5's AskUserQuestion options array carries the skip arm label and an apply-arm label.
-if printf '%s' "$step2_5_body" | grep -q '{"label": "skip"' \
-  && printf '%s' "$step2_5_body" | grep -q '{"label": "apply all"'; then
-  common_test_pass "static check: STEP 2.5's options array carries the skip arm label and an apply-arm label"
-else
-  common_test_fail "static check: STEP 2.5's options array is missing the skip arm label or an apply-arm label" "$step2_5_body"
-fi
-
-# 3. The skip arm's response-handling bullet is a single-line CONTINUE clause naming STEP 3,
-#    and the bullet applies nothing (matched as a CONTINUE clause, never as "STEP 3 appears
-#    nearby").
-if printf '%s' "$step2_5_body" | grep -qE -- '\*\*"skip"\*\*: apply nothing, write nothing, \*\*IMMEDIATELY CONTINUE\*\* to STEP 3\.'; then
-  common_test_pass "static check: STEP 2.5's skip-arm bullet applies nothing and its own CONTINUE clause names STEP 3"
-else
-  common_test_fail "static check: STEP 2.5's skip-arm bullet is missing, or its CONTINUE clause does not name STEP 3" "$step2_5_body"
-fi
-
-# 4. The apply arm's response-handling bullet names git-commit-scoped.sh, and its own block
-#    names STEP 3 but never STEP 4 (the recompute-after-fix ordering pin).
-apply_bullet_start="$(printf '%s\n' "$step2_5_body" | grep -n -- '\*\*"apply all" / "apply some"\*\*:' | head -1 | cut -d: -f1 || true)"
-skip_bullet_start="$(printf '%s\n' "$step2_5_body" | grep -n -- '\*\*"skip"\*\*:' | head -1 | cut -d: -f1 || true)"
-if [ -n "$apply_bullet_start" ] && [ -n "$skip_bullet_start" ]; then
-  apply_bullet_block="$(printf '%s\n' "$step2_5_body" | sed -n "${apply_bullet_start},$((skip_bullet_start - 1))p")"
-  # Native bash substring tests, not a piped grep, on the "git-commit-scoped.sh" branch
-  # specifically: a piped `grep` on a line that also names that script trips the
-  # scoped-commit boundary lint's piped-invocation rule, even though this is a content
-  # assertion over captured text, never an actual script invocation.
-  if [[ "$apply_bullet_block" == *'git-commit-scoped.sh'* ]] \
-    && printf '%s' "$apply_bullet_block" | grep -qE -- '\*\*IMMEDIATELY CONTINUE\*\* to STEP 3\b' \
-    && ! printf '%s' "$apply_bullet_block" | grep -q 'STEP 4'; then
-    common_test_pass "static check: STEP 2.5's apply-arm bullet names git-commit-scoped.sh and continues to STEP 3, never STEP 4"
-  else
-    common_test_fail "static check: STEP 2.5's apply-arm bullet is missing git-commit-scoped.sh, its own CONTINUE to STEP 3, or wrongly names STEP 4" "$apply_bullet_block"
-  fi
-else
-  common_test_fail "static check: could not locate STEP 2.5's apply-arm or skip-arm bullet bounds" "apply_start=[${apply_bullet_start}] skip_start=[${skip_bullet_start}]"
-fi
-
-# 5. No slice-series.sh check invocation line appears above STEP 2.5's heading line (the
-#    division-never-precedes-review guard).
-if [ -n "$step2_5_heading_line" ]; then
-  pre_step2_5_check_hits="$(sed -n "1,$((step2_5_heading_line - 1))p" "$CMD" | grep -n 'slice-series.sh check' || true)"
-  if [ -z "$pre_step2_5_check_hits" ]; then
-    common_test_pass "static check: no slice-series.sh check invocation appears above STEP 2.5's heading (division never precedes review)"
-  else
-    common_test_fail "static check: a slice-series.sh check invocation appears above STEP 2.5's heading" "$pre_step2_5_check_hits"
-  fi
-else
-  common_test_fail "static check: could not locate STEP 2.5's heading line" "$step2_5_heading_line"
-fi
-
-# 6. STEP 2.5 contains exactly one AskUserQuestion call.
-step2_5_ask_count="$(printf '%s\n' "$step2_5_body" | grep -c 'Ask via `AskUserQuestion`:')"
-if [ "$step2_5_ask_count" -eq 1 ]; then
-  common_test_pass "static check: STEP 2.5 contains exactly one AskUserQuestion call"
-else
-  common_test_fail "static check: STEP 2.5's AskUserQuestion call count is not 1" "count=${step2_5_ask_count}"
-fi
-
-# 7. --skip-review appears in the argument-hint frontmatter line and in the argument-parsing
-#    paragraph.
 argument_hint_line="$(grep -n '^argument-hint:' "$CMD" || true)"
-arg_parsing_paragraph="$(grep -n -- '--skip-review.*invocation; strip that token too' "$CMD" || true)"
-if printf '%s' "$argument_hint_line" | grep -q -- '--skip-review' \
-  && [ -n "$arg_parsing_paragraph" ]; then
-  common_test_pass "static check: --skip-review is named in the argument-hint line and parsed in the argument-parsing paragraph"
+if printf '%s' "$argument_hint_line" | grep -qF -- '--review' \
+  && ! printf '%s' "$argument_hint_line" | grep -qF -- '--plan' \
+  && ! printf '%s' "$argument_hint_line" | grep -qF -- '--skip-review'; then
+  common_test_pass "static check: argument-hint line names --review, and neither --plan nor --skip-review"
 else
-  common_test_fail "static check: --skip-review missing from the argument-hint line or the argument-parsing paragraph" "argument_hint=[${argument_hint_line}] arg_parsing=[${arg_parsing_paragraph}]"
+  common_test_fail "static check: argument-hint line missing --review, or still names --plan/--skip-review" "$argument_hint_line"
 fi
 
-# 8. The allowed-tools line now grants Edit and git-commit-scoped.sh. Native bash substring
-#    test on the "git-commit-scoped.sh" half, not a piped grep -- see the Phase 4 note on
-#    assertion 4 above for why.
-if printf '%s' "$allowed_tools_line" | grep -qE '(^|, )Edit(,|$)' \
-  && [[ "$allowed_tools_line" == *'git-commit-scoped.sh'* ]]; then
-  common_test_pass "static check: allowed-tools line grants Edit and git-commit-scoped.sh"
-else
-  common_test_fail "static check: allowed-tools line missing Edit or git-commit-scoped.sh" "$allowed_tools_line"
-fi
-
-# 9. Re-assert, after STEP 2.5's two new grants above, that Agent/Skill are still absent -- a
-#    THIRD independent assertion of the same property (the two existing assertions above stay
-#    exactly as they are; this one is written fresh for this phase's own grants, per that
-#    comment's own stated intent).
-if [ -n "$allowed_tools_line" ] \
-  && ! printf '%s' "$allowed_tools_line" | grep -qE '\bAgent\b' \
-  && ! printf '%s' "$allowed_tools_line" | grep -qE '\bSkill\b'; then
-  common_test_pass "static check (third independent re-assertion, after STEP 2.5's own grants): allowed-tools line still names neither Agent nor Skill"
-else
-  common_test_fail "static check (third re-assertion): allowed-tools line regressed to include Agent or Skill" "$allowed_tools_line"
-fi
-
-# 10. The STEP 4b boundary sentence exists and names both STEP 2.5 and STEP 4b.
-boundary_anchor_line="$(grep -n 'neither is folded into the other\.' "$CMD" | head -1 | cut -d: -f1 || true)"
-if [ -n "$boundary_anchor_line" ]; then
-  boundary_window="$(sed -n "$((boundary_anchor_line - 3)),${boundary_anchor_line}p" "$CMD")"
-  if printf '%s' "$boundary_window" | grep -q 'STEP 2\.5' \
-    && printf '%s' "$boundary_window" | grep -q 'STEP 4b'; then
-    common_test_pass "static check: the STEP 4b boundary sentence exists and names both STEP 2.5 and STEP 4b"
+# 3. Vocabulary: no Plan entry; a Landing line entry naming the (work ref, target) pair.
+vocab_start_line="$(grep -n '^## Vocabulary' "$CMD" | head -1 | cut -d: -f1 || true)"
+vocab_end_line="$(grep -n '^## Usage' "$CMD" | head -1 | cut -d: -f1 || true)"
+if [ -n "$vocab_start_line" ] && [ -n "$vocab_end_line" ]; then
+  vocab_body="$(sed -n "${vocab_start_line},$((vocab_end_line - 1))p" "$CMD")"
+  if ! printf '%s\n' "$vocab_body" | grep -qE -- '\*\*Plan\*\*:' \
+    && printf '%s\n' "$vocab_body" | grep -qE -- '\*\*Landing line\*\*:' \
+    && printf '%s\n' "$vocab_body" | grep -qF '(work ref, target)'; then
+    common_test_pass "static check: Vocabulary drops the Plan entry and adds a Landing line entry naming the (work ref, target) pair"
   else
-    common_test_fail "static check: the STEP 4b boundary sentence does not name both STEP 2.5 and STEP 4b" "$boundary_window"
+    common_test_fail "static check: Vocabulary still carries Plan, or is missing Landing line" "$vocab_body"
   fi
 else
-  common_test_fail "static check: the STEP 4b boundary sentence anchor not found" "$boundary_anchor_line"
+  common_test_fail "static check: could not bound the Vocabulary section" "start=[${vocab_start_line}] end=[${vocab_end_line}]"
 fi
 
-# =====================================================================
-# Static assertions over commands/slice.md: the milestone/goal admission gate is scoped to the
-# fresh-cut path only. STEP 1's two refuse branches (goal grain, milestone grain) now RECORD a
-# shared admission_verdict instead of STOPping immediately; the STOP itself moves into STEP 2,
-# downstream of item 1's in-flight-series detection, binding only a fresh-target path (the
-# unconditional "continue" arm is never gated). Pins: the old STEP-1-local STOP text is gone
-# from both grains, the new gate-STOP site sits strictly above the "If continue" arm (so a
-# continue choice is never reached through it), the Otherwise branch's own deferred STOP text is
-# present, and the member-report/route-table content STEP 1 used to print is still there
-# (proving the STOP was relocated, not deleted along with its surrounding report).
-# =====================================================================
-
-step1_heading_line="$(grep -n '^### STEP 1: ' "$CMD" | head -1 | cut -d: -f1 || true)"
-if_continue_line="$(grep -n '^\*\*If "continue \.\.\." was chosen\*\*:' "$CMD" | head -1 | cut -d: -f1 || true)"
-otherwise_line="$(grep -n '^\*\*Otherwise\*\*:' "$CMD" | head -1 | cut -d: -f1 || true)"
-
-# STEP 1's own body, bounded by its heading and the next heading (STEP 2), for the per-grain
-# assertions below.
-if [ -n "$step1_heading_line" ] && [ -n "$step2_heading_line" ]; then
-  step1_body="$(sed -n "${step1_heading_line},$((step2_heading_line - 1))p" "$CMD")"
+# 4. The mutual-exclusion refusal names both flags and appears ahead of STEP 1.
+mutex_line="$(grep -n 'Refused: --pr and --stack are mutually exclusive' "$CMD" | head -1 | cut -d: -f1 || true)"
+lm_step1_line="$(grep -n '^### STEP 1:' "$CMD" | head -1 | cut -d: -f1 || true)"
+if [ -n "$mutex_line" ] && [ -n "$lm_step1_line" ] && [ "$mutex_line" -lt "$lm_step1_line" ]; then
+  common_test_pass "static check: the --pr/--stack mutual-exclusion refusal appears ahead of STEP 1"
 else
-  step1_body=""
+  common_test_fail "static check: mutual-exclusion refusal missing or misplaced" "mutex=${mutex_line} step1=${lm_step1_line}"
 fi
 
-# 11. Neither grain's refuse branch inside STEP 1 still carries the old, STEP-1-local STOP text
-#     ("no continuation to STEP 2.") -- bounded to STEP 1's own body so this does not false-match
-#     STEP 2's own new deferred-STOP text (checked separately below, assertion 13), which starts
-#     with the same literal prefix one character further ("... STEP 2.5.").
-no_continuation_hits="$(printf '%s\n' "$step1_body" | grep -c 'no continuation to STEP 2\.' || true)"
-if [ "${no_continuation_hits:-0}" -eq 0 ]; then
-  common_test_pass "static check: STEP 1's refuse branches no longer carry the 'no continuation to STEP 2' STOP text (both grains)"
+# 5. Decision D5's per-landing-line wiring: series-find --work-ref and landing-mode get
+#    --work-ref both appear, and the series-lock refusal names the series id, its locked mode,
+#    and the flag named -- keyed on the (work ref, target) survivor, never the work ref alone.
+if grep -qF 'series-find --work-ref' "$CMD" \
+  && grep -qF 'landing-mode get --work-ref' "$CMD" \
+  && grep -qF 'landing-mode set --work-ref' "$CMD"; then
+  common_test_pass "static check: commands/slice.md wires series-find --work-ref and the keyed landing-mode get/set forms"
 else
-  common_test_fail "static check: STEP 1 still carries the old 'no continuation to STEP 2' STOP text" "hits=${no_continuation_hits}"
+  common_test_fail "static check: the per-landing-line series-find/landing-mode wiring is missing" ""
 fi
 
-# 12. Both grains set the SAME shared admission_verdict="refuse" mechanism on refusal -- one
-#     mechanism, not two independent ones (the goal/milestone symmetry this phase pins).
-refuse_verdict_hits="$(printf '%s\n' "$step1_body" | grep -c 'admission_verdict="refuse"' || true)"
-if [ "${refuse_verdict_hits:-0}" -eq 2 ]; then
-  common_test_pass "static check: STEP 1 sets admission_verdict=\"refuse\" exactly twice (once per grain, one shared mechanism)"
-else
-  common_test_fail "static check: STEP 1's admission_verdict=\"refuse\" count is not exactly 2" "hits=${refuse_verdict_hits}"
-fi
-
-# 13. The new gate-STOP site sits strictly ABOVE (a smaller line number than) the "If continue"
-#     arm -- so a continue choice is reached without ever passing through the deferred STOP.
-gate_stop_site_line="$(grep -n 'Immediately after this detection' "$CMD" | head -1 | cut -d: -f1 || true)"
-if [ -n "$gate_stop_site_line" ] && [ -n "$if_continue_line" ] \
-  && [ "$gate_stop_site_line" -lt "$if_continue_line" ]; then
-  common_test_pass "static check: the new gate-STOP site (post item-1 detection) sits strictly above the 'If continue' arm's line number"
-else
-  common_test_fail "static check: the new gate-STOP site is not strictly above the 'If continue' arm" "gate_stop_site=[${gate_stop_site_line}] if_continue=[${if_continue_line}]"
-fi
-
-# 14. The Otherwise branch (reached only on a fresh-target choice) carries its own deferred STOP,
-#     bounded to the region from STEP 2's "**Otherwise**:" line to the STEP 2.5 heading.
-if [ -n "$otherwise_line" ] && [ -n "$step2_5_heading_line" ] \
-  && [ "$otherwise_line" -lt "$step2_5_heading_line" ]; then
-  otherwise_body="$(sed -n "${otherwise_line},$((step2_5_heading_line - 1))p" "$CMD")"
-  if printf '%s' "$otherwise_body" | grep -q 'admission_verdict == "refuse"' \
-    && printf '%s' "$otherwise_body" | grep -qE -- '\*\*STOP\*\*'; then
-    common_test_pass "static check: the Otherwise branch carries the deferred admission STOP, bounded to the STEP 2 -> STEP 2.5 edge"
+series_lock_line="$(grep -n 'Refused: series' "$CMD" | head -1 | cut -d: -f1 || true)"
+if [ -n "$series_lock_line" ]; then
+  series_lock_window="$(sed -n "${series_lock_line},$((series_lock_line + 2))p" "$CMD")"
+  if printf '%s' "$series_lock_window" | grep -qF 'is locked to landing mode' \
+    && printf '%s' "$series_lock_window" | grep -qF 'a series in flight keeps the mode it was started in'; then
+    common_test_pass "static check: the series-lock refusal names the series id, its locked mode, and the flag named"
   else
-    common_test_fail "static check: the Otherwise branch is missing the deferred admission STOP" "$otherwise_body"
+    common_test_fail "static check: the series-lock refusal text is incomplete" "$series_lock_window"
   fi
 else
-  common_test_fail "static check: could not bound the Otherwise branch against the STEP 2.5 heading" "otherwise=[${otherwise_line}] step2_5=[${step2_5_heading_line}]"
+  common_test_fail "static check: could not locate the series-lock refusal in commands/slice.md" ""
 fi
 
-# 15. STEP 1's milestone-grain member report and clause route lines are still present -- a cheap
-#     guard against deleting the report rather than relocating its STOP.
-if printf '%s\n' "$step1_body" | grep -q 'milestone_maturity_member_report' \
-  && printf '%s\n' "$step1_body" | grep -q 'member_partial_or_blocked' \
-  && printf '%s\n' "$step1_body" | grep -q 'route: decompose the obstructing member with /spawn before'; then
-  common_test_pass "static check: STEP 1 still prints the milestone member report and clause route lines (content relocated, never deleted)"
-else
-  common_test_fail "static check: STEP 1 is missing the milestone member report or a clause route line" "$step1_body"
-fi
-
-# =====================================================================
-# Static assertions over commands/slice.md: the plan-sourced admission carve-out. The Otherwise
-# branch's `admission_verdict == "refuse"` bind, assertion 14 above already pinned, is now
-# itself conditional: a goal-grain refusal stays unconditional (D-B), but a milestone-grain
-# refusal first runs a guarded plan lookup with four outcomes, carving past the refusal exactly
-# when one matching, check-passing plan document exists. Pins: lookup-before-STOP ordering,
-# the non-silence obligation (SCOPE item 6), the goal-grain regression guard (D-B), the
-# check-passing/check-failing conjunction (never a plan's mere existence), STEP 4's pointer back
-# rather than a second copy of the match rule, the unchanged milestone-derived refusal (SCOPE
-# item 3, extending assertion 15's single-route-line check to all four), and a schema-level
-# behavioral proof that `check` itself independently accepts and refuses a plan document, with
-# no new slice-series.sh code.
-# =====================================================================
-
-milestone_guard_line="$(grep -n -F 'now conditional on a plan lookup' "$CMD" | head -1 | cut -d: -f1 || true)"
-lookup_line="$(grep -n -F 'List `<plan_dir>/*.json` and' "$CMD" | head -1 | cut -d: -f1 || true)"
-zero_match_stop_line="$(grep -n -F '**Zero matches**: print `$admission_message` and **STOP**' "$CMD" | head -1 | cut -d: -f1 || true)"
-
-# 16. The guarded plan-lookup (milestone grain) sits inside the Otherwise-to-STEP-2.5 region,
-#     strictly above the zero-match outcome's own STOP -- the STOP is no longer unconditionally
-#     reachable; it is reached only once the lookup has run.
-if [ -n "$otherwise_line" ] && [ -n "$milestone_guard_line" ] && [ -n "$lookup_line" ] \
-  && [ -n "$zero_match_stop_line" ] && [ -n "$step2_5_heading_line" ] \
-  && [ "$otherwise_line" -lt "$milestone_guard_line" ] \
-  && [ "$milestone_guard_line" -lt "$lookup_line" ] \
-  && [ "$lookup_line" -lt "$zero_match_stop_line" ] \
-  && [ "$zero_match_stop_line" -lt "$step2_5_heading_line" ]; then
-  common_test_pass "static check: the milestone-grain carve-out's plan lookup sits inside the Otherwise-to-STEP-2.5 region, strictly above its own zero-match STOP"
-else
-  common_test_fail "static check: the carve-out's plan lookup is not correctly ordered inside the Otherwise region" "otherwise=[${otherwise_line}] guard=[${milestone_guard_line}] lookup=[${lookup_line}] stop=[${zero_match_stop_line}] step2_5=[${step2_5_heading_line}]"
-fi
-
-# The milestone-grain guard's own body, bounded by its own opening line and STEP 2.5's heading,
-# for the per-property assertions below.
-if [ -n "$milestone_guard_line" ] && [ -n "$step2_5_heading_line" ] \
-  && [ "$milestone_guard_line" -lt "$step2_5_heading_line" ]; then
-  milestone_guard_body="$(sed -n "${milestone_guard_line},$((step2_5_heading_line - 1))p" "$CMD")"
-else
-  milestone_guard_body=""
-fi
-
-# 17. Carve-out presence (SCOPE item 6's non-silence obligation): both the printed
-#     admission_message and a line naming the plan path being cut instead are named.
-if printf '%s' "$milestone_guard_body" | grep -qF '$admission_message' \
-  && printf '%s' "$milestone_guard_body" | grep -qF 'carve-out: cutting'; then
-  common_test_pass "static check: the carve-out names both the refusal admission_message and the plan path being cut instead"
-else
-  common_test_fail "static check: the carve-out is missing admission_message or the 'cutting <path>' line" "$milestone_guard_body"
-fi
-
-# 18. Goal-grain guard (D-B's regression guard): the new gate's guard text names
-#     slice_grain == "milestone" explicitly, the goal branch is guarded by slice_grain == "goal",
-#     and D-B's own stated reason is present.
-if grep -qF 'slice_grain == "milestone"' "$CMD" \
-  && grep -qF 'slice_grain == "goal"' "$CMD" \
-  && grep -qF 'A plan-sourced carve-out is never' "$CMD"; then
-  common_test_pass "static check: the new gate's guard text names slice_grain == \"milestone\" explicitly (D-B regression guard)"
-else
-  common_test_fail "static check: the new gate's guard text is missing the slice_grain conjunction or D-B's stated reason" ""
-fi
-
-# 19. Conditionality: the matched-plan outcome is split on check passing vs. failing -- the
-#     carve-out cannot be read as turning on a plan's mere existence.
-if printf '%s' "$milestone_guard_body" | grep -qF 'Exactly one match, `check` passes' \
-  && printf '%s' "$milestone_guard_body" | grep -qF 'Exactly one match, `check` fails'; then
-  common_test_pass "static check: the carve-out's single-match outcome is conditioned on check passing, with a separate check-fails outcome"
-else
-  common_test_fail "static check: the carve-out's single-match outcome does not condition on check passing/failing separately" "$milestone_guard_body"
-fi
-
-# 20. STEP 4's own plan-lookup paragraph points back to the Otherwise branch's guard instead of
-#     restating the match rule a second time (the single-source-of-truth mitigation).
-step4_lookup_heading_line="$(grep -n '^### STEP 4: ' "$CMD" | head -1 | cut -d: -f1 || true)"
-step4b_lookup_heading_line="$(grep -n '^### STEP 4b:' "$CMD" | head -1 | cut -d: -f1 || true)"
-if [ -n "$step4_lookup_heading_line" ] && [ -n "$step4b_lookup_heading_line" ]; then
-  step4_lookup_body="$(sed -n "${step4_lookup_heading_line},$((step4b_lookup_heading_line - 1))p" "$CMD")"
-  if printf '%s' "$step4_lookup_body" | grep -qF 'the same lookup was already performed there' \
-    && printf '%s' "$step4_lookup_body" | grep -qF "STEP 2's **Otherwise** branch above"; then
-    common_test_pass "static check: STEP 4's plan-lookup paragraph points back to STEP 2's Otherwise branch rather than restating the match rule"
+# 6. STEP 4's response loop is exactly approve/revise/cancel -- no adjust-bar and no create-prep-
+#    task arm.
+step4_q_line="$(grep -n '"question": "Approve this division?"' "$CMD" | head -1 | cut -d: -f1 || true)"
+if [ -n "$step4_q_line" ]; then
+  step4_q_block="$(sed -n "${step4_q_line},$((step4_q_line + 8))p" "$CMD")"
+  step4_label_count="$(printf '%s\n' "$step4_q_block" | grep -c '"label":' || true)"
+  if [ "${step4_label_count:-0}" -eq 3 ] \
+    && printf '%s' "$step4_q_block" | grep -q '"label": "approve"' \
+    && printf '%s' "$step4_q_block" | grep -q '"label": "revise"' \
+    && printf '%s' "$step4_q_block" | grep -q '"label": "cancel"' \
+    && ! printf '%s' "$step4_q_block" | grep -qF 'adjust bar' \
+    && ! printf '%s' "$step4_q_block" | grep -qF 'create prep task'; then
+    common_test_pass "static check: STEP 4's AskUserQuestion carries exactly approve/revise/cancel -- no adjust-bar, no create-prep-task"
   else
-    common_test_fail "static check: STEP 4's plan-lookup paragraph does not point back to the Otherwise branch" "$step4_lookup_body"
+    common_test_fail "static check: STEP 4's AskUserQuestion options are not exactly approve/revise/cancel" "$step4_q_block"
   fi
 else
-  common_test_fail "static check: could not bound STEP 4's own body against STEP 4b's heading" "step4=[${step4_lookup_heading_line}] step4b=[${step4b_lookup_heading_line}]"
+  common_test_fail "static check: could not locate STEP 4's AskUserQuestion block" ""
 fi
 
-# 21. Regression (SCOPE item 3): all four milestone-grain clause route lines are still present
-#     and textually unchanged (assertion 15 above checked only one of the four), and the
-#     no-matching-plan path still carries a STOP -- the milestone-derived refusal is unchanged.
-if printf '%s\n' "$step1_body" | grep -qF 'route: decompose the obstructing member with /spawn before' \
-  && printf '%s\n' "$step1_body" | grep -qF "route: continue that member's own lifecycle (research, plan, or" \
-  && printf '%s\n' "$step1_body" | grep -qF 'route: use /roadmap to dispatch or' \
-  && printf '%s\n' "$step1_body" | grep -qF 'route: this names a data error in the state layer; resolve the' \
-  && [ -n "$zero_match_stop_line" ]; then
-  common_test_pass "static check: all four milestone-grain clause route lines are unchanged, and the no-matching-plan path still STOPs"
+# 7. STEP 3 is gated on --review, default OFF: the skip line is printed without it, and the
+#    gate gives way to STEP 4 with nothing else run.
+if grep -qF '### STEP 3: The review pass (`--review` only)' "$CMD" \
+  && grep -qF '(pass --review to run it)' "$CMD" \
+  && grep -qF 'running nothing else' "$CMD"; then
+  common_test_pass "static check: STEP 3 is flag-gated on --review, default OFF, with a printed skip line"
 else
-  common_test_fail "static check: a milestone-grain clause route line is missing or changed, or the no-matching-plan STOP is gone" "zero_match_stop=[${zero_match_stop_line}]"
+  common_test_fail "static check: STEP 3's --review gate is missing or incomplete" ""
 fi
 
-# 22. Schema-level behavioral assertion (SCOPE item 2's second required fact): slice-series.sh
-#     check itself independently accepts a well-formed plan document and refuses a broken one,
-#     using the existing base_doc/install_durable_doc fixture style -- no new slice-series.sh
-#     code is introduced or needed by the carve-out.
-repo="$(make_repo)"
-doc="$(base_doc)"
-printf '%s' "$doc" >"$repo/candidate.json"
-run_ss "$repo" check candidate.json
-if [ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -q '^OK$'; then
-  common_test_pass "schema-level: a well-formed plan document (base_doc) is check-accepted -- the carve-out's 'check passes' fact is independently testable"
+# 8. STEP 6 carries exactly one multiSelect:true AskUserQuestion block (the one open question),
+#    and no reviewer-pool or per-slice reviewer question survives anywhere in the file.
+multiselect_true_count="$(grep -c '"multiSelect": true' "$CMD" || true)"
+pick_reviewer_hits="$(grep -c 'Pick Reviewer' "$CMD" || true)"
+if [ "${multiselect_true_count:-0}" -eq 1 ] && [ "${pick_reviewer_hits:-0}" -eq 0 ]; then
+  common_test_pass "static check: STEP 6 carries exactly one multiSelect:true AskUserQuestion, and no reviewer-pool/Pick-Reviewer question survives"
 else
-  common_test_fail "schema-level: base_doc unexpectedly refused by check" "exit=${LAST_CODE} out=${LAST_OUT}"
+  common_test_fail "static check: STEP 6 multiSelect/reviewer-pool check" "multiselect_count=${multiselect_true_count} pick_reviewer_hits=${pick_reviewer_hits}"
 fi
-rm -rf "$repo"
 
-repo="$(make_repo)"
-doc="$(base_doc | jq 'del(.slices[1])')" # drop sliceB; its paths become unassigned -- a broken plan
-run_ss_stdin "$repo" "$doc" check
-assert_refusal "schema-level: a broken plan document refuses check (path_unassigned, exit 23) -- the carve-out's 'check fails' fact is independently testable, with no new slice-series.sh refusal code" 23 path_unassigned
-rm -rf "$repo"
 
 # =====================================================================
 # Decision D9: a pushed/open/merged slice's declared paths are locked once a durable series
@@ -2955,20 +2638,27 @@ fi
 rm -rf "$repo" "$narrow_path"
 
 # =====================================================================
-# Static assertions: the D8 refusal (STEP 5 item 1) names the blocking slice's request_url and
-# the abandon-refuses consequence; the D9 paths-immutability-plus-reconciliation subsection
-# exists in slice.md's "re-derive, never rebase" section.
+# Static assertions: STEP 5 item 1's check-refusal branch names the blocking slice's status,
+# request_url, and points at abandon (STEP 6); STEP 6 item 1 itself explains the
+# close-the-request-by-hand remedy; the D9 paths-immutability-plus-reconciliation subsection
+# exists in slice.md's "re-derive, never rebase" section, including the merged-drop exemption.
 # =====================================================================
 if grep -qF 'request_url' "$CMD" \
-  && grep -qF "abandon\` (STEP 6)" "$CMD" \
-  && grep -qF 'close the request on the forge by hand first' "$CMD"; then
-  common_test_pass "static check: STEP 5 item 1's D8 refusal names request_url and the abandon-refuses consequence"
+  && grep -qF 'run slice-series.sh abandon <path> (STEP 6)' "$CMD" \
+  && grep -qF 'while any slice still carries an open request' "$CMD"; then
+  common_test_pass "static check: STEP 5 item 1's check-refusal branch names request_url and points at abandon (STEP 6)"
 else
   common_test_fail "static check: STEP 5 item 1's refusal text missing expected content" ""
 fi
 
-if grep -qF 'Decision D9' "$CMD" \
-  && grep -qF "abandon\`'s read-only forge reconciliation" "$CMD" \
+if grep -qF 'Close the request on the forge by hand first' "$CMD"; then
+  common_test_pass "static check: STEP 6 item 1 names the close-the-request-by-hand remedy for abandon's open-request refusal"
+else
+  common_test_fail "static check: STEP 6 item 1's abandon remedy text is missing" ""
+fi
+
+if grep -qF 'immutable while still declared (Decision' "$CMD" \
+  && grep -qF "\`abandon\`'s read-only forge reconciliation" "$CMD" \
   && grep -qF 'locked_slice_paths' "$CMD" \
   && grep -qF 'may be dropped by a re-cut' "$CMD"; then
   common_test_pass "static check: the D9 paths-immutability and abandon-reconciliation subsection exists in slice.md, including the merged-drop exemption"
@@ -2977,16 +2667,16 @@ else
 fi
 
 # =====================================================================
-# Static assertion: STEP 3/STEP 4 state the undeclared-greenness condition explicitly, in this
+# Static assertion: STEP 4 states the undeclared-greenness condition explicitly, in this
 # repository's phrasing (neither key declared -- the "UNVERIFIABLE" state), rather than that
 # surfacing only later as a post-build exit-20 skipped-no-command report.
 # =====================================================================
 if grep -qF 'greenness  UNVERIFIABLE' "$CMD" \
   && grep -qF 'no verification_scope.closing_gate declared' "$CMD" \
-  && grep -qF "this repository's undeclared greenness means" "$CMD"; then
-  common_test_pass "static check: STEP 3/STEP 4 carry the undeclared-greenness-verifiability statement"
+  && grep -qF 'neither predict nor later' "$CMD"; then
+  common_test_pass "static check: STEP 4 carries the undeclared-greenness-verifiability statement"
 else
-  common_test_fail "static check: the undeclared-greenness statement is missing from STEP 3 and/or STEP 4" ""
+  common_test_fail "static check: the undeclared-greenness statement is missing from STEP 4" ""
 fi
 
 # =====================================================================
@@ -3002,292 +2692,6 @@ else
   common_test_fail "static check: the per-slice predicted-gate-status forecast report is missing from STEP 4" ""
 fi
 
-# =====================================================================
-# STEP 4a fixture: a /slice --plan-shaped write followed immediately by the exact commit
-# invocation STEP 4a specifies leaves slice_plan_dir clean -- the leak this phase closes. Needs
-# its own sandbox (git-commit-scoped.sh serializes through specs/.commit-lock/, so `specs/`
-# must exist) and its own resolved git-commit-scoped.sh copy.
-# =====================================================================
-GCS="$(common_test_resolve_subject "git-commit-scoped.sh" "deploy-tree-first" \
-  "$REPO_ROOT/.claude/scripts/git-commit-scoped.sh" \
-  "$EXT_ROOT/core/scripts/git-commit-scoped.sh")" || exit 2
-common_test_declare_subject "$GCS"
-
-step4a_repo="$(mktemp -d -p "$WORKDIR")"
-git init -q -b main "$step4a_repo"
-git -C "$step4a_repo" config user.email "test@example.com"
-git -C "$step4a_repo" config user.name "Test Suite"
-mkdir -p "$step4a_repo/specs"
-echo '{}' >"$step4a_repo/specs/state.json"
-git -C "$step4a_repo" add specs/state.json >/dev/null 2>&1
-git -C "$step4a_repo" commit -q -m base >/dev/null 2>&1
-
-# Deployed-shape install, same convention as install_scripts above: git-commit-scoped.sh (like
-# every script in this family) resolves its own PROJECT_ROOT as "${SCRIPT_DIR}/../..", correct
-# ONLY when run from a deployed .claude/scripts/ tree. Invoking the resolved $GCS path directly
-# against step4a_repo would instead resolve PROJECT_ROOT to THIS suite's own real repository.
-mkdir -p "$step4a_repo/.claude/scripts/lib"
-cp -r "$LIBDIR/." "$step4a_repo/.claude/scripts/lib/"
-cp "$GUARD" "$step4a_repo/.claude/scripts/deploy-root-guard.sh"
-cp "$GCS" "$step4a_repo/.claude/scripts/git-commit-scoped.sh"
-# check-staged-citations.sh: git-commit-scoped.sh's own V15 step fails LOUD (exit 11) when this
-# sibling script is missing next to it -- it must be installed alongside GCS, not just GCS's own
-# lib/ dependencies, since it lives one level up from lib/ in the same scripts/ directory.
-cp "$(dirname "$GCS")/check-staged-citations.sh" "$step4a_repo/.claude/scripts/check-staged-citations.sh"
-chmod +x "$step4a_repo"/.claude/scripts/*.sh
-
-series_id="step4afix"
-plan_dir="$step4a_repo/.slice-plans"
-mkdir -p "$plan_dir"
-echo '{"slices":[]}' >"$plan_dir/${series_id}.json"
-
-( cd "$step4a_repo" && bash .claude/scripts/git-commit-scoped.sh \
-    --message "slice: write plan ${series_id}" \
-    --session "sess_slice_${series_id}" \
-    -- ".slice-plans/${series_id}.json" ) >/dev/null 2>&1
-step4a_status="$(git -C "$step4a_repo" status --porcelain -- "$plan_dir" 2>/dev/null)"
-if [ -z "$step4a_status" ]; then
-  common_test_pass "STEP 4a fixture: a write-then-commit of a plan file via git-commit-scoped.sh leaves slice_plan_dir clean"
-else
-  common_test_fail "STEP 4a fixture: slice_plan_dir not clean after the commit" "$step4a_status"
-fi
-rm -rf "$step4a_repo"
-
-if grep -qF 'next:  review the plan, or edit it and re-run' "$CMD" \
-  && ! grep -qF 'next:  commit and review the plan' "$CMD"; then
-  common_test_pass "static check: STEP 4a's printed next-step line no longer instructs a commit"
-else
-  common_test_fail "static check: STEP 4a's next-step line still instructs a commit, or the rewritten line is missing" ""
-fi
-
-# =====================================================================
-# The append path: an existing series gains exactly one slice and nothing already in it
-# changes. Entered from commands/slice.md's STEP 4c, reached from STEP 5's Decision D8 site and
-# from STEP 6's undeclared-ready-milestone bullet. Fixture convention follows the D9 section
-# above: base_doc/doc_with_remote for the document shape, install_durable_doc for the canonical
-# durable path ss_check_locked_slice_paths reads from.
-# =====================================================================
-
-# append_slice <doc-json> <id> <paths-json> <depends-json> -- the jq add STEP 4c performs: one
-# slice object appended to an existing document's own bytes, every other byte carried through
-# unchanged. Never a re-draft over the durable path (ss_check_locked_slice_paths compares only
-# paths and old_path_claims, so a re-draft resetting state and dropping request_url passes).
-append_slice() {
-  local doc="$1" id="$2" paths="$3" deps="$4"
-  printf '%s' "$doc" | jq \
-    --arg id "$id" --argjson paths "$paths" --argjson deps "$deps" \
-    '.slices += [{"id": $id, "title": $id, "paths": $paths, "depends_on": $deps, "over_bar_reason": "", "state": "proposed"}]'
-}
-
-# install_open_sliceA <repo> -- builds sliceA from a one-slice document, then marks it open with
-# a recorded request_url and installs the result at the durable path. Echoes the resulting
-# durable document. The in-review slice every append case below stacks on.
-install_open_sliceA() {
-  local repo="$1" extra_notland="${2:-sliceB/*}"
-  local doc
-  doc="$(doc_with_remote | jq --arg nl "$extra_notland" 'del(.slices[1]) | .not_landing += [$nl]')"
-  printf '%s' "$doc" >"$repo/candidate.json"
-  ( cd "$repo" && bash .claude/scripts/slice-series.sh build candidate.json ) >/dev/null 2>&1
-  jq '.slices |= map(if .id == "sliceA" then .state = "open" | .request_url = "https://forge.example/pr/9" else . end)' \
-    "$repo/candidate.json" >"$repo/candidate.json.tmp"
-  mv "$repo/candidate.json.tmp" "$repo/candidate.json"
-  install_durable_doc "$repo" "$(cat "$repo/candidate.json")"
-  cat "$repo/candidate.json"
-}
-
-# -----------------------------------------------------------------------
-# (a) Append happy path: the durable document plus exactly one slice passes check, build --only
-# stacks the new slice on the open slice's own commit, and the open slice's FULL record -- not
-# merely its paths -- is byte-identical before and after.
-# -----------------------------------------------------------------------
-repo="$(make_repo)"
-durable="$(install_open_sliceA "$repo")"
-locked_before="$(printf '%s' "$durable" | jq -cS '.slices[] | select(.id == "sliceA")')"
-locked_commit="$(printf '%s' "$durable" | jq -r '.slices[] | select(.id == "sliceA") | .commit')"
-append="$(append_slice "$(printf '%s' "$durable" | jq '.not_landing -= ["sliceB/*"]')" sliceB '["sliceB/*"]' '["sliceA"]')"
-printf '%s' "$append" >"$repo/candidate_append.json"
-run_ss "$repo" check candidate_append.json
-append_check_code="$LAST_CODE"
-run_ss "$repo" build --only sliceB candidate_append.json
-new_commit="$(doc_field "$repo/candidate_append.json" sliceB commit)"
-new_parent="$(git -C "$repo" rev-parse "${new_commit}^" 2>/dev/null || true)"
-locked_after="$(jq -cS '.slices[] | select(.id == "sliceA")' "$repo/candidate_append.json")"
-if [ "$append_check_code" -eq 0 ] \
-  && [ "$LAST_CODE" -eq 0 ] \
-  && printf '%s' "$LAST_OUT" | grep -qF "base_commit=${locked_commit} base_slice=sliceA" \
-  && [ -n "$new_commit" ] \
-  && [ "$new_parent" = "$locked_commit" ] \
-  && [ "$locked_after" = "$locked_before" ]; then
-  common_test_pass "append (a): the durable document plus one slice passes check, stacks on the open slice's commit, and leaves that slice's full record byte-identical"
-else
-  common_test_fail "append (a): happy path" "check=${append_check_code} build=${LAST_CODE} locked_commit=${locked_commit} new_commit=${new_commit} new_parent=${new_parent} before=${locked_before} after=${locked_after} out=${LAST_OUT}"
-fi
-rm -rf "$repo"
-
-# -----------------------------------------------------------------------
-# (b) A draft that ALSO changes a locked slice's declared paths still refuses 29 -- asserted at
-# the append call shape (one slice added on top), not merely inherited from the D9 cases above.
-# -----------------------------------------------------------------------
-repo="$(make_repo)"
-durable="$(install_open_sliceA "$repo")"
-append="$(append_slice "$(printf '%s' "$durable" | jq '.not_landing -= ["sliceB/*"] | .slices[0].paths = ["sliceA/f1.txt"]')" sliceB '["sliceB/*", "sliceA/f2.txt"]' '["sliceA"]')"
-printf '%s' "$append" >"$repo/candidate_append.json"
-run_ss "$repo" check candidate_append.json
-assert_refusal "append (b): an append draft that also changes a locked slice's paths refuses locked_slice_paths (29)" 29 locked_slice_paths
-rm -rf "$repo"
-
-# -----------------------------------------------------------------------
-# (c) A draft dropping the locked `open` id while adding a new slice still refuses 29.
-# -----------------------------------------------------------------------
-repo="$(make_repo)"
-durable="$(install_open_sliceA "$repo")"
-append="$(printf '%s' "$durable" | jq '.not_landing -= ["sliceB/*"] | .not_landing += ["sliceA/*"] | del(.slices[0]) | .slices += [{"id": "sliceB", "title": "B", "paths": ["sliceB/*"], "depends_on": [], "over_bar_reason": "", "state": "proposed"}]')"
-printf '%s' "$append" >"$repo/candidate_append.json"
-run_ss "$repo" check candidate_append.json
-assert_refusal "append (c): an append draft dropping the locked open slice's id refuses locked_slice_paths (29)" 29 locked_slice_paths
-rm -rf "$repo"
-
-# -----------------------------------------------------------------------
-# (d) Drift: a locked slice whose own paths moved since its build is reported through
-# own_path_drift/rebuild_due, and build --only <new-id> leaves both its commit and its ref
-# untouched -- appending never rebuilds a slice already under review.
-# -----------------------------------------------------------------------
-repo="$(make_repo)"
-durable="$(install_open_sliceA "$repo")"
-locked_commit="$(printf '%s' "$durable" | jq -r '.slices[] | select(.id == "sliceA") | .commit')"
-locked_ref="$(printf '%s' "$durable" | jq -r '.slices[] | select(.id == "sliceA") | .ref')"
-locked_ref_sha_before="$(git -C "$repo" rev-parse "$locked_ref" 2>/dev/null || true)"
-( cd "$repo" && git checkout -q "$BRANCH_WORK" \
-  && echo drifted >>sliceA/f1.txt && git add sliceA/f1.txt >/dev/null 2>&1 \
-  && git commit -q -m "drift a path sliceA claims (append drift fixture)" >/dev/null 2>&1 \
-  && git checkout -q "$BRANCH_TARGET" )
-append="$(append_slice "$(printf '%s' "$durable" | jq '.not_landing -= ["sliceB/*"]')" sliceB '["sliceB/*"]' '["sliceA"]')"
-printf '%s' "$append" >"$repo/candidate_append.json"
-run_ss "$repo" status candidate_append.json
-drift="$(status_field "$LAST_OUT" sliceA own_path_drift)"
-rebuild_due="$(status_field "$LAST_OUT" sliceA rebuild_due)"
-run_ss "$repo" build --only sliceB candidate_append.json
-locked_commit_after="$(doc_field "$repo/candidate_append.json" sliceA commit)"
-locked_ref_sha_after="$(git -C "$repo" rev-parse "$locked_ref" 2>/dev/null || true)"
-if [ "$drift" = "yes" ] \
-  && [ "$rebuild_due" = "yes" ] \
-  && [ "$LAST_CODE" -eq 0 ] \
-  && [ "$locked_commit_after" = "$locked_commit" ] \
-  && [ -n "$locked_ref_sha_before" ] \
-  && [ "$locked_ref_sha_after" = "$locked_ref_sha_before" ]; then
-  common_test_pass "append (d): a drifted locked slice is reported own_path_drift=yes rebuild_due=yes and build --only leaves its commit and ref untouched"
-else
-  common_test_fail "append (d): drift" "drift=${drift} rebuild_due=${rebuild_due} build=${LAST_CODE} commit_before=${locked_commit} commit_after=${locked_commit_after} ref_before=${locked_ref_sha_before} ref_after=${locked_ref_sha_after} out=${LAST_OUT}"
-fi
-rm -rf "$repo"
-
-# -----------------------------------------------------------------------
-# (e) Overlap refuses 24: a new slice claiming a path a DIRECTORY-SHAPED locked entry already
-# covers is path_in_two_slices, which is why STEP 4c's subtraction must mirror
-# _ss_path_matches_glob's trailing-slash normalization rather than compare strings.
-# -----------------------------------------------------------------------
-repo="$(make_repo)"
-repo_doc="$(doc_with_remote | jq 'del(.slices[1]) | .slices[0].paths = ["sliceA/"] | .not_landing += ["sliceB/*"]')"
-printf '%s' "$repo_doc" >"$repo/candidate.json"
-( cd "$repo" && bash .claude/scripts/slice-series.sh build candidate.json ) >/dev/null 2>&1
-jq '.slices |= map(if .id == "sliceA" then .state = "open" | .request_url = "https://forge.example/pr/9" else . end)' \
-  "$repo/candidate.json" >"$repo/candidate.json.tmp"
-mv "$repo/candidate.json.tmp" "$repo/candidate.json"
-install_durable_doc "$repo" "$(cat "$repo/candidate.json")"
-append="$(append_slice "$(jq '.not_landing -= ["sliceB/*"]' "$repo/candidate.json")" sliceB '["sliceB/*", "sliceA/f2.txt"]' '["sliceA"]')"
-printf '%s' "$append" >"$repo/candidate_append.json"
-run_ss "$repo" check candidate_append.json
-assert_refusal "append (e): a new slice claiming a path a directory-shaped locked entry already covers refuses path_in_two_slices (24)" 24 path_in_two_slices
-rm -rf "$repo"
-
-# -----------------------------------------------------------------------
-# (f) Full overlap: when the subtraction leaves nothing, the SCRIPT still passes check with
-# files=0 lines=0 and build --only still writes an empty commit whose tree equals its parent's.
-# That is exactly why Decision D-1 places the stop in the command file rather than widening a
-# script refusal: the script-level behaviour here is pinned, not changed.
-# -----------------------------------------------------------------------
-repo="$(make_repo)"
-repo_doc="$(doc_with_remote | jq 'del(.slices[1]) | .slices[0].paths = ["sliceA/", "sliceB/"]')"
-printf '%s' "$repo_doc" >"$repo/candidate.json"
-( cd "$repo" && bash .claude/scripts/slice-series.sh build candidate.json ) >/dev/null 2>&1
-jq '.slices |= map(if .id == "sliceA" then .state = "open" | .request_url = "https://forge.example/pr/9" else . end)' \
-  "$repo/candidate.json" >"$repo/candidate.json.tmp"
-mv "$repo/candidate.json.tmp" "$repo/candidate.json"
-install_durable_doc "$repo" "$(cat "$repo/candidate.json")"
-locked_commit="$(doc_field "$repo/candidate.json" sliceA commit)"
-append="$(append_slice "$(cat "$repo/candidate.json")" sliceC '[]' '["sliceA"]')"
-printf '%s' "$append" >"$repo/candidate_append.json"
-run_ss "$repo" check candidate_append.json
-overlap_check_code="$LAST_CODE"
-overlap_check_out="$LAST_OUT"
-run_ss "$repo" build --only sliceC candidate_append.json
-empty_commit="$(doc_field "$repo/candidate_append.json" sliceC commit)"
-empty_tree="$(git -C "$repo" rev-parse "${empty_commit}^{tree}" 2>/dev/null || true)"
-parent_tree="$(git -C "$repo" rev-parse "${empty_commit}^^{tree}" 2>/dev/null || true)"
-if [ "$overlap_check_code" -eq 0 ] \
-  && printf '%s' "$overlap_check_out" | grep -qE 'SLICE sliceC files=0 lines=0' \
-  && [ "$LAST_CODE" -eq 0 ] \
-  && [ -n "$empty_commit" ] \
-  && [ -n "$empty_tree" ] \
-  && [ "$empty_tree" = "$parent_tree" ]; then
-  common_test_pass "append (f): a fully-overlapped new slice subtracts to zero paths -- check still passes files=0 lines=0 and build --only still writes an empty commit, so the stop belongs in the command file (Decision D-1)"
-else
-  common_test_fail "append (f): full overlap" "check=${overlap_check_code} build=${LAST_CODE} locked_commit=${locked_commit} empty_commit=${empty_commit} empty_tree=${empty_tree} parent_tree=${parent_tree} check_out=${overlap_check_out} build_out=${LAST_OUT}"
-fi
-rm -rf "$repo"
-
-# -----------------------------------------------------------------------
-# Static assertions over commands/slice.md: the append arm's own shape, in the same
-# grep-over-$CMD style every other static check in this file uses.
-# -----------------------------------------------------------------------
-if grep -qF '### STEP 4c: The append arm' "$CMD" \
-  && grep -qF 'bash .claude/scripts/slice-series.sh build --only <new-id>' "$CMD" \
-  && grep -qF 'Never draft a milestone-derived document and write it over the durable path' "$CMD"; then
-  common_test_pass "static check: STEP 4c exists, names build --only explicitly, and forbids a re-draft over the durable path"
-else
-  common_test_fail "static check: STEP 4c's append arm is missing, or does not name build --only / the durable-path prohibition" ""
-fi
-
-if grep -qF 'The diagnosis is printed on' "$CMD" \
-  && grep -qF '**Append branch**' "$CMD" \
-  && grep -qF '**Refusal branch**' "$CMD"; then
-  common_test_pass "static check: STEP 5's Decision D8 site branches into append vs refusal and keeps the locked-slice diagnosis on both branches"
-else
-  common_test_fail "static check: STEP 5's D8 site does not carry the append/refusal branch, or drops the diagnosis from one branch" ""
-fi
-
-append_bullet_line="$(grep -n -F 'A milestone that is ready and not yet declared in this series' "$CMD" | head -1 | cut -d: -f1 || true)"
-eligible_bullet_line="$(grep -n -F 'A selection over slices eligible to open' "$CMD" | head -1 | cut -d: -f1 || true)"
-step6_heading_line="$(grep -n '^### STEP 6: ' "$CMD" | head -1 | cut -d: -f1 || true)"
-if [ -n "$append_bullet_line" ] && [ -n "$eligible_bullet_line" ] && [ -n "$step6_heading_line" ] \
-  && [ "$append_bullet_line" -gt "$step6_heading_line" ] \
-  && [ "$append_bullet_line" -lt "$eligible_bullet_line" ]; then
-  common_test_pass "static check: STEP 6's undeclared-ready-milestone bullet is first in the what-is-due list"
-else
-  common_test_fail "static check: STEP 6's append bullet is absent or not first" "append=${append_bullet_line} eligible=${eligible_bullet_line} step6=${step6_heading_line}"
-fi
-
-next_invocations="$(grep -c -F 'bash .claude/scripts/slice-series.sh next' "$CMD" || true)"
-if [ "$next_invocations" = "1" ]; then
-  common_test_pass "static check: commands/slice.md still carries exactly one slice-series.sh next invocation (the append path adds none)"
-else
-  common_test_fail "static check: slice-series.sh next invocation count changed" "count=${next_invocations}"
-fi
-
-if grep -qF '**On an append proposal**' "$CMD" \
-  && grep -qF 'kept by slice <id>' "$CMD" \
-  && grep -qF -- '--force-with-lease' "$CMD"; then
-  common_test_pass "static check: STEP 4's shared-path disclosure names each shared path's keeping slice and the force-with-lease consequence, before approval"
-else
-  common_test_fail "static check: STEP 4's shared-path disclosure block is missing or incomplete" ""
-fi
-
-if grep -qF '**Full-overlap stop.**' "$CMD" \
-  && grep -qF 'nothing to append' "$CMD"; then
-  common_test_pass "static check: STEP 4c carries the full-overlap pre-approval stop (Decision D-1)"
-else
-  common_test_fail "static check: STEP 4c's full-overlap stop is missing" ""
-fi
 
 # =====================================================================
 # 655 -- declared generated_paths (document-level) excluded from ss_check_bar's lines= sum
@@ -3461,18 +2865,16 @@ else
   common_test_fail "866 (vi): static check: found a bare --force occurrence" "$bare_force_hits"
 fi
 
-# (vii) static: STEP 4d (the repair arm) exists, is reached only from the repair branch, and
-# names the --force-with-lease push grant and the no-new-consent-surface statement -- no literal
-# remote or branch name anywhere in the new text.
-step4d_heading_line="$(grep -n '^### STEP 4d: ' "$CMD" | head -1 | cut -d: -f1 || true)"
-step5_heading_line="$(grep -n '^### STEP 5: ' "$CMD" | head -1 | cut -d: -f1 || true)"
-if [ -n "$step4d_heading_line" ] && [ -n "$step5_heading_line" ] && [ "$step4d_heading_line" -lt "$step5_heading_line" ] \
-  && grep -qF 'reached only from STEP 5 item 1' "$CMD" \
+# (vii) static: STEP 4d (the dedicated repair arm) no longer exists -- the superset-by-
+# deletion-only re-cut it used to drive is now admitted automatically by STEP 5's generic
+# check-passes path (D9's closing-section note), and --force-with-lease still survives in
+# STEP 6's rebuild-due handling.
+if ! grep -q '^### STEP 4d:' "$CMD" \
   && grep -qF -- '--force-with-lease' "$CMD" \
-  && grep -qF 'never a new consent' "$CMD"; then
-  common_test_pass "866 (vii): static check: STEP 4d (the repair arm) exists, is gated on the repair branch, and names the force-with-lease grant"
+  && grep -qF 'no dedicated arm is needed' "$CMD"; then
+  common_test_pass "866 (vii): static check: STEP 4d is gone; the superset-by-deletion-only re-cut is admitted automatically by STEP 5, and --force-with-lease survives in STEP 6"
 else
-  common_test_fail "866 (vii): static check: STEP 4d is missing or incomplete" "step4d=${step4d_heading_line} step5=${step5_heading_line}"
+  common_test_fail "866 (vii): static check: STEP 4d still present, or the automatic-admission note / --force-with-lease is missing" ""
 fi
 
 # =====================================================================
@@ -3756,59 +3158,62 @@ fi
 rm -rf "$repo"
 
 # =====================================================================
-# 880 -- commands/slice.md's commit-cut drafting path: selecting a milestone's completion
-# commit when path-grain partitioning fails, carrying the unfinished-milestone disclosure into
-# the approval prompt, and the cost-line boundary statement. Static assertions only -- this is
-# prose documentation for the user-invoked command, not code this suite drives end to end.
+# Decision D4: commit-range division, built on top of the 880 cut_commit primitive, is now the
+# DEFAULT drafting grain in STEP 4 -- never a special branch reached only when path-grain
+# partitioning fails. Static assertions only -- this is prose documentation for
+# the user-invoked command, not code this suite drives end to end.
 # =====================================================================
 
-cut_commit_branch_heading="$(grep -n 'When the included milestones cannot be partitioned by path (commit-cut' "$CMD" | head -1 || true)"
-if [ -n "$cut_commit_branch_heading" ] \
-  && grep -qF "to that milestone's own completion commit" "$CMD" \
-  && grep -qF 'mixed_series_cut_commit' "$CMD"; then
-  common_test_pass "880: commands/slice.md names a commit-cut drafting branch that sets cut_commit and names the mixed_series_cut_commit refusal"
+step4_div_line="$(grep -n '^### STEP 4: ' "$CMD" | head -1 | cut -d: -f1 || true)"
+step5_div_line="$(grep -n '^### STEP 5: ' "$CMD" | head -1 | cut -d: -f1 || true)"
+if [ -n "$step4_div_line" ] && [ -n "$step5_div_line" ]; then
+  step4_div_body="$(sed -n "${step4_div_line},$((step5_div_line - 1))p" "$CMD")"
 else
-  common_test_fail "880: commit-cut drafting branch static check" "heading=[${cut_commit_branch_heading}]"
+  step4_div_body=""
+fi
+
+if printf '%s\n' "$step4_div_body" | grep -qF 'Resolve the unit set' \
+  && printf '%s\n' "$step4_div_body" | grep -qF 'commit-range division is the default grain' \
+  && printf '%s\n' "$step4_div_body" | grep -qF 'mixed_series_cut_commit'; then
+  common_test_pass "880/D4: STEP 4's unit-set walk sets cut_commit by default and still names the mixed_series_cut_commit refusal"
+else
+  common_test_fail "880/D4: commit-range default drafting static check" ""
 fi
 
 unfinished_block_line="$(grep -n 'unfinished_milestone=<id> members_not_terminal' "$CMD" | head -1 | cut -d: -f1 || true)"
-approve_question_line="$(grep -n 'approve / adjust bar / revise' "$CMD" | head -1 | cut -d: -f1 || true)"
-if [ -n "$unfinished_block_line" ] && [ -n "$approve_question_line" ] && [ "$unfinished_block_line" -gt "$approve_question_line" ] \
-  && grep -qF 'ss_print_unfinished_milestone_notes' "$CMD" \
-  && grep -qF 'zeros-shown-as-zero row' "$CMD"; then
-  common_test_pass "880: the unfinished-milestone disclosure is printed below the proposal table (above the NEXT approve prompt it introduces), named back to ss_print_unfinished_milestone_notes"
+approve_question_line="$(grep -n '"question": "Approve this division?"' "$CMD" | head -1 | cut -d: -f1 || true)"
+if [ -n "$unfinished_block_line" ] && [ -n "$approve_question_line" ] && [ "$unfinished_block_line" -lt "$approve_question_line" ] \
+  && printf '%s\n' "$step4_div_body" | grep -qF 'a disclosure, never a refusal'; then
+  common_test_pass "880/D4: the unfinished-milestone disclosure prints strictly above the approve question, as a disclosure never a refusal"
 else
-  common_test_fail "880: unfinished-milestone disclosure static check" "unfinished_line=${unfinished_block_line} approve_line=${approve_question_line}"
+  common_test_fail "880/D4: unfinished-milestone disclosure static check" "unfinished_line=${unfinished_block_line} approve_line=${approve_question_line}"
 fi
 
-if grep -qF "boundary is the named commit's own tree, not a" "$CMD" \
+if grep -qF "boundary is that" "$CMD" \
   && grep -qF 'subtraction over `paths`' "$CMD"; then
-  common_test_pass "880: the cost line carries the commit-cut boundary statement (named commit's tree, not a path declaration)"
+  common_test_pass "880/D4: the proposal table's commit-cut row carries the boundary statement (named commit's tree, not a path declaration)"
 else
-  common_test_fail "880: cost-line boundary statement static check" ""
+  common_test_fail "880/D4: proposal-table boundary statement static check" ""
 fi
 
-# No literal branch or remote name in any text this phase added (the new section uses only
+# No literal branch or remote name in STEP 4's own body (the step uses only
 # <target>/\${work_ref}/<id>/<commit> placeholders, consistent with the rest of the file).
-cut_commit_section_literal_hits="$(sed -n '/When the included milestones cannot be partitioned by path (commit-cut/,/^\*\*When `slice_grain == "goal"`\*\*/p' "$CMD" \
+cut_commit_section_literal_hits="$(printf '%s\n' "$step4_div_body" \
   | grep -nE "\b(${BRANCH_TARGET}|${BRANCH_WORK}|${REMOTE_NAME})\b" || true)"
 if [ -z "$cut_commit_section_literal_hits" ]; then
-  common_test_pass "880: no literal branch or remote name appears in the new commit-cut drafting section"
+  common_test_pass "880/D4: no literal branch or remote name appears in STEP 4's division body"
 else
-  common_test_fail "880: literal name found in new commit-cut drafting section" "$cut_commit_section_literal_hits"
+  common_test_fail "880/D4: literal name found in STEP 4's division body" "$cut_commit_section_literal_hits"
 fi
 
-# Re-asserted, SCOPED to this phase's own new text (never the whole file: STEP 7 legitimately
-# carries gh/glab forge-write invocations elsewhere in commands/slice.md, "the only place a
-# forge call appears" by that step's own title) -- the new commit-cut drafting section and the
-# new cost-line/unfinished-milestone disclosure text introduce no forge-write or bare-force
-# invocation of their own.
-cut_commit_additions="$(sed -n '/When the included milestones cannot be partitioned by path (commit-cut/,/^\*\*When `slice_grain == "goal"`\*\*/p' "$CMD"; \
-  sed -n '/When the draft carries at least one commit-cut slice/,/run the per-slice/p' "$CMD")"
-cmd_forbidden_hits="$(printf '%s\n' "$cut_commit_additions" | grep -nE '\bgit[[:space:]]+push\b|\bgh[[:space:]]+(pr[[:space:]]+(create|close|edit|merge|review|comment)|api)\b|\bglab[[:space:]]+mr[[:space:]]+(create|close|edit|update|merge|approve)\b' || true)"
-cmd_bare_force_hits="$(printf '%s\n' "$cut_commit_additions" | grep -nE -- '--force($|[^-])' | grep -v -- '--force-with-lease' || true)"
+# Re-asserted, SCOPED to STEP 4's own body (never the whole file: STEP 7 legitimately carries
+# gh/glab forge-write invocations elsewhere in commands/slice.md, "the only place a forge call
+# appears" by that step's own title) -- STEP 4's division text introduces no forge-write or
+# bare-force invocation of its own.
+cmd_forbidden_hits="$(printf '%s\n' "$step4_div_body" | grep -nE '\bgit[[:space:]]+push\b|\bgh[[:space:]]+(pr[[:space:]]+(create|close|edit|merge|review|comment)|api)\b|\bglab[[:space:]]+mr[[:space:]]+(create|close|edit|update|merge|approve)\b' || true)"
+cmd_bare_force_hits="$(printf '%s\n' "$step4_div_body" | grep -nE -- '--force($|[^-])' | grep -v -- '--force-with-lease' || true)"
 if [ -z "$cmd_forbidden_hits" ] && [ -z "$cmd_bare_force_hits" ]; then
-  common_test_pass "880: the new commit-cut drafting/disclosure text introduces no forge-write or bare-force invocation of its own"
+  common_test_pass "880/D4: STEP 4's division text introduces no forge-write or bare-force invocation of its own"
 else
   common_test_fail "880: forge-write/bare-force re-assertion" "forbidden=${cmd_forbidden_hits} bare_force=${cmd_bare_force_hits}"
 fi
@@ -4514,18 +3919,21 @@ else
   common_test_fail "static check: mutual-exclusion refusal placement" "mutex_line=${lm_mutex_line} step1_line=${lm_step1_line}"
 fi
 
-if [ -n "$lm_step1_line" ] && [ -n "$lm_step2_line" ]; then
-  lm_step1_body="$(sed -n "${lm_step1_line},$((lm_step2_line - 1))p" "$CMD")"
-  lm_get_hit="$(printf '%s\n' "$lm_step1_body" | grep -c 'slice-series.sh landing-mode get' || true)"
-  lm_set_hit="$(printf '%s\n' "$lm_step1_body" | grep -c 'slice-series.sh landing-mode set' || true)"
-  lm_printed_hit="$(printf '%s\n' "$lm_step1_body" | grep -cE '^landing[[:space:]]' || true)"
+lm_step3_line="$(grep -n '^### STEP 3:' "$CMD" | head -1 | cut -d: -f1 || true)"
+# Decision D5: landing-mode resolution MOVES to STEP 2, once the landing line is known -- STEP 1
+# only notes a named flag.
+if [ -n "$lm_step2_line" ] && [ -n "$lm_step3_line" ]; then
+  lm_step2_body="$(sed -n "${lm_step2_line},$((lm_step3_line - 1))p" "$CMD")"
+  lm_get_hit="$(printf '%s\n' "$lm_step2_body" | grep -c 'slice-series.sh landing-mode get --work-ref' || true)"
+  lm_set_hit="$(printf '%s\n' "$lm_step2_body" | grep -c 'slice-series.sh landing-mode set --work-ref' || true)"
+  lm_printed_hit="$(printf '%s\n' "$lm_step2_body" | grep -cE '^landing[[:space:]]' || true)"
   if [ "$lm_get_hit" -ge 1 ] && [ "$lm_set_hit" -ge 1 ] && [ "$lm_printed_hit" -ge 1 ]; then
-    common_test_pass "static check: STEP 1's body contains the landing-mode get call, the landing-mode set record write, and the printed landing line"
+    common_test_pass "static check: STEP 2's body contains the keyed landing-mode get call, the keyed landing-mode set record write, and the printed landing line (D5: moved out of STEP 1)"
   else
-    common_test_fail "static check: STEP 1 landing-mode wiring" "get_hit=${lm_get_hit} set_hit=${lm_set_hit} printed_hit=${lm_printed_hit}"
+    common_test_fail "static check: STEP 2 landing-mode wiring" "get_hit=${lm_get_hit} set_hit=${lm_set_hit} printed_hit=${lm_printed_hit}"
   fi
 else
-  common_test_fail "static check: STEP 1 landing-mode wiring" "could not locate STEP 1/STEP 2 headings in ${CMD}"
+  common_test_fail "static check: STEP 2 landing-mode wiring" "could not locate STEP 2/STEP 3 headings in ${CMD}"
 fi
 
 if [ -n "$lm_step5_line" ] && [ -n "$lm_step6_line" ]; then
@@ -4570,7 +3978,7 @@ fi
 if [ -n "$lm_step6_line" ] && [ -n "$lm_step7_line" ]; then
   lm_step6_body="$(sed -n "${lm_step6_line},$((lm_step7_line - 1))p" "$CMD")"
   lm_squash_bullet_start="$(printf '%s\n' "$lm_step6_body" | grep -n 'The stack-mode landing push' | head -1 | cut -d: -f1 || true)"
-  lm_squash_bullet_end="$(printf '%s\n' "$lm_step6_body" | grep -n 'The reviewer candidate pool' | head -1 | cut -d: -f1 || true)"
+  lm_squash_bullet_end="$(printf '%s\n' "$lm_step6_body" | grep -n 'The one open question' | head -1 | cut -d: -f1 || true)"
   if [ -n "$lm_squash_bullet_start" ] && [ -n "$lm_squash_bullet_end" ] && [ "$lm_squash_bullet_start" -lt "$lm_squash_bullet_end" ]; then
     lm_squash_bullet_body="$(printf '%s\n' "$lm_step6_body" | sed -n "${lm_squash_bullet_start},$((lm_squash_bullet_end - 1))p")"
     lm_squash_bullet_filtered="$(printf '%s\n' "$lm_squash_bullet_body" | grep -v '/please ')"
@@ -4600,7 +4008,8 @@ if [ -n "$lm_step6_line" ] && [ -n "$lm_step7_line" ]; then
   if [ -n "$lm_mergeup_abs" ] && [ -n "$lm_stackpush_abs" ] \
     && [ "$lm_step6_line" -lt "$lm_mergeup_abs" ] && [ "$lm_mergeup_abs" -lt "$lm_stackpush_abs" ] \
     && [ "$lm_stackpush_abs" -lt "$lm_step7_line" ] \
-    && grep -qF 'slice-series.sh merge-up specs/.orchestration/slices/<series_id>.json' "$CMD"; then
+    && grep -qF 'run `slice-series.sh merge-up' "$CMD" \
+    && grep -qF 'specs/.orchestration/slices/<series_id>.json`' "$CMD"; then
     common_test_pass "static check: STEP 6's once-per-series merge-up bullet sits strictly above the stack-mode landing push bullet and names the merge-up invocation"
   else
     common_test_fail "static check: STEP 6 merge-up bullet placement" "step6=[${lm_step6_line}] mergeup=[${lm_mergeup_abs}] stackpush=[${lm_stackpush_abs}] step7=[${lm_step7_line}]"
@@ -4611,7 +4020,7 @@ fi
 # invocation shape this mode exists to replace.
 if [ -n "$lm_step5_line" ] && [ -n "$lm_step6_line" ]; then
   lm_step5_body2="$(sed -n "${lm_step5_line},$((lm_step6_line - 1))p" "$CMD")"
-  if printf '%s\n' "$lm_step5_body2" | grep -qF 'build the WHOLE SERIES in this one invocation' \
+  if printf '%s\n' "$lm_step5_body2" | grep -qiF 'build the WHOLE SERIES in this one invocation' \
     && printf '%s\n' "$lm_step5_body2" | grep -qF 'No `--only` selector'; then
     common_test_pass "static check: STEP 5's --stack branch builds the whole series in one invocation, with no --only selector"
   else
@@ -4972,84 +4381,38 @@ assert_refusal "content_commit: a commit off the work ref's history refuses 41 c
 rm -rf "$repo"
 
 # =====================================================================
-# Static assertions over commands/slice.md: ALL READY, NOT NEXT. One invocation evaluates every
-# open milestone candidate and drafts every ready one; a refusing candidate is reported with its
-# clause and blocks nothing. Plus: --plan can bootstrap past a refusing admission, the drafter
-# emits the trailing-slash directory form, and STEP 6 can build a declared-but-unbuilt slice.
+# Static assertions over commands/slice.md: ALL READY, NOT NEXT (carried forward into D4). One
+# invocation evaluates every open milestone candidate -- now inside STEP 4's own unit-set walk,
+# never STEP 1's admission check (D4 moved milestone/task maturity resolution out of STEP 1
+# entirely; see the admission-relocation checks earlier in this file) -- and drafts every ready
+# one as a commit-cut slice; a refusing candidate is reported with its clause and refuses
+# nothing. STEP 6 can still build a declared-but-unbuilt slice over the whole series.
 # =====================================================================
 
-ar_step1_line="$(grep -n '^### STEP 1: ' "$CMD" | head -1 | cut -d: -f1 || true)"
-ar_step2_line="$(grep -n '^### STEP 2: ' "$CMD" | head -1 | cut -d: -f1 || true)"
 ar_step4_line="$(grep -n '^### STEP 4: ' "$CMD" | head -1 | cut -d: -f1 || true)"
-ar_step4b_line="$(grep -n '^### STEP 4b:' "$CMD" | head -1 | cut -d: -f1 || true)"
+ar_step5_line="$(grep -n '^### STEP 5: ' "$CMD" | head -1 | cut -d: -f1 || true)"
 ar_step6_line="$(grep -n '^### STEP 6:' "$CMD" | head -1 | cut -d: -f1 || true)"
 ar_step7_line="$(grep -n '^### STEP 7:' "$CMD" | head -1 | cut -d: -f1 || true)"
 
-# 1. STEP 1's admission block resolves the PLURAL candidate set, and no longer resolves the
-#    singular one -- the "resolves one candidate, the wrong one" defect.
-if [ -n "$ar_step1_line" ] && [ -n "$ar_step2_line" ]; then
-  ar_step1_body="$(sed -n "${ar_step1_line},$((ar_step2_line - 1))p" "$CMD")"
-  ar_plural_hits="$(printf '%s\n' "$ar_step1_body" | grep -c 'milestone_maturity_candidates "\$state_file"' || true)"
-  ar_singular_hits="$(printf '%s\n' "$ar_step1_body" | grep -c 'candidate="\$(milestone_maturity_candidate ' || true)"
-  if [ "${ar_plural_hits:-0}" -ge 1 ] && [ "${ar_singular_hits:-0}" -eq 0 ]; then
-    common_test_pass "all-ready: STEP 1 resolves the plural candidate set and no longer resolves only the first candidate"
+# 1/2/4. STEP 4's own unit-set walk (D4) evaluates EVERY non-closed, ready-or-not milestone in
+#    roadmap_milestones array order (the plural resolution), and a non-ready entry is reported
+#    with its clause and refuses nothing -- carried forward from the pre-D4 "all ready, not
+#    next" fix, generalized from milestone-only to the unit concept D4 introduces.
+if [ -n "$ar_step4_line" ] && [ -n "$ar_step5_line" ]; then
+  ar_step4_body="$(sed -n "${ar_step4_line},$((ar_step5_line - 1))p" "$CMD")"
+  if printf '%s\n' "$ar_step4_body" | grep -qF 'Milestone units' \
+    && printf '%s\n' "$ar_step4_body" | grep -qF 'is not `closed`' \
+    && printf '%s\n' "$ar_step4_body" | grep -qF 'returns `ready`' \
+    && printf '%s\n' "$ar_step4_body" | grep -qF 'it refuses nothing'; then
+    common_test_pass "all-ready/D4: STEP 4's unit-set walk evaluates every non-closed milestone in array order, and a non-ready entry refuses nothing"
   else
-    common_test_fail "all-ready: STEP 1 candidate resolution" "plural_hits=${ar_plural_hits} singular_hits=${ar_singular_hits}"
-  fi
-  # 2. A refusing candidate explicitly blocks nothing, and the all-refuse branch still sets the
-  #    SAME shared admission_verdict mechanism (assertion 12 above pins the count at 2).
-  if printf '%s\n' "$ar_step1_body" | grep -qF 'A refusing candidate blocks' \
-    && printf '%s\n' "$ar_step1_body" | grep -qF 'ready_ids' \
-    && printf '%s\n' "$ar_step1_body" | grep -qF 'slice_target_ids'; then
-    common_test_pass "all-ready: STEP 1 states a refusing candidate blocks nothing and records the all-ready array for STEP 4"
-  else
-    common_test_fail "all-ready: STEP 1 all-ready recording" "$ar_step1_body"
+    common_test_fail "all-ready/D4: STEP 4 unit-set resolution" "$ar_step4_body"
   fi
 else
-  common_test_fail "all-ready: could not bound STEP 1 against STEP 2" "step1=[${ar_step1_line}] step2=[${ar_step2_line}]"
+  common_test_fail "all-ready/D4: could not bound STEP 4 against STEP 5" "step4=[${ar_step4_line}] step5=[${ar_step5_line}]"
 fi
 
-# 3. STEP 2's zero-match outcome branches on --plan: the bootstrap. The pre-existing STOP text
-#    (assertion 16/21 above pin its presence and ordering) is retained, with the --plan
-#    continuation and the plain no-plan-written statement added beside it.
-ar_zero_line="$(grep -n -F '**Zero matches**: print `$admission_message` and **STOP**' "$CMD" | head -1 | cut -d: -f1 || true)"
-if [ -n "$ar_zero_line" ]; then
-  ar_zero_body="$(sed -n "${ar_zero_line},$((ar_zero_line + 16))p" "$CMD")"
-  if printf '%s\n' "$ar_zero_body" | grep -qF 'unless `--plan` was given' \
-    && printf '%s\n' "$ar_zero_body" | grep -qF 'no plan written: re-run with --plan'; then
-    common_test_pass "all-ready: STEP 2's zero-match outcome continues under --plan and otherwise says plainly that no plan will be written"
-  else
-    common_test_fail "all-ready: STEP 2 --plan bootstrap" "$ar_zero_body"
-  fi
-else
-  common_test_fail "all-ready: could not locate STEP 2's zero-match outcome" ""
-fi
-
-# 4. STEP 4's drafter includes EVERY ready candidate and no longer stops at the first refusal.
-if [ -n "$ar_step4_line" ] && [ -n "$ar_step4b_line" ]; then
-  ar_step4_body="$(sed -n "${ar_step4_line},$((ar_step4b_line - 1))p" "$CMD")"
-  ar_stop_at_first="$(printf '%s\n' "$ar_step4_body" | grep -c 'stopping at the first `refuse`' || true)"
-  if [ "${ar_stop_at_first:-0}" -eq 0 ] \
-    && printf '%s\n' "$ar_step4_body" | grep -qF 'Include **every** entry of `slice_target_ids`' \
-    && printf '%s\n' "$ar_step4_body" | grep -qF 'blocks nothing'; then
-    common_test_pass "all-ready: STEP 4's drafter includes every ready candidate and no longer carries the stop-at-the-first-refusal rule"
-  else
-    common_test_fail "all-ready: STEP 4 drafter" "stop_at_first_hits=${ar_stop_at_first}"
-  fi
-  # 5. The narrowing step keeps the trailing-slash directory form, forbids hand-retyping an
-  #    entry, and names the dir/* silent drop by its refusal code.
-  if printf '%s\n' "$ar_step4_body" | grep -qF 'TRAILING-SLASH directory form' \
-    && printf '%s\n' "$ar_step4_body" | grep -qF "Entry forms are \`narrow\`'s output, never retyped" \
-    && printf '%s\n' "$ar_step4_body" | grep -qF 'glob_drops_nested_paths'; then
-    common_test_pass "all-ready: STEP 4's narrowing step emits the trailing-slash form and names the dir/* silent drop by its refusal code"
-  else
-    common_test_fail "all-ready: STEP 4 glob emission" "$ar_step4_body"
-  fi
-else
-  common_test_fail "all-ready: could not bound STEP 4 against STEP 4b" "step4=[${ar_step4_line}] step4b=[${ar_step4b_line}]"
-fi
-
-# 6. STEP 6 carries a build arm for a declared-but-unbuilt proposed slice, placed strictly above
+# 2. STEP 6 carries a build arm for a declared-but-unbuilt proposed slice, placed strictly above
 #    the pre-existing rebuild-due bullet (which presupposes an already-built commit).
 ar_unbuilt_line="$(grep -n -F '**A declared-but-unbuilt slice**' "$CMD" | head -1 | cut -d: -f1 || true)"
 ar_rebuild_line="$(grep -n -F '**A rebuild due**' "$CMD" | head -1 | cut -d: -f1 || true)"
@@ -5061,7 +4424,7 @@ else
   common_test_fail "all-ready: STEP 6 unbuilt build arm placement" "step6=[${ar_step6_line}] unbuilt=[${ar_unbuilt_line}] rebuild=[${ar_rebuild_line}] step7=[${ar_step7_line}]"
 fi
 
-# 7. That arm builds the WHOLE series rather than one slice at a time -- a chain's later slices
+# 3. That arm builds the WHOLE series rather than one slice at a time -- a chain's later slices
 #    take their parent from the predecessor's commit built in the same invocation, which
 #    `build --only <id>` cannot supply.
 if [ -n "$ar_unbuilt_line" ]; then
