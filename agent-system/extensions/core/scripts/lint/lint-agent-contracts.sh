@@ -356,6 +356,10 @@ IN_SCOPE_RELATIVE_PATHS=(
   # shared registration surfaces outside specs/** (composition site, barrel export, budget
   # registry); carries the bullet verbatim, copied from typescript-implementation-agent.md.
   "translation/agents/port-implementation-agent.md"
+  # core/agents/scribe-agent.md: reconciles a due documentation layer's own declared `paths` --
+  # README.md, docs/**, context/**, merge-sources/claudemd.md, and similar -- every one of which
+  # lives outside specs/**, so it carries the bullet verbatim.
+  "core/agents/scribe-agent.md"
 )
 
 check_c_no_task_references_bullet() {
@@ -405,11 +409,15 @@ check_c_no_task_references_bullet() {
 #     return instead, same shape as code-reviewer-agent.md above.
 #   - core/agents/scout-agent.md: console-only bullet-summary return, no file-based metadata
 #     exchange anywhere in the file -- same justification as code-reviewer-agent.md above.
+#   - core/agents/scribe-agent.md: dispatched only via the scribe-pass aux_dispatch[] row or
+#     skill-scribe's own direct Agent-tool fork, both of which fix orchestrator_mode: false;
+#     reports via its own console-only text return, same shape as scout-agent.md above.
 EXCLUDED_ARTIFACTS_TEMPLATE_RELATIVE_PATHS=(
   "agent-system/extensions/core/agents/code-reviewer-agent.md"
   "agent-system/extensions/literature/agents/literature-agent.md"
   "agent-system/extensions/core/agents/roadmap-agent.md"
   "agent-system/extensions/core/agents/scout-agent.md"
+  "agent-system/extensions/core/agents/scribe-agent.md"
 )
 
 is_excluded_from_artifacts_template() {
@@ -556,6 +564,9 @@ EXCLUDED_TERMINAL_STATUS_RELATIVE_PATHS=(
   # scout-agent.md: console-only, read-only agent that writes no terminal metadata at all --
   # same justification already recorded for code-reviewer-agent.md and roadmap-agent.md above.
   "agent-system/extensions/core/agents/scout-agent.md"
+  # scribe-agent.md: writes no .return-meta.json at all on either of its two dispatch paths
+  # (see Check F's matching exclusion entry above) -- same justification.
+  "agent-system/extensions/core/agents/scribe-agent.md"
 )
 
 is_excluded_from_terminal_status() {
@@ -1031,6 +1042,19 @@ CHECK_J_EXCLUDED_RELATIVE_PATHS=(
   # Agent tool; never reached through a skill-orchestrate dispatch[]/aux_dispatch[] row, so
   # orchestrator_mode never applies and no handoff-writing section is ever required.
   "agent-system/extensions/core/agents/scout-agent.md"
+  # core/agents/scribe-agent.md: the one entry in this array actually reached via an
+  # aux_dispatch[] row (kind=scribe-pass), not the pure forked-subagent pattern the other
+  # entries above use -- a genuine departure from this array's stated re-audit test ("never
+  # reaches a dispatch[]/aux_dispatch[] row"). It is still correctly excluded because EVERY
+  # aux_dispatch[] row of EVERY kind (drift-inspection, blocker-research, plan-revision,
+  # divergence-audit, probe, and now scribe-pass) fixes orchestrator_mode: false
+  # unconditionally at construction (see orchestrate-cycle-plan.sh's aux-emission section,
+  # both the dry-run and live row-building blocks) -- so the underlying property this array
+  # exists to record ("orchestrator_mode never applies to this file") holds here by a different
+  # mechanism than its siblings, not a weaker one. scribe-agent's other dispatch path
+  # (skill-scribe's own direct Agent-tool fork for /scribe N) is the ordinary forked-subagent
+  # pattern its siblings use.
+  "agent-system/extensions/core/agents/scribe-agent.md"
 )
 
 is_excluded_from_check_j() {
@@ -1346,6 +1370,10 @@ EXCLUDED_DISPATCH_FRESHNESS_PRECHECK_RELATIVE_PATHS=(
   "agent-system/extensions/literature/agents/literature-agent.md"
   "agent-system/extensions/present/agents/pptx-assembly-agent.md"
   "agent-system/extensions/present/agents/slide-critic-agent.md"
+  # core/agents/scribe-agent.md: never reaches the orchestrator's main per-task dispatch file
+  # (no dispatch_start_ts-anchored freshness precheck obligation applies to either of its two
+  # dispatch paths -- see its own matching Check J exclusion entry above for why).
+  "agent-system/extensions/core/agents/scribe-agent.md"
 )
 
 is_excluded_from_dispatch_freshness_precheck() {
