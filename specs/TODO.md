@@ -1,22 +1,26 @@
 ---
-next_project_number: 934
+next_project_number: 936
 ---
 
 # TODO
 
 ## Task Order
 
-*Updated 2026-12-27. Generated from state.json dependency graph.*
+*Updated 2026-12-28. Generated from state.json dependency graph.*
 
 **Goal**: Make specs/ROADMAP.md generated (306, 307, 308, 313) so planning stops drifting, then push consent and admission posture.
 
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,808,813,815,887 | -- | neovim, orchestrator, cloud-offload, ... |
+| 1 | 718,808,813,815,887,934,935 | -- | extensions, neovim, orchestrator, ... |
 | 2 | 883 | 887 | cloud-offload |
 
 **Grouped by Topic** (indented = depends on parent):
+
+### Extensions
+
+935 [NOT STARTED] — Make the vacuous-definition check distinguish a load-bearing...
 
 ### Neovim
 
@@ -25,6 +29,7 @@ next_project_number: 934
 ### Orchestrator
 
 815 [NOT STARTED] — Local build safety: refuse to start under a memory threshold,...
+934 [NOT STARTED] — Give the owed-verification ledger a resolver for the eight...
 
 ### Cloud Offload
 
@@ -37,6 +42,44 @@ next_project_number: 934
 813 [NOT STARTED] — Recommend a clean git tree before a NixOS rebuild in the nix...
 
 ## Tasks
+
+### 935. Make the vacuous-definition check distinguish a load-bearing trivial proof from a placeholder
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: extensions
+- **Dependencies**: None
+
+**Description**: Replace the vacuous-definition hard-zero requirement with a check that can tell a load-bearing trivial proof from a papered-over placeholder, because no grep over the body text can.
+
+THE CHECK. The Lean implementation agent's Final Verification Stage greps for a declaration whose body is True, Unit, trivial or Trivial and requires vacuous_count to be 0 for an implemented status, on the stated ground that such a definition is semantically equivalent to sorry.
+
+MEASURED FALSE POSITIVE, 2026-12-28. The term 'theorem envAssumed : (Sys).assumptions env := trivial' was flagged in a book whose Veil model declares no assumption. The proposition genuinely IS True there, confirmed by True.intro type-checking against it, and the term is load-bearing because modelOf consumes the proof. The dispatched agent handled it correctly, by naming the term after the proposition it inhabits rather than restating the body, and recorded the flag as a verification gap rather than suppressing it. The case recurs for every book whose model declares no assumption, so it is structural rather than a one-off.
+
+WHY A PATTERN CHANGE ALONE DOES NOT SETTLE IT. What distinguishes the two cases is whether the proposition is genuinely True at that instantiation and whether anything consumes the proof. Neither fact is visible in the body text the grep reads, so narrowing the alternation can only move the boundary, never remove the ambiguity.
+
+WHAT TO SETTLE. Decide the contract: keep the detection but require a per-site recorded justification naming the proposition inhabited and its consumer, surfaced to postflight rather than blocking; or narrow by the declared type where that is decidable; or both. Make the correct handling the sanctioned path rather than a deviation an agent has to argue for. A genuinely vacuous placeholder must still block.
+
+Done when: a load-bearing trivial proof can reach implemented status with its justification recorded and visible to postflight; a genuinely vacuous placeholder still blocks; the two are separated by something checkable rather than the agent's assertion alone; and the agent file states the rule it now follows.
+
+---
+
+### 934. Give the owed-verification ledger a resolver for the eight non-Lean path classes
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: None
+
+**Description**: Give verify-touched.sh a real coverage answer for the non-Lean path classes, so a task touching documentation, certificates, Typst, TSV, shell, Python or YAML stops leaving a standing owed obligation. This is the same gap verify_touched_lean_path_coverage closed for Lean paths, for the classes that work did not cover, and it should follow that task's own settled pattern rather than re-deciding it.
+
+MEASURED, 2026-12-28, two repositories. A consumer repository carries 260 rows across 28 task directories in records/full-sweep-owed.jsonl with a null discharged_ts, and the source store itself carries 325. Across both, the number of rows ever discharged is ZERO. Zero of the 260 name a .lean path, which is the positive evidence that the Lean resolver works; the residual is 126 .md, 89 .json, 15 .typ, 13 .tsv, 10 .sh, 3 .py, 2 .yml, 1 .txt and one directory path. Every one of the 260 carries the identical reason string: 'no map row and no class row; ran the --cost-class free fallback set'.
+
+THE NARROWING IS NOT THE CAUSE, AND MUST NOT BE RE-OPENED HERE. orchestrate-batch-gate.sh narrows to --only-gate 10 when no task touched agent-system/** or .claude/**, and that predicate was built deliberately by narrow_batch_gate_stage_verify_deploy_invocation and made honest in a deploy consumer by the task titled 'Make the core gate suite and the batch-gate narrowing honest in a deploy consumer'. The source store is where narrowing cannot fire, and it discharges nothing either, so the discharge path is broken independently of narrowing. Treat the narrowing as settled and out of scope; the subject here is the resolver and the discharge write.
+
+WHAT TO SETTLE. For each of the eight classes above, either a resolver that maps the path to a gate the repository already declares (verification_scope in .claude-extensions.json is the existing declaration point) and discharges the row when that gate passes, or an explicit no-suite-by-class row so the path never enters the owed ledger in the first place. A path that genuinely has no gate should be recorded as having none, not as owed forever.
+
+Done when: a task touching only non-Lean paths either discharges its owed rows against a gate that genuinely inspects them, or records per class that no gate exists and leaves no owed row; at least one row somewhere in the tree carries a non-null discharged_ts, demonstrating the write path works end to end; the identical-reason-string fallback no longer fires for a class that has a declared gate; and a test pins both the discharge path and the no-gate path. Never close the gap by writing discharged_ts without running a gate.
+
+---
 
 ### 933. Let a typed /slice push what it just built
 - **Status**: [COMPLETED]

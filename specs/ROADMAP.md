@@ -14,7 +14,7 @@
   - M9: Cut slices from milestones one at a time, verified, until the branch is covered -- completed, ready to slice -- gate not met
 
 - **/orchestrate is the only lifecycle entry point, and token-cheap**: `/orchestrate` is the only lifecycle entry point, and it is token-cheap by construction: delegate, read back compact verdicts, ask the user only when a decision is genuinely the user's. `MAX_TASKS` is 8, enforced in `commands/orchestrate.md`.
-  - M12: The verification battery means what it says, and narrows to what an edit touched -- completed, ready to slice -- 7/7 tasks done -- gate not met
+  - M12: The verification battery means what it says, and narrows to what an edit touched -- active -- 7/8 tasks done
   - M34: A dry run writes nothing, and no check is paid on every edit -- completed, ready to slice -- 2/2 tasks done -- gate not met
   - M17: The bounded wait: no stranded dispatch, no self-refusing contract -- completed, ready to slice -- 2/2 tasks done -- gate not met
   - M31: A write that escapes its scratch, and a dispatch death reported as the wrong one -- completed, ready to slice -- gate not met
@@ -36,7 +36,7 @@
   - M26: A cloud-built proof is witnessed locally, not reported by the remote machine -- completed, ready to slice -- gate not met
   - M27: One warm machine solves many targets, and a plan declares what it pays for -- active -- 1/4 tasks done
   - M24: The solver extension disposes what it rents, and owns no diverged copy -- completed, ready to slice
-  - M7: The plan contract, Lean compliance checks and the build guard's refusals -- active -- 4/5 tasks done
+  - M7: The plan contract, Lean compliance checks and the build guard's refusals -- active -- 4/6 tasks done
 
 - **Each domain lives in its own loadable extension**: Domain knowledge, rules, agents and scripts belong to the extension that owns them, never to core: loading one turns the domain on, unloading turns it off, and what an extension reports about its own work -- what it retrieved, converted, saved or deployed -- is true. A convention a consumer has had to ask for by hand twice belongs in an extension instead of in the asking.
   - M19: The extension loader trusts its project root -- completed, ready to slice
@@ -52,10 +52,22 @@
 
 ## Available now
 
+**M12 batch 5** -- The verification battery means what it says: a ledger that records an obligation no close can discharge is the battery not meaning what it says.
+
+```
+/orchestrate 934
+```
+
 **M7 batch 2** -- Behind the guard repair: memory-starved starts, the measured facts, the snapshot's gaps
 
 ```
 /orchestrate 815
+```
+
+**M7 batch 4** -- The plan contract, Lean compliance checks and the build guard: this is a Lean compliance check whose verdict is wrong by construction on a recurring, legitimate term.
+
+```
+/orchestrate 935
 ```
 
 **M27 batch 1** -- Alone and attended: it rents a real machine, so rebuild the stale warm image under watch
@@ -76,6 +88,18 @@
 /orchestrate 718
 ```
 
+<a id="milestone-m12"></a>
+## M12: The verification battery means what it says, and narrows to what an edit touched
+
+Make a green battery informative: clear the standing verify-deploy reds, settle the suites the cost probe indicts, repair the enforcement that silently never runs, and make narrowing resolve to a suite set the edit actually touched.
+
+**Batch 5** -- The verification battery means what it says: a ledger that records an obligation no close can discharge is the battery not meaning what it says.
+
+```
+/orchestrate 934
+934 ready           Give the owed-verification ledger a resolver for the eight non-Lean path classes
+```
+
 <a id="milestone-m7"></a>
 ## M7: The plan contract, Lean compliance checks and the build guard's refusals
 
@@ -86,6 +110,13 @@ Stop the compliance check failing on end-state deliverables it cannot yet see, m
 ```
 /orchestrate 815
 815 ready           Local build safety: refuse to start under a memory threshold, and never resum...
+```
+
+**Batch 4** -- The plan contract, Lean compliance checks and the build guard: this is a Lean compliance check whose verdict is wrong by construction on a recurring, legitimate term.
+
+```
+/orchestrate 935
+935 ready           Make the vacuous-definition check distinguish a load-bearing trivial proof fr...
 ```
 
 <a id="milestone-m27"></a>
