@@ -187,6 +187,18 @@ is_exempt_path() {
 #     forbidden category 1
 #   - the dated `**Amended by** <doc>, <date>:` cross-document amendment note (zone 4) -- this
 #     records a real, dated change to an accepted decision, not a draft lineage.
+#   - a bare release pin opening a CODE comment: a `#` carrying `v<N>` immediately after it,
+#     e.g. `GREETING = 'hi'  # v471: narrowed to the room route`. This is a release-line pin on
+#     a behaviour in production code -- the same durable axis as a toolchain pin -- not a
+#     document narrating its own draft history. The anchor is deliberately two-branch and
+#     provably disjoint from the markdown heading group above, which requires `#` at column 0
+#     with at most 3 leading spaces: this shape requires EITHER a non-whitespace character
+#     before the `#` (an end-of-line comment) OR 4 or more leading spaces (an indented comment
+#     inside a block). A `#`-at-column-0 ATX heading therefore cannot match it, and a
+#     3-space-indented `# v2:` H1 stays BLOCKING. Matched in the case-insensitive pass, so an
+#     uppercase `# V2:` comment is exempt too; that is safe here because the uppercase-`V`
+#     page-title violations the case-sensitive pass below guards against are headings, which
+#     this anchor already excludes by position.
 #   - schema/format-anchored bare major-version mention: a `schema`/`format` noun within 40
 #     characters of a bare `v[0-9]+` token, either order, e.g. `Global Index Schema (v2)`. A
 #     schema's own self-declaration of its major version is axis (b), not a page-level
@@ -228,6 +240,7 @@ strip_durable_axis_lines() {
     -e 'v[0-9]+(-[a-z]+)?\.md\b' \
     -e '`[^`]*v[0-9]+[^`]*`' \
     -e '`[^`]+`[[:space:]]v[0-9]+\b' \
+    -e '(^[[:space:]]{4,}#|[^[:space:]][[:space:]]*#)[[:space:]]*v[0-9]+\b' \
     -e '\*\*Amended by\*\*|\*\*Amended by[^*]*\*\*,? *[0-9]{4}-[0-9]{2}-[0-9]{2}:' \
     | cut -d: -f1)"
   # Case-sensitive pass, lowercase-`v`-only, for the two bare-major-version shapes -- see the
