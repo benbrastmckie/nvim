@@ -1497,6 +1497,57 @@ else
   fail "Mutation (R26) setup: sed substitution did not find/replace the expected LEAN_DECL_BOUNDARY_KW line in $TOOL_SRC -- mutation check did not run"
 fi
 
+
+# ===========================================================================
+# Case R29: module-system visibility modifiers are matched at the --check site
+# ===========================================================================
+# DECL_HEADER_RE's modifier alternation admitted only private|protected|noncomputable, so a
+# declaration written `public theorem comm` matched NOTHING and --check reported it absent from
+# the working tree (exit 71) while it was present with a pin-identical statement. In a tree
+# where every library module is a `module`, that made the check see almost nothing. `meta` is
+# in the same class: `private meta def` also failed to match, for the same reason. Group 1 stays
+# CAPTURING and its only consumer tests for the `private` token specifically (headers_by_name),
+# so admitting further modifier tokens cannot weaken the private-exclusion.
+#
+# Sited at the --check site deliberately: --dry-run resolves names from the plan's own declared
+# section and never consults DECL_HEADER_RE, so a --dry-run variant passes whether or not the
+# alternation is fixed (observed: it did).
+# ===========================================================================
+public_repo=$(make_repo "r29" 929 plan_r1.md)
+run_tool "$public_repo" 929 "$public_repo" >/dev/null 2>&1
+mkdir -p "$public_repo/Theories"
+cat > "$public_repo/Theories/Basic.lean" <<'R29EOF'
+import Mathlib.Algebra.Group.Basic
+
+public theorem comm (n m : Nat) : n + m = m + n := by
+  ring
+R29EOF
+out=$(run_tool "$public_repo" --check 929 "$public_repo" 2>&1)
+rc=$?
+# The assertion is "no longer reported ABSENT" (71), not "no drift" (0): this fixture's pin
+# comes from plan_r1.md, which declares a plain `theorem comm`, so a tree declaration written
+# `public theorem comm` legitimately reports statement drift (65) once it becomes visible at
+# all. 71 vs. not-71 is exactly the measured defect -- a present declaration reported absent.
+if [ "$rc" -ne 71 ]; then
+  pass "R29: a 'public' declaration is resolved at the --check site (rc=$rc, not 71) -- pre-fix it was reported absent from the working tree"
+else
+  fail "R29: the 'public' declaration is still reported absent (71): $out"
+fi
+
+# ===========================================================================
+# Mutation (R29): reverting the alternation turns R29 red
+# ===========================================================================
+MUTATED_MODIFIER_TOOL="$WORKDIR/mutated-lean-challenge-snapshot-modifiers.sh"
+sed 's/private|protected|noncomputable|public|meta/private|protected|noncomputable/g' \
+  "$TOOL_SRC" > "$MUTATED_MODIFIER_TOOL"
+chmod +x "$MUTATED_MODIFIER_TOOL"
+out=$( cd "$public_repo" && bash "$MUTATED_MODIFIER_TOOL" --check 929 "$public_repo" 2>&1 )
+rc=$?
+if [ "$rc" -ne 0 ]; then
+  pass "Mutation (R29): dropping public|meta turns R29 red (rc=$rc) -- confirms R29 is load-bearing"
+else
+  fail "Mutation (R29): expected the mutated script to fail resolving the 'public' declaration, got rc=0: $out"
+fi
 # ===========================================================================
 # Summary
 # ===========================================================================

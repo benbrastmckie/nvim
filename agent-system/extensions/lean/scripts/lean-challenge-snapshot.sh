@@ -370,7 +370,7 @@ BOUNDARY_KW = os.environ["LEAN_DECL_BOUNDARY_KW"]
 # `leadsTo`, producing a false "resolves to more than one declaration" error).
 DECL_HEADER_RE = re.compile(
     r"(?m)^\s*(?:@\[[^\]]*\]\s*\n?\s*)?"
-    r"((?:(?:private|protected|noncomputable)\s+)*)"
+    r"((?:(?:private|protected|noncomputable|public|meta)\s+)*)"
     r"(?:" + BOUNDARY_KW + r")(?:\s+(" + IDENT + r"))?"
 )
 
@@ -691,7 +691,7 @@ NAME_KW = set(os.environ["LEAN_DECL_NAME_KW"].split("|"))
 # read it back; the name is optional (group 2), since an anonymous instance has none.
 DECL_RE = re.compile(
     r"(?m)^\s*(?:@\[[^\]]*\]\s*\n?\s*)?"
-    r"(?:(?:private|protected|noncomputable)\s+)*"
+    r"(?:(?:private|protected|noncomputable|public|meta)\s+)*"
     r"(" + BOUNDARY_KW + r")(?:\s+(" + IDENT + r"))?"
 )
 
@@ -843,7 +843,7 @@ NAME_KW = set(os.environ["LEAN_DECL_NAME_KW"].split("|"))
 # the declaration satisfying a wanted name, even if it happens to share that name.
 DECL_HEADER_RE = re.compile(
     r"(?m)^\s*(?:@\[[^\]]*\]\s*\n?\s*)?"
-    r"(?:(?:private|protected|noncomputable)\s+)*"
+    r"(?:(?:private|protected|noncomputable|public|meta)\s+)*"
     r"(" + BOUNDARY_KW + r")(?:\s+(" + IDENT + r"))?"
 )
 
