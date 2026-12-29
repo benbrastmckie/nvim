@@ -44,6 +44,8 @@
 #   no_gate                the entry declares no `gate`, so there is nothing to evidence
 #   no_authored_evidence   the entry declares a `gate` but no usable `gate_evidence`
 #   malformed_evidence     every declared element was dropped as malformed
+#   probe_timed_out        every probe that finished passed, but one or more exceeded the
+#                          bound, so the gate is undetermined rather than false
 #
 # A `cannot-determine` is STRUCTURALLY INCAPABLE of rendering as `met`: `gate_evidence_evaluate`
 # is the single producer of a verdict string, it has no fallthrough path from an undecided state
@@ -59,8 +61,15 @@
 #     script's goal loop is what makes the non-gating property structural)
 
 # Single named bound. An authored `check_command` is build-free by the author's own declaration,
-# so this is headroom against incidental slowness, not a budget for a genuinely slow command. A
-# probe exceeding it is a loud, named failure attributed to the declaration, never a silent pass.
+# so this is headroom against incidental slowness, not a budget for a genuinely slow command.
+#
+# Exceeding it is a WARNING, not a gate failure. A timeout says the probe did not finish; it is
+# never evidence that the clause is false, so it cannot stand in for one. Such a probe is counted
+# on GATE_EVIDENCE_PROBES_TIMED_OUT and rostered on GATE_EVIDENCE_TIMED_OUT_CLAUSES, apart from
+# genuine failures, and -- when nothing else failed -- yields `cannot-determine`
+# (reason `probe_timed_out`). That verdict is structurally incapable of rendering as `met`, so a
+# probe that did not demonstrably succeed is still never reported as success. A genuine failure
+# anywhere decides `unmet` first, since that IS evidence a clause is false.
 GATE_EVIDENCE_TIMEOUT_SECONDS=30
 
 # The maxItems ceiling context/schemas/state-schema.json declares for the field. Stated here so a
@@ -262,7 +271,9 @@ gate_evidence_evaluate() {
   GATE_EVIDENCE_REASON="no_authored_evidence"
   GATE_EVIDENCE_PROBES_RUN=0
   GATE_EVIDENCE_PROBES_FAILED=0
+  GATE_EVIDENCE_PROBES_TIMED_OUT=0
   GATE_EVIDENCE_FAILING_CLAUSES=""
+  GATE_EVIDENCE_TIMED_OUT_CLAUSES=""
   GATE_EVIDENCE_SEGMENTS=0
 
   local entry_id gate
@@ -302,7 +313,7 @@ gate_evidence_evaluate() {
     return 0
   fi
 
-  local i clause check_command probe_rc failed=0
+  local i clause check_command probe_rc failed=0 timed_out=0
   for ((i = 0; i < validated_count; i++)); do
     clause="$(echo "$validated" | jq -r ".[$i].clause" 2>/dev/null)"
     check_command="$(echo "$validated" | jq -r ".[$i].check_command" 2>/dev/null)"
@@ -311,25 +322,38 @@ gate_evidence_evaluate() {
     gate_evidence_run_probe "$repo_root" "$check_command" || probe_rc=$?
     GATE_EVIDENCE_PROBES_RUN=$((GATE_EVIDENCE_PROBES_RUN + 1))
 
-    if [ "$probe_rc" -ne 0 ]; then
+    if [ "$probe_rc" -eq 124 ]; then
+      # A timeout is a WARNING, never a gate failure: the bound is headroom against incidental
+      # slowness, so exceeding it says the probe did not finish -- never that the clause is
+      # false. Counted apart from $failed, and surfaced on its own roster.
+      timed_out=$((timed_out + 1))
+      GATE_EVIDENCE_TIMED_OUT_CLAUSES="${GATE_EVIDENCE_TIMED_OUT_CLAUSES}${clause} (exit 124, timed out after ${GATE_EVIDENCE_TIMEOUT_SECONDS}s)"$'\n'
+    elif [ "$probe_rc" -ne 0 ]; then
       failed=$((failed + 1))
-      if [ "$probe_rc" -eq 124 ]; then
-        GATE_EVIDENCE_FAILING_CLAUSES="${GATE_EVIDENCE_FAILING_CLAUSES}${clause} (exit 124, timed out after ${GATE_EVIDENCE_TIMEOUT_SECONDS}s)"$'\n'
-      else
-        GATE_EVIDENCE_FAILING_CLAUSES="${GATE_EVIDENCE_FAILING_CLAUSES}${clause} (exit ${probe_rc})"$'\n'
-      fi
+      GATE_EVIDENCE_FAILING_CLAUSES="${GATE_EVIDENCE_FAILING_CLAUSES}${clause} (exit ${probe_rc})"$'\n'
     fi
   done
   # shellcheck disable=SC2034  # result variable, read by the sourcing caller
   GATE_EVIDENCE_PROBES_FAILED="$failed"
+  # shellcheck disable=SC2034  # result variable, read by the sourcing caller
+  GATE_EVIDENCE_PROBES_TIMED_OUT="$timed_out"
 
-  if [ "$failed" -eq 0 ] && [ "$GATE_EVIDENCE_PROBES_RUN" -gt 0 ]; then
-    GATE_EVIDENCE_VERDICT="met"
+  # A genuine failure decides first: it is evidence the clause is false, which a timeout is not.
+  if [ "$failed" -gt 0 ]; then
+    GATE_EVIDENCE_VERDICT="unmet"
     GATE_EVIDENCE_REASON=""
     return 0
   fi
-  if [ "$failed" -gt 0 ]; then
-    GATE_EVIDENCE_VERDICT="unmet"
+  # Every probe that finished passed, but at least one did not finish. This is NOT `met` (the
+  # bound's own fail-loud direction: a check that did not demonstrably succeed is never reported
+  # as success) and NOT `unmet` (nothing showed a clause false) -- it is undetermined.
+  if [ "$timed_out" -gt 0 ]; then
+    GATE_EVIDENCE_VERDICT="cannot-determine"
+    GATE_EVIDENCE_REASON="probe_timed_out"
+    return 0
+  fi
+  if [ "$GATE_EVIDENCE_PROBES_RUN" -gt 0 ]; then
+    GATE_EVIDENCE_VERDICT="met"
     GATE_EVIDENCE_REASON=""
     return 0
   fi

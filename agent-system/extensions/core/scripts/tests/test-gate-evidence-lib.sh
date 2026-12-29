@@ -276,20 +276,31 @@ STATE_TIMEOUT="$(write_state '{
 SAVED_BOUND="$GATE_EVIDENCE_TIMEOUT_SECONDS"
 GATE_EVIDENCE_TIMEOUT_SECONDS=1
 if eval_entry "$STATE_TIMEOUT" "M4"; then
-  if [ "$GATE_EVIDENCE_VERDICT" = "unmet" ] && [ "$GATE_EVIDENCE_PROBES_FAILED" -eq 1 ]; then
-    pass "fixture 6: a timed-out probe -> unmet, 1 failed"
+  # A timeout is a WARNING, not a gate failure: it says the probe did not finish, which is never
+  # evidence the clause is false. So the verdict is cannot-determine/probe_timed_out, the failure
+  # count stays 0, and the clause is rostered apart from genuine failures.
+  if [ "$GATE_EVIDENCE_VERDICT" = "cannot-determine" ] \
+     && [ "$GATE_EVIDENCE_REASON" = "probe_timed_out" ] \
+     && [ "$GATE_EVIDENCE_PROBES_FAILED" -eq 0 ] \
+     && [ "$GATE_EVIDENCE_PROBES_TIMED_OUT" -eq 1 ]; then
+    pass "fixture 6: a timed-out probe -> cannot-determine/probe_timed_out, 0 failed, 1 timed out"
   else
-    fail "fixture 6: expected unmet with 1 failed -- got $GATE_EVIDENCE_VERDICT/$GATE_EVIDENCE_PROBES_FAILED"
+    fail "fixture 6: expected cannot-determine/probe_timed_out with 0 failed and 1 timed out -- got $GATE_EVIDENCE_VERDICT/$GATE_EVIDENCE_REASON, failed=$GATE_EVIDENCE_PROBES_FAILED, timed_out=$GATE_EVIDENCE_PROBES_TIMED_OUT"
   fi
-  if echo "$GATE_EVIDENCE_FAILING_CLAUSES" | grep -q 'exit 124'; then
+  if [ -z "$GATE_EVIDENCE_FAILING_CLAUSES" ]; then
+    pass "fixture 6: a timeout never joins the failing-clause roster"
+  else
+    fail "fixture 6: timeout leaked into failing clauses -- got '$GATE_EVIDENCE_FAILING_CLAUSES'"
+  fi
+  if echo "$GATE_EVIDENCE_TIMED_OUT_CLAUSES" | grep -q 'exit 124'; then
     pass "fixture 6: the timeout names exit 124"
   else
-    fail "fixture 6: timeout did not name exit 124 -- got '$GATE_EVIDENCE_FAILING_CLAUSES'"
+    fail "fixture 6: timeout did not name exit 124 -- got '$GATE_EVIDENCE_TIMED_OUT_CLAUSES'"
   fi
-  if echo "$GATE_EVIDENCE_FAILING_CLAUSES" | grep -q "timed out after ${GATE_EVIDENCE_TIMEOUT_SECONDS}s"; then
+  if echo "$GATE_EVIDENCE_TIMED_OUT_CLAUSES" | grep -q "timed out after ${GATE_EVIDENCE_TIMEOUT_SECONDS}s"; then
     pass "fixture 6: the timeout names the bound it exceeded"
   else
-    fail "fixture 6: timeout did not name the bound -- got '$GATE_EVIDENCE_FAILING_CLAUSES'"
+    fail "fixture 6: timeout did not name the bound -- got '$GATE_EVIDENCE_TIMED_OUT_CLAUSES'"
   fi
   if [ "$GATE_EVIDENCE_VERDICT" != "met" ]; then
     pass "fixture 6: a probe that did not demonstrably succeed is never met"

@@ -132,6 +132,15 @@ for ((idx = 0; idx < ENTRY_COUNT; idx++)); do
     [[ -z "$FAILING_JSON" ]] && FAILING_JSON="[]"
   fi
 
+  # The timed-out roster is built the same way and kept SEPARATE: a timeout is a warning, not
+  # evidence a clause is false, so it never joins failing_clauses.
+  TIMED_OUT_JSON="[]"
+  if [[ -n "${GATE_EVIDENCE_TIMED_OUT_CLAUSES:-}" ]]; then
+    TIMED_OUT_JSON="$(printf '%s' "$GATE_EVIDENCE_TIMED_OUT_CLAUSES" \
+      | jq -R -s -c 'split("\n") | map(select(length > 0))' 2>/dev/null)"
+    [[ -z "$TIMED_OUT_JSON" ]] && TIMED_OUT_JSON="[]"
+  fi
+
   if [[ "$JSON_MODE" == "true" ]]; then
     jq -c -n \
       --arg id "$E_ID" \
@@ -142,14 +151,21 @@ for ((idx = 0; idx < ENTRY_COUNT; idx++)); do
       --argjson probes_failed "${GATE_EVIDENCE_PROBES_FAILED:-0}" \
       --argjson clause_segments "${GATE_EVIDENCE_SEGMENTS:-0}" \
       --argjson failing_clauses "$FAILING_JSON" \
+      --argjson probes_timed_out "${GATE_EVIDENCE_PROBES_TIMED_OUT:-0}" \
+      --argjson timed_out_clauses "$TIMED_OUT_JSON" \
       '{id: $id, kind: $kind, verdict: $verdict, reason: $reason,
         probes_run: $probes_run, probes_failed: $probes_failed,
-        clause_segments: $clause_segments, failing_clauses: $failing_clauses}'
+        probes_timed_out: $probes_timed_out,
+        clause_segments: $clause_segments, failing_clauses: $failing_clauses,
+        timed_out_clauses: $timed_out_clauses}'
   fi
 
-  # The human report. Under --quiet only an unmet entry prints, which is the shape a
-  # cycle-boundary call site wants; a cannot-determine is still counted in the summary line.
-  if [[ "$QUIET" == "true" && "$GATE_EVIDENCE_VERDICT" != "unmet" ]]; then
+  # The human report. Under --quiet an unmet entry prints, plus any entry carrying a timeout
+  # warning -- a timeout used to report as unmet and so was visible here, and demoting it to a
+  # warning must not make it silent at the one call site that filters. Any other
+  # cannot-determine is still counted in the summary line only.
+  if [[ "$QUIET" == "true" && "$GATE_EVIDENCE_VERDICT" != "unmet" \
+        && -z "${GATE_EVIDENCE_TIMED_OUT_CLAUSES:-}" ]]; then
     continue
   fi
 
@@ -169,6 +185,14 @@ for ((idx = 0; idx < ENTRY_COUNT; idx++)); do
     while IFS= read -r failing; do
       [[ -n "$failing" ]] && say "    failing clause: ${failing}"
     done <<< "$GATE_EVIDENCE_FAILING_CLAUSES"
+  fi
+
+  # Printed on ANY verdict carrying a timeout, not just one verdict: a warning the operator
+  # never sees would be weaker than the gate failure this replaced.
+  if [[ -n "${GATE_EVIDENCE_TIMED_OUT_CLAUSES:-}" ]]; then
+    while IFS= read -r timed_out; do
+      [[ -n "$timed_out" ]] && say "    WARNING, not a failure -- clause did not finish: ${timed_out}"
+    done <<< "$GATE_EVIDENCE_TIMED_OUT_CLAUSES"
   fi
 done
 
