@@ -4777,6 +4777,370 @@ run_ss_stdin "$repo" "$(base_doc | jq -c --arg c "$work_tip" '.slices = [{"id": 
 assert_refusal "narrow refuses a cut_commit-bearing slice with document_invalid, exit 10" 10 document_invalid
 rm -rf "$repo"
 
+# =======================================================================
+# PROMOTED SERIES: a document declaring `source` takes its slices from another line's own
+# commits. `promote` proposes them, `check` validates them against the source pin, and `build`
+# ADOPTS them -- a ref at each existing commit, no commit object written. A document declaring
+# no `source` is checked and built exactly as it is everywhere above (Fixture A); Fixture B is a
+# source line three commits ahead of the target.
+# =======================================================================
+
+BRANCH_LINE="linework"
+
+# commit_object_count <repo> -- every commit object in the repository's object database,
+# reachable or not. A build that writes a commit raises it; an adoption cannot.
+commit_object_count() {
+  git -C "$1" cat-file --batch-all-objects --batch-check 2>/dev/null | awk '$2 == "commit"' | wc -l | tr -d ' '
+}
+
+# make_promote_repo -- $BRANCH_TARGET at a base commit; $BRANCH_LINE (the SOURCE line) three
+# single-parent commits ahead of it, each touching its own file and one shared file, the second
+# also a specs/ path; $BRANCH_WORK one unrelated commit ahead of the base, and checked out --
+# the posture /slice runs from, on a branch that is neither the target nor the source. Installs
+# the reconcile scripts too. Prints the repo path and the three line shas, space-separated (see
+# make_repo_with_shared_commits for why a function run in `$(...)` prints rather than assigns).
+make_promote_repo() {
+  local d
+  d="$(mktemp -d -p "$WORKDIR")"
+  git init -q -b "$BRANCH_TARGET" "$d"
+  git -C "$d" config user.email "test@example.com"
+  git -C "$d" config user.name "Test Suite"
+  install_scripts "$d"
+  install_reconcile_scripts "$d"
+  echo base >"$d/README.md"
+  echo s0 >"$d/shared.txt"
+  git -C "$d" add README.md shared.txt >/dev/null 2>&1
+  git -C "$d" commit -q -m base >/dev/null 2>&1
+  git -C "$d" branch "$BRANCH_WORK"
+  git -C "$d" branch "$BRANCH_LINE"
+  git -C "$d" checkout -q "$BRANCH_LINE"
+  local i shas=""
+  for i in 1 2 3; do
+    mkdir -p "$d/line${i}"
+    echo "content ${i}" >"$d/line${i}/f.txt"
+    echo "s${i}" >"$d/shared.txt"
+    git -C "$d" add "line${i}/f.txt" shared.txt >/dev/null 2>&1
+    if [ "$i" -eq 2 ]; then
+      mkdir -p "$d/specs"
+      echo note >"$d/specs/line-note.md"
+      git -C "$d" add specs/line-note.md >/dev/null 2>&1
+    fi
+    git -C "$d" commit -q -m "Line commit ${i} subject" >/dev/null 2>&1
+    shas="${shas} $(git -C "$d" rev-parse HEAD)"
+  done
+  git -C "$d" checkout -q "$BRANCH_WORK"
+  echo work >"$d/work-only.txt"
+  git -C "$d" add work-only.txt >/dev/null 2>&1
+  git -C "$d" commit -q -m "work ref commit" >/dev/null 2>&1
+  printf '%s%s' "$d" "$shas"
+}
+
+# promote_skeleton -- the skeleton `promote` takes: the keys `check` requires, a `source` naming
+# the line, and no slices.
+promote_skeleton() {
+  cat <<EOF
+{
+  "series_id": "p1",
+  "target": {"remote": "", "branch": "${BRANCH_TARGET}", "commit": ""},
+  "source": {"line": "dev", "remote": "", "branch": "${BRANCH_LINE}"},
+  "work_ref": {"name": "${BRANCH_WORK}", "commit": ""},
+  "bar": {"lines": 1500, "files": 30, "source": "default"},
+  "landing_mode": "pr",
+  "not_landing": [],
+  "slices": []
+}
+EOF
+}
+
+# promoted_doc <repo> -- runs `promote` over promote_skeleton and writes its `document` to
+# <repo>/promoted.json; the raw output stays in LAST_OUT.
+promoted_doc() {
+  local repo="$1"
+  promote_skeleton >"$repo/skeleton.json"
+  LAST_OUT="$(cd "$repo" && bash .claude/scripts/slice-series.sh promote skeleton.json 2>/dev/null)"
+  LAST_CODE=$?
+  printf '%s' "$LAST_OUT" | jq '.document' >"$repo/promoted.json" 2>/dev/null
+}
+
+# land_by_merge_commit <repo> <commit> -- lands <commit> on the target the way a forge's "create
+# a merge commit" does: a two-parent commit on the target whose tree is <commit>'s own. Pure
+# plumbing, so the checkout is never touched.
+land_by_merge_commit() {
+  local repo="$1" commit="$2" tip new
+  tip="$(git -C "$repo" rev-parse "refs/heads/${BRANCH_TARGET}")"
+  new="$(git -C "$repo" commit-tree "$(git -C "$repo" rev-parse "${commit}^{tree}")" -p "$tip" -p "$commit" -m "Merge a promoted slice")"
+  git -C "$repo" update-ref "refs/heads/${BRANCH_TARGET}" "$new" "$tip"
+}
+
+# --- Fixture A: no `source` declared; both modes cut from the work ref as everywhere above ---
+read -r repo FA1_SHA FA2_SHA <<<"$(make_repo_with_shared_commits)"
+commit_cut_doc "$FA1_SHA" "$FA2_SHA" | jq '.landing_mode = "pr"' >"$repo/candidate.json"
+run_ss "$repo" check candidate.json
+fa_check_code="$LAST_CODE"
+fa_check_out="$LAST_OUT"
+fa_before="$(commit_object_count "$repo")"
+run_ss "$repo" build candidate.json
+fa_after="$(commit_object_count "$repo")"
+fa_m1="$(doc_field "$repo/candidate.json" m1 commit)"
+fa_m2="$(doc_field "$repo/candidate.json" m2 commit)"
+if [ "$fa_check_code" -eq 0 ] && [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$fa_check_out" | grep -q '^target=[0-9a-f]* work_ref=[0-9a-f]*$' \
+  && ! printf '%s' "$fa_check_out" | grep -q '^target_only=' \
+  && [ "$((fa_after - fa_before))" -eq 2 ] \
+  && [ -n "$fa_m1" ] && [ "$fa_m1" != "$FA1_SHA" ] && [ -n "$fa_m2" ] && [ "$fa_m2" != "$FA2_SHA" ] \
+  && [ "$(printf '%s\n' "$LAST_OUT" | grep -c '^SLICE m[12] built ')" -eq 2 ] \
+  && ! printf '%s' "$LAST_OUT" | grep -q ' adopted '; then
+  common_test_pass "Fixture A: a pr document declaring no source checks and builds from the work ref, one NEW commit object per slice"
+else
+  common_test_fail "Fixture A: pr document, no source" "check=${fa_check_code} build=${LAST_CODE} objects=${fa_before}->${fa_after} m1=${fa_m1} m2=${fa_m2} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+read -r repo FA1_SHA FA2_SHA <<<"$(make_repo_with_shared_commits)"
+git -C "$repo" checkout -q "$BRANCH_WORK"
+commit_cut_doc "$FA1_SHA" "$FA2_SHA" | jq '.landing_mode = "squash"' >"$repo/candidate.json"
+run_ss "$repo" check candidate.json
+fa_check_code="$LAST_CODE"
+fa_before="$(commit_object_count "$repo")"
+run_ss "$repo" build candidate.json
+fa_after="$(commit_object_count "$repo")"
+fa_m2="$(doc_field "$repo/candidate.json" m2 commit)"
+if [ "$fa_check_code" -eq 0 ] && [ "$LAST_CODE" -eq 0 ] \
+  && [ "$((fa_after - fa_before))" -eq 2 ] \
+  && [ "$(git -C "$repo" rev-parse "refs/heads/${BRANCH_TARGET}")" = "$fa_m2" ] \
+  && [ "$fa_m2" != "$FA2_SHA" ] \
+  && printf '%s' "$LAST_OUT" | grep -q "^TARGET ${BRANCH_TARGET} advanced "; then
+  common_test_pass "Fixture A: a stack document declaring no source builds one NEW commit object per slice and advances the same target"
+else
+  common_test_fail "Fixture A: stack document, no source" "check=${fa_check_code} build=${LAST_CODE} objects=${fa_before}->${fa_after} m2=${fa_m2} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# --- Fixture B: `promote` proposes the source line's own commits, in order ---
+read -r repo PL1 PL2 PL3 <<<"$(make_promote_repo)"
+promoted_doc "$repo"
+pb_expected="$(git -C "$repo" rev-list --first-parent --reverse "${BRANCH_TARGET}..${BRANCH_LINE}" | tr '\n' ' ')"
+pb_got="$(jq -r '.slices[].cut_commit' "$repo/promoted.json" | tr '\n' ' ')"
+if [ "$LAST_CODE" -eq 0 ] && [ "$pb_got" = "$pb_expected" ] && [ "$pb_got" = "${PL1} ${PL2} ${PL3} " ] \
+  && [ "$(jq -r '.slices | length' "$repo/promoted.json")" = "3" ] \
+  && [ "$(jq -r '.source.commit' "$repo/promoted.json")" = "$PL3" ] \
+  && [ "$(jq -c '[.slices[].title]' "$repo/promoted.json")" = '["Line commit 1 subject","Line commit 2 subject","Line commit 3 subject"]' ] \
+  && [ "$(jq -c '[.slices[].id]' "$repo/promoted.json")" = "[\"c${PL1:0:7}\",\"c${PL2:0:7}\",\"c${PL3:0:7}\"]" ] \
+  && [ "$(jq -c '[.slices[].state] | unique' "$repo/promoted.json")" = '["proposed"]' ] \
+  && [ "$(printf '%s' "$LAST_OUT" | jq -c '.report.counts')" = '{"commits":3,"target_only":0,"promoted_merges":0,"other":0}' ] \
+  && [ "$(printf '%s' "$LAST_OUT" | jq -c '[.report.slices[] | [.id_source, .files, .lines]]')" = '[["commit",2,2],["commit",3,3],["commit",2,2]]' ]; then
+  common_test_pass "Fixture B: promote emits N slices whose cut_commit values are the source line's own shas in order, titled by subject, with per-commit sizes"
+else
+  common_test_fail "Fixture B: promote proposal" "exit=${LAST_CODE} got=[${pb_got}] expected=[${pb_expected}] out=${LAST_OUT}"
+fi
+
+# `check` accepts the emitted document, validating against the SOURCE pin, and discloses the
+# target-only split with zeros shown as zeros. A promoted slice is measured whole: the second
+# commit's specs/ path counts (3 files), where a cut slice would have held it back.
+run_ss "$repo" check promoted.json
+if [ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -q '^OK$' \
+  && printf '%s' "$LAST_OUT" | grep -q "^target=[0-9a-f]* source=${PL3}\$" \
+  && printf '%s' "$LAST_OUT" | grep -q '^target_only=0 promoted_merges=0 other=0 ' \
+  && printf '%s' "$LAST_OUT" | grep -q "^SLICE c${PL1:0:7} files=2 lines=2 " \
+  && printf '%s' "$LAST_OUT" | grep -q "^SLICE c${PL2:0:7} files=3 lines=3 " \
+  && printf '%s' "$LAST_OUT" | grep -q "^SLICE c${PL3:0:7} files=2 lines=2 "; then
+  common_test_pass "Fixture B: check accepts the promoted document against the source pin, discloses target_only as zeros, and measures each commit whole"
+else
+  common_test_fail "Fixture B: check" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+
+# `build` ADOPTS: N refs, each at the source line's own sha, and not one commit object written.
+pb_before="$(commit_object_count "$repo")"
+pb_head_before="$(git -C "$repo" rev-parse HEAD)"
+run_ss "$repo" build promoted.json
+pb_after="$(commit_object_count "$repo")"
+pb_refs="$(for c in "$PL1" "$PL2" "$PL3"; do git -C "$repo" rev-parse -q --verify "refs/heads/slice/p1/c${c:0:7}"; done | tr '\n' ' ')"
+if [ "$LAST_CODE" -eq 0 ] && [ "$pb_refs" = "${PL1} ${PL2} ${PL3} " ] \
+  && [ "$pb_before" = "$pb_after" ] \
+  && [ "$(printf '%s\n' "$LAST_OUT" | grep -c '^SLICE c[0-9a-f]* adopted ')" -eq 3 ] \
+  && ! printf '%s' "$LAST_OUT" | grep -q ' built commit=' \
+  && [ "$(jq -c '[.slices[] | .commit == .cut_commit] | all' "$repo/promoted.json")" = "true" ] \
+  && [ "$(jq -c '[.slices[].state] | unique' "$repo/promoted.json")" = '["built"]' ] \
+  && [ "$(jq -c '[.slices[].base_slice]' "$repo/promoted.json")" = "[\"\",\"c${PL1:0:7}\",\"c${PL2:0:7}\"]" ] \
+  && [ "$(jq -r '.slices[1].base_commit' "$repo/promoted.json")" = "$PL1" ] \
+  && [ "$(git -C "$repo" rev-parse HEAD)" = "$pb_head_before" ] \
+  && [ "$(git -C "$repo" rev-parse "refs/heads/${BRANCH_TARGET}")" = "$(git -C "$repo" rev-parse "${PL1}^")" ]; then
+  common_test_pass "Fixture B: build creates N refs at the source line's own commits and writes no commit object"
+else
+  common_test_fail "Fixture B: build adopts" "exit=${LAST_CODE} refs=[${pb_refs}] objects=${pb_before}->${pb_after} out=${LAST_OUT} doc=$(cat "$repo/promoted.json")"
+fi
+
+# A second build is a reported no-op: same refs, same object count.
+run_ss "$repo" build promoted.json
+pb_again="$(commit_object_count "$repo")"
+pb_refs_again="$(for c in "$PL1" "$PL2" "$PL3"; do git -C "$repo" rev-parse -q --verify "refs/heads/slice/p1/c${c:0:7}"; done | tr '\n' ' ')"
+if [ "$LAST_CODE" -eq 0 ] && [ "$pb_again" = "$pb_after" ] && [ "$pb_refs_again" = "$pb_refs" ] \
+  && [ "$(printf '%s\n' "$LAST_OUT" | grep -c 'adopted .*(ref already at that commit; no-op)$')" -eq 3 ]; then
+  common_test_pass "Fixture B: a second build is a reported no-op"
+else
+  common_test_fail "Fixture B: second build" "exit=${LAST_CODE} objects=${pb_after}->${pb_again} out=${LAST_OUT}"
+fi
+
+# The pin: a commit landing on the source line after approval belongs to the next series.
+# `check` still validates against the recorded source.commit; `promote` reads the live line.
+( cd "$repo" && git checkout -q "$BRANCH_LINE" && echo later >later.txt && git add later.txt >/dev/null 2>&1 \
+  && git commit -q -m "Line commit 4 subject" >/dev/null 2>&1 && git checkout -q "$BRANCH_WORK" )
+run_ss "$repo" check promoted.json
+pin_check_code="$LAST_CODE"
+pin_check_out="$LAST_OUT"
+LAST_OUT="$(cd "$repo" && bash .claude/scripts/slice-series.sh promote skeleton.json 2>/dev/null)"
+if [ "$pin_check_code" -eq 0 ] && printf '%s' "$pin_check_out" | grep -q "^target=[0-9a-f]* source=${PL3}\$" \
+  && [ "$(printf '%s' "$LAST_OUT" | jq -r '.report.counts.commits')" = "4" ]; then
+  common_test_pass "promoted: check validates against the pinned source.commit while promote reads the live line"
+else
+  common_test_fail "promoted: source pin" "check=${pin_check_code} out=${pin_check_out} promote=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# Ids, first match: a durable series document slice recording this commit; the ONE milestone
+# titled by the subject; then c<7 hex> -- which is also where a repeated id falls.
+read -r repo PL1 PL2 PL3 <<<"$(make_promote_repo)"
+mkdir -p "$repo/specs/.orchestration/slices"
+cat >"$repo/specs/.orchestration/slices/earlier.json" <<EOF
+{"series_id": "earlier", "target": {"remote": "", "branch": "${BRANCH_LINE}", "commit": ""},
+ "work_ref": {"name": "${BRANCH_WORK}", "commit": ""}, "slices": [
+   {"id": "W1", "title": "t", "commit": "${PL1}", "state": "merged"},
+   {"id": "W1", "title": "t", "commit": "${PL3}", "state": "merged"}]}
+EOF
+cat >"$repo/specs/state.json" <<'EOF'
+{"active_projects": [], "roadmap_milestones": [
+  {"id": "ms2", "title": "Line commit 2 subject", "progress": {"status": "closed"}}]}
+EOF
+promoted_doc "$repo"
+if [ "$LAST_CODE" -eq 0 ] \
+  && [ "$(jq -c '[.slices[].id]' "$repo/promoted.json")" = "[\"W1\",\"ms2\",\"c${PL3:0:7}\"]" ] \
+  && [ "$(printf '%s' "$LAST_OUT" | jq -c '[.report.slices[].id_source]')" = '["series","milestone","commit"]' ]; then
+  common_test_pass "promote: an id comes from a durable series document, then the one milestone titled by the subject, then the commit; a repeated id falls to the commit"
+else
+  common_test_fail "promote: id provenance" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# Nothing to promote, and the usage and skeleton refusals.
+read -r repo PL1 PL2 PL3 <<<"$(make_promote_repo)"
+promote_skeleton | jq --arg b "$BRANCH_TARGET" '.source.branch = $b' >"$repo/skeleton.json"
+run_ss "$repo" promote skeleton.json
+if [ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -q '^nothing to promote'; then
+  common_test_pass "promote: a source holding no commit the target lacks prints 'nothing to promote', exit 0"
+else
+  common_test_fail "promote: nothing to promote" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+run_ss "$repo" promote
+if [ "$LAST_CODE" -eq 2 ]; then
+  common_test_pass "promote with no document argument exits 2 (usage)"
+else
+  common_test_fail "promote with no document argument" "expected exit 2, got ${LAST_CODE}: ${LAST_OUT}"
+fi
+run_ss_stdin "$repo" "$(promote_skeleton | jq -c 'del(.source)')" promote
+assert_refusal "promote refuses a skeleton declaring no source with document_invalid, exit 10" 10 document_invalid
+run_ss_stdin "$repo" "$(promote_skeleton | jq -c --arg c "$PL1" '.slices = [{"id": "x", "title": "x", "cut_commit": $c, "state": "proposed"}]')" promote
+assert_refusal "promote refuses a skeleton already carrying slices with document_invalid, exit 10" 10 document_invalid
+run_ss_stdin "$repo" "$(promote_skeleton | jq -c '.source.branch = "no-such-line"')" promote
+assert_refusal "promote refuses an unresolvable source by its own name and code" 45 source_unresolvable
+
+# --- Refusals: 44 once per rule, 45, and the two that carry over from any commit-cut series ---
+promoted_doc "$repo"
+pr_doc="$(cat "$repo/promoted.json")"
+run_ss_stdin "$repo" "$(printf '%s' "$pr_doc" | jq -c '.landing_mode = "squash"')" check
+assert_refusal "promoted 44: landing_mode other than pr" 44 promoted_series_shape
+run_ss_stdin "$repo" "$(printf '%s' "$pr_doc" | jq -c '.not_landing = ["line1/*"]')" check
+assert_refusal "promoted 44: a non-empty not_landing" 44 promoted_series_shape
+run_ss_stdin "$repo" "$(printf '%s' "$pr_doc" | jq -c '.slices = []')" check
+assert_refusal "promoted 44: no slice declared" 44 promoted_series_shape
+run_ss_stdin "$repo" "$(printf '%s' "$pr_doc" | jq -c '.slices = [{"id": "x", "title": "x", "state": "proposed"}]')" check
+assert_refusal "promoted 44: a slice declaring no cut_commit" 44 promoted_series_shape
+run_ss_stdin "$repo" "$(printf '%s' "$pr_doc" | jq -c '.slices = [{"id": "x", "title": "x", "paths": ["line1/*"], "state": "proposed"}]')" check
+assert_refusal "promoted 44: a slice declaring paths" 44 promoted_series_shape
+run_ss_stdin "$repo" "$(printf '%s' "$pr_doc" | jq -c '.slices[0].old_path_claims = ["README.md"]')" check
+assert_refusal "promoted 44: a slice declaring old_path_claims" 44 promoted_series_shape
+run_ss_stdin "$repo" "$(printf '%s' "$pr_doc" | jq -c --arg c "$PL1" '.slices[1].content_commit = $c')" check
+assert_refusal "promoted 44: a slice declaring content_commit" 44 promoted_series_shape
+run_ss_stdin "$repo" "$(printf '%s' "$pr_doc" | jq -c '.source = {"line": "dev", "remote": "", "branch": "no-such-line", "commit": ""}')" check
+assert_refusal "promoted 45: a source that resolves to no commit, in check" 45 source_unresolvable
+run_ss_stdin "$repo" "$(printf '%s' "$pr_doc" | jq -c '.source = {"line": "dev", "remote": "", "branch": "no-such-line", "commit": ""}')" build
+assert_refusal "promoted 45: a source that resolves to no commit, in build" 45 source_unresolvable
+pr_work_tip="$(git -C "$repo" rev-parse "$BRANCH_WORK")"
+run_ss_stdin "$repo" "$(printf '%s' "$pr_doc" | jq -c --arg c "$pr_work_tip" '.slices = [{"id": "x", "title": "x", "cut_commit": $c, "state": "proposed"}]')" check
+assert_refusal "promoted 37: a cut_commit off the source pin's history keeps its own name and code" 37 cut_commit_off_history
+run_ss_stdin "$repo" "$(printf '%s' "$pr_doc" | jq -c '.slices = [.slices[1], .slices[0]]')" check
+assert_refusal "promoted 38: an out-of-order pair keeps its own name and code" 38 cut_commit_out_of_order
+run_ss_stdin "$repo" "$(printf '%s' "$pr_doc" | jq -c '.slices = []')" narrow
+assert_refusal "narrow refuses a promoted document with document_invalid, exit 10" 10 document_invalid
+
+# Folding and dropping need no mechanism of their own: any ordered subsequence of the chain is a
+# valid promoted series. Naming only the second commit folds the first into it (4 files: both
+# line files, the shared file once, the specs note -- measured from where the pair left the
+# target), and omitting the third drops the tail.
+run_ss_stdin "$repo" "$(printf '%s' "$pr_doc" | jq -c '.slices = [.slices[1]]')" check
+if [ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -q "^SLICE c${PL2:0:7} files=4 lines=4 "; then
+  common_test_pass "promoted: one slice naming the second commit folds the first into it and drops the tail"
+else
+  common_test_fail "promoted: fold and drop" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# First-parent membership (44): a commit reachable from the source only through a merge's SECOND
+# parent is an ancestor of the pin, so 37 passes it, but it was never a tip of the source line.
+read -r repo PL1 PL2 PL3 <<<"$(make_promote_repo)"
+side="$(git -C "$repo" commit-tree "$(git -C "$repo" rev-parse "${PL3}^{tree}")" -p "$PL1" -m "side commit")"
+merged_line="$(git -C "$repo" commit-tree "$(git -C "$repo" rev-parse "${PL3}^{tree}")" -p "$PL3" -p "$side" -m "merge side into the line")"
+git -C "$repo" update-ref "refs/heads/${BRANCH_LINE}" "$merged_line" "$PL3"
+promote_skeleton | jq --arg s "$side" --arg m "$merged_line" \
+  '.source.commit = $m | .slices = [{"id": "x", "title": "x", "cut_commit": $s, "state": "proposed"}]' >"$repo/offchain.json"
+run_ss "$repo" check offchain.json
+assert_refusal "promoted 44: a cut_commit reachable only through a merge's second parent is not on the first-parent chain" 44 promoted_series_shape
+# ... and promote itself never proposes it: the walk is first-parent.
+promoted_doc "$repo"
+if [ "$(jq -c '[.slices[].cut_commit]' "$repo/promoted.json")" = "[\"${PL1}\",\"${PL2}\",\"${PL3}\",\"${merged_line}\"]" ]; then
+  common_test_pass "promote: the walk is first-parent; a commit merged into the source line is carried by its merge, not proposed on its own"
+else
+  common_test_fail "promote: first-parent walk" "got=$(jq -c '[.slices[].cut_commit]' "$repo/promoted.json")"
+fi
+rm -rf "$repo"
+
+# After a merge-commit landing the target holds a commit the source line does not, so it is no
+# longer an ancestor of the source. That is the healthy state of a promoted series: `check`
+# accepts it (neither 22 nor the target arm of 37 runs) and discloses the one target-only commit
+# as a promoted merge. The SAME document without `source` is refused 22, as any cut series is.
+read -r repo PL1 PL2 PL3 <<<"$(make_promote_repo)"
+promoted_doc "$repo"
+land_by_merge_commit "$repo" "$PL1"
+run_ss "$repo" check promoted.json
+ml_code="$LAST_CODE"
+ml_out="$LAST_OUT"
+run_ss_stdin "$repo" "$(jq -c --arg w "$BRANCH_LINE" 'del(.source) | .work_ref.name = $w' "$repo/promoted.json")" check
+if [ "$ml_code" -eq 0 ] && printf '%s' "$ml_out" | grep -q '^target_only=1 promoted_merges=1 other=0 ' \
+  && ! git -C "$repo" merge-base --is-ancestor "$BRANCH_TARGET" "$BRANCH_LINE" \
+  && [ "$LAST_CODE" -eq 22 ]; then
+  common_test_pass "promoted: check accepts the document after a merge-commit landing has left the target outside the source's ancestry, where a cut series refuses 22"
+else
+  common_test_fail "promoted: check after a merge-commit landing" "promoted=${ml_code} out=${ml_out} cut=${LAST_CODE}"
+fi
+# A commit made on the target directly is not a content-free merge of a source commit: `other`.
+direct="$(git -C "$repo" commit-tree "$(git -C "$repo" rev-parse "refs/heads/${BRANCH_TARGET}^{tree}")" -p "$(git -C "$repo" rev-parse "refs/heads/${BRANCH_TARGET}")" -m "committed on the target directly")"
+git -C "$repo" update-ref "refs/heads/${BRANCH_TARGET}" "$direct"
+run_ss "$repo" build promoted.json
+if [ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -q '^target_only=2 promoted_merges=1 other=1 '; then
+  common_test_pass "promoted: build prints the same disclosure, counting a commit made on the target directly under other"
+else
+  common_test_fail "promoted: target_only other" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# The static forbidden-verb assertion, a third time, over the script as it now stands: the
+# promote, adopt and ancestry arms use rev-list, merge-base, diff, log and update-ref only.
+forbidden_hits_promoted="$(grep -nE '\bgit[[:space:]]+(push|checkout|switch|rebase)\b|\bgit[[:space:]]+merge([[:space:]]|$)|git-replay|\bgh[[:space:]]+(pr[[:space:]]+(create|close|edit|merge|review|comment)|api)\b|\bglab[[:space:]]+mr[[:space:]]+(create|close|edit|update|merge|approve)\b' "$SS" | grep -v '^[0-9]*:#' | grep -v "NEVER CALLS" || true)"
+if [ -z "$forbidden_hits_promoted" ]; then
+  common_test_pass "static check (promoted arms): no push/checkout/switch/merge/rebase/replay/forge-write invocation in slice-series.sh"
+else
+  common_test_fail "static check (promoted arms): found forbidden invocation(s)" "$forbidden_hits_promoted"
+fi
+
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"
 

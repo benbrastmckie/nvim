@@ -69,7 +69,10 @@
 #                               itself gitignored, so this subcommand commits nothing for that
 #                               layer); the plan layer's own writes ARE to a tracked path, reported
 #                               by path for exactly that reason.
-#   check <document-path|->    Validates a series document without writing anything:
+#   check <document-path|->    Validates a series document without writing anything. A
+#                               PROMOTED series (a document declaring `source`) replaces (a) with
+#                               ss_check_promoted_shape's rules and a printed `target_only=` line,
+#                               and has no per-path partition for (b) and (c) to test.
 #                               (a) the target is an ancestor of the work ref; (b) every path
 #                               in the target->work-ref difference is in exactly one slice,
 #                               matched by not_landing, or matched by the standing
@@ -146,6 +149,22 @@
 #                               `omitted_slices`; and
 #                               `unclaimed_deletions` (`path`, `status`). Running `narrow` on its
 #                               own emitted document reproduces that document.
+#   promote <document-path|->  Proposes a PROMOTED series from a SKELETON document: the keys
+#                               `check` requires, a top-level `source` object naming the line
+#                               the commits come from (`line`, `remote`, `branch`), and an empty
+#                               `slices`. Writes nothing; prints one JSON object on stdout,
+#                               `{"document": ..., "report": ...}`, or the single line
+#                               `nothing to promote: ...` when the target already holds every
+#                               first-parent commit of the source. The emitted document records
+#                               the resolved `source.commit` and one `cut_commit` slice per
+#                               commit of `git rev-list --first-parent --reverse
+#                               <target>..<source>`, titled by the commit's subject; see
+#                               ss_cmd_promote's own comment for how each id is chosen. The
+#                               `report` carries `target`, `source`, `counts` (`commits`, and the
+#                               `target_only`/`promoted_merges`/`other` split `check` discloses),
+#                               and per slice `id`, `commit`, `title`, `id_source`
+#                               (`series`|`milestone`|`commit`), `files` and `lines`. A skeleton
+#                               carrying slices, or declaring no `source`, refuses (10).
 #   build [--only <id>] <document-path|->   Turns an approved series document into one commit
 #                               per buildable slice (private index overlay, write-tree,
 #                               commit-tree) and moves each slice's ref by compare-and-swap.
@@ -153,7 +172,12 @@
 #                               validation entry point. With `--only <id>`, materializes exactly
 #                               that one slice and leaves every other slice's recorded fields
 #                               byte-identical; an id not declared in the document is a named
-#                               refusal (31) that writes nothing.
+#                               refusal (31) that writes nothing. For a PROMOTED series (a
+#                               document declaring `source`) it ADOPTS instead: each slice's ref
+#                               is created at the slice's own `cut_commit` by the same
+#                               compare-and-swap, no tree is cut and no commit object is written,
+#                               and the line reads `SLICE <id> adopted ...`. A ref already at
+#                               that commit is a reported no-op.
 #   status <document-path|->   Reports, per slice, the local ref and the remote tracking ref
 #                               against the recorded commit, plus the content-based merged test.
 #   abandon <document-path>    Deletes the series document and every local ref it records,
@@ -246,6 +270,30 @@
 #                             fallback. These report current reality and must track the branch,
 #                             not the approval snapshot.
 #   }
+#   source              object, optional, shaped like `target`. ITS PRESENCE MAKES THE SERIES
+#                         PROMOTED: every slice is an existing commit of this line, adopted by
+#                         `build`, never content cut from the work ref. Written once, at the
+#                         document's first durable write, on the same footing as `landing_mode`;
+#                         a document is self-describing, so no subcommand re-reads the
+#                         repository's declaration to learn it. {
+#     line               string, the declared landing line's id this source is (may be "").
+#     remote             string, the remote the source line resolves on (may be "").
+#     branch             string, the branch on that remote.
+#     commit             string, the source line's PINNED commit -- its tip when the series was
+#                         approved. `check` and `build` resolve the pin (recorded commit first);
+#                         `status`, `reconcile` and `promote` resolve the live line
+#                         (remote-tracking ref, then the local branch, then this commit), exactly
+#                         as a target resolves. A commit landing on the source line after
+#                         approval belongs to the next series.
+#   }
+#                         In a promoted document `work_ref` keeps ONE meaning, the one it has for
+#                         identity in every series: the branch `/slice` was typed on. It is what
+#                         `series-find`, `reconcile`'s currency test and the push grant key on.
+#                         Its tree is never read, and the pin every validation runs against is
+#                         `source.commit`, not `work_ref.commit`. A promoted document must
+#                         resolve `landing_mode` to "pr", declare an empty `not_landing`, and
+#                         give every slice a `cut_commit` and no `paths`, `old_path_claims` or
+#                         `content_commit` (44, promoted_series_shape).
 #   bar: {
 #     lines              number, the lines-added threshold.
 #     files              number, the files-changed threshold.
@@ -339,6 +387,17 @@
 #                         cut_commit_out_of_order). Immutable on the same footing as `paths` for a
 #                         `pushed`/`open`/`merged` slice (29, locked_slice_paths; composes with,
 #                         never bypasses, the narrow re-cut-in-place allowance `paths` has).
+#                         IN A PROMOTED DOCUMENT (one declaring `source`) `cut_commit` is the
+#                         commit the slice ADOPTS rather than a tree to cut: `build` sets the
+#                         slice's `commit` to it and moves the slice's ref there, so the request
+#                         carries the source line's own commit. It must be on the source pin's
+#                         first-parent chain (44), "the work ref" in 37 reads as the source pin,
+#                         and the target need NOT be an ancestor of it: a slice landed by a
+#                         merge commit leaves the target holding a commit the source line does
+#                         not, which is the ordinary state of such a series. Slices may be any
+#                         ordered subsequence of that chain, so two adjacent commits fold into
+#                         one request by naming only the later, and a tail is dropped by
+#                         omitting it.
 #     content_commit     string, optional, a commit between the resolved target and the resolved
 #                         work ref: the commit this slice READS its declared paths' content
 #                         from, in place of the work commit. A PATH-GRAIN field that composes
@@ -375,7 +434,10 @@
 #     ref                string, the slice's branch ref once built
 #                         (refs/heads/slice/<series id>/<id>).
 #     commit             string, the slice's built commit.
-#     base_commit        string, the commit the slice's tree was overlaid onto.
+#     base_commit        string, the commit the slice's tree was overlaid onto. For a
+#                         promoted slice, the commit its change set is measured from: the
+#                         previous slice's commit, or for the first slice the point its commit
+#                         left the target's history.
 #     base_slice         string, the id of the slice whose commit this slice's tree was
 #                         overlaid onto, empty when that was the target.
 #     request_url        string, the pull request URL once opened.
@@ -416,6 +478,7 @@
 # -----
 #   slice-series.sh check <document-path|->
 #   slice-series.sh narrow <document-path|->
+#   slice-series.sh promote <document-path|->
 #   slice-series.sh build [--only <id>] <document-path|->
 #   slice-series.sh status <document-path|->
 #   slice-series.sh defer <document-path> <id> [--clear]
@@ -434,7 +497,8 @@
 #                                   commit
 #  21   work_ref_unresolvable       work_ref.name/work_ref.commit resolve to no commit
 #  22   target_not_ancestor        the resolved target is not an ancestor of the resolved work
-#                                   ref
+#                                   ref. Never raised for a promoted series, whose target
+#                                   diverges from its source as slices land by merge commits.
 #  23   path_unassigned             a difference path matches no slice's paths and no
 #                                   not_landing glob
 #  24   path_in_two_slices          a difference path matches more than one slice's paths
@@ -484,7 +548,8 @@
 #                                   rather than the generic one.
 #  37   cut_commit_off_history     a slice's declared `cut_commit` is not on the resolved work
 #                                   ref's first-parent-reachable history, or the resolved target
-#                                   is not an ancestor of it.
+#                                   is not an ancestor of it. For a promoted series the first
+#                                   half tests the source pin and the second half is not run.
 #  38   cut_commit_out_of_order    across all cut_commit-bearing slices in one document, in
 #                                   document order, a later slice's `cut_commit` is not a
 #                                   descendant of an earlier slice's `cut_commit`.
@@ -518,6 +583,17 @@
 #                                   fast-forward of the local target branch (the last built
 #                                   slice's commit is not a descendant of the local branch's
 #                                   current tip). Refused rather than forced.
+#  44   promoted_series_shape      a document declaring `source` breaks a rule of a promoted
+#                                   series, and the message names which: `landing_mode` does not
+#                                   resolve to "pr"; `source` is not an object; no slice is
+#                                   declared; `not_landing` is not empty; a slice declares no
+#                                   `cut_commit`, or declares `paths`, `old_path_claims` or
+#                                   `content_commit`; or a `cut_commit` is not on the source
+#                                   pin's first-parent chain.
+#  45   source_unresolvable        a document declares `source` and its
+#                                   source.remote/source.branch/source.commit resolve to no
+#                                   commit. The promoted counterpart of 21: for such a document
+#                                   the source, not the work ref, is where content is read.
 #
 # REFUSAL CONVENTION (decision: one named reason, one exit code, per class above)
 # -----------------------------------------------------------------------------------
@@ -553,7 +629,7 @@ PROJECT_ROOT="$(common_repo_root "$SCRIPT_DIR" 2)"
 cd "$PROJECT_ROOT" || exit 1
 
 ss_usage() {
-  echo "Usage: $0 {check|narrow|status} <document-path|->" >&2
+  echo "Usage: $0 {check|narrow|promote|status} <document-path|->" >&2
   echo "       $0 build [--only <id>] <document-path|->" >&2
   echo "       $0 defer <document-path> <id> [--clear]" >&2
   echo "       $0 abandon <document-path>" >&2
@@ -653,14 +729,24 @@ ss_check_landing_mode() {
   esac
 }
 
-# ss_resolve_target_commit -- echoes the target's resolved commit, or empty. Never refuses;
-# the caller checks for an empty result and refuses with the right exit code for its subcommand.
-ss_resolve_target_commit() {
-  local remote branch commit resolved=""
-  remote="$(printf '%s' "$SS_DOC" | jq -r '.target.remote // empty')"
-  branch="$(printf '%s' "$SS_DOC" | jq -r '.target.branch // empty')"
-  commit="$(printf '%s' "$SS_DOC" | jq -r '.target.commit // empty')"
-  if [ -n "$remote" ] && [ -n "$branch" ]; then
+# _ss_resolve_line_commit <key> [live|pin] -- the one resolver behind a document's two LINE
+# objects, `target` and `source`, which share a shape (`remote`, `branch`, `commit`). Echoes the
+# resolved commit, or empty; never refuses.
+#
+#   live (the default)  the remote-tracking ref, then the local branch, then the recorded
+#                       commit. What is resolved is what was pushed, falling back to what is
+#                       local, falling back to what the document last recorded.
+#   pin                 the recorded commit FIRST, then the live order above. The commit fixed
+#                       when the series was approved wins while it still resolves.
+_ss_resolve_line_commit() {
+  local key="$1" order="${2:-live}" remote branch commit resolved=""
+  remote="$(printf '%s' "$SS_DOC" | jq -r --arg k "$key" '(.[$k] | objects | .remote) // empty' 2>/dev/null)"
+  branch="$(printf '%s' "$SS_DOC" | jq -r --arg k "$key" '(.[$k] | objects | .branch) // empty' 2>/dev/null)"
+  commit="$(printf '%s' "$SS_DOC" | jq -r --arg k "$key" '(.[$k] | objects | .commit) // empty' 2>/dev/null)"
+  if [ "$order" = "pin" ] && [ -n "$commit" ]; then
+    resolved="$(git rev-parse -q --verify "${commit}^{commit}" 2>/dev/null || true)"
+  fi
+  if [ -z "$resolved" ] && [ -n "$remote" ] && [ -n "$branch" ]; then
     resolved="$(git rev-parse -q --verify "refs/remotes/${remote}/${branch}" 2>/dev/null || true)"
   fi
   if [ -z "$resolved" ] && [ -n "$branch" ]; then
@@ -670,6 +756,30 @@ ss_resolve_target_commit() {
     resolved="$(git rev-parse -q --verify "${commit}^{commit}" 2>/dev/null || true)"
   fi
   printf '%s' "$resolved"
+}
+
+# ss_resolve_target_commit -- echoes the target's resolved commit, or empty. Never refuses;
+# the caller checks for an empty result and refuses with the right exit code for its subcommand.
+# A target is always resolved live: it is the branch a series lands on, and every subcommand
+# wants its current tip.
+ss_resolve_target_commit() {
+  _ss_resolve_line_commit target live
+}
+
+# ss_resolve_source_commit [live|pin] -- echoes a promoted series' source line commit, or empty.
+# The source is to a promoted series what the work ref is to a cut one, so it has the same two
+# resolutions: `check` and `build` pass `pin` (the source tip the series was approved against --
+# a commit landing on the source line mid-run belongs to the next series), everything else
+# reads the live line.
+ss_resolve_source_commit() {
+  _ss_resolve_line_commit source "${1:-live}"
+}
+
+# _ss_doc_declares_source -- succeeds when the loaded document carries a non-null top-level
+# `source`. That key, and nothing else, is what makes a series PROMOTED: its slices are another
+# line's existing commits, adopted, rather than content cut from the work ref.
+_ss_doc_declares_source() {
+  printf '%s' "$SS_DOC" | jq -e 'has("source") and (.source != null)' >/dev/null 2>&1
 }
 
 # ss_resolve_work_ref_commit -- echoes the work ref's resolved commit, or empty.
@@ -714,16 +824,34 @@ ss_resolve_work_ref_pin() {
   printf '%s' "$resolved"
 }
 
-# ss_resolve_commits [pin|tip] -- sets SS_TARGET_COMMIT / SS_WORK_COMMIT, or refuses with 20/21.
-# The optional mode selects WHICH work-ref resolution is used, defaulting to `tip` so every
-# existing caller that passes no argument behaves exactly as before this parameter existed.
-# `check` and `build` pass `pin`; `status` (a report about current reality) does not.
+# ss_resolve_commits [pin|tip] -- sets SS_TARGET_COMMIT / SS_WORK_COMMIT / SS_PROMOTED, or
+# refuses with 20/21/45. The optional mode selects WHICH content resolution is used, defaulting
+# to `tip`. `check` and `build` pass `pin`; `status` (a report about current reality) does not.
+#
+# SS_WORK_COMMIT is THE COMMIT CONTENT IS READ FROM. For a cut series that is the work ref. For
+# a promoted series (a document declaring `source`) it is the SOURCE line's commit, and the
+# document's `work_ref` is never resolved here at all: `work_ref` keeps its identity meaning --
+# the branch `/slice` was typed on, which series-find, reconcile's currency test and the push
+# grant's mint all key on -- and its tree is never read. Every ancestry and ordering test below
+# that names SS_WORK_COMMIT therefore tests a promoted slice against the source pin with no
+# further branching.
 SS_TARGET_COMMIT=""
 SS_WORK_COMMIT=""
+SS_PROMOTED=0
 ss_resolve_commits() {
   local mode="${1:-tip}"
   SS_TARGET_COMMIT="$(ss_resolve_target_commit)"
   [ -n "$SS_TARGET_COMMIT" ] || ss_refuse 20 target_unresolvable "target.remote/target.branch/target.commit did not resolve to a commit"
+  if _ss_doc_declares_source; then
+    SS_PROMOTED=1
+    if [ "$mode" = "pin" ]; then
+      SS_WORK_COMMIT="$(ss_resolve_source_commit pin)"
+    else
+      SS_WORK_COMMIT="$(ss_resolve_source_commit live)"
+    fi
+    [ -n "$SS_WORK_COMMIT" ] || ss_refuse 45 source_unresolvable "source.remote/source.branch/source.commit did not resolve to a commit"
+    return 0
+  fi
   if [ "$mode" = "pin" ]; then
     SS_WORK_COMMIT="$(ss_resolve_work_ref_pin)"
   else
@@ -747,7 +875,9 @@ ss_check_ancestor() {
 SS_ANY_CUT_COMMIT=0
 # SS_CUT_IDS -- document-order list of cut_commit-bearing slice ids, populated only when
 # SS_ANY_CUT_COMMIT=1. SS_CUT_PARENT -- id -> the commit its own cut tree is measured/built
-# against (the previous cut_commit slice's own cut_commit, or SS_TARGET_COMMIT for the first).
+# against (the previous cut_commit slice's own cut_commit, or for the first slice
+# _ss_first_cut_base: SS_TARGET_COMMIT for a cut series, the point the commit left the target's
+# history for a promoted one).
 # Both populated once, here, so ss_check_bar (and, in a later phase, the build primitive) never
 # recompute the same chaining ss_check_cut_commit_mode already validated.
 declare -ga SS_CUT_IDS=()
@@ -797,15 +927,155 @@ ss_check_cut_commit_mode() {
     if ! git merge-base --is-ancestor "$cc" "$SS_WORK_COMMIT" 2>/dev/null; then
       ss_refuse 37 cut_commit_off_history "slice '${id}' cut_commit '${cc}' is not on the resolved work ref's history"
     fi
-    if ! git merge-base --is-ancestor "$SS_TARGET_COMMIT" "$cc" 2>/dev/null; then
+    # A PROMOTED series skips this arm, for the same reason it skips ss_check_ancestor: once
+    # one of its slices has landed by a merge commit the target holds a commit the source line
+    # does not, so the target is no longer an ancestor of any later cut_commit. That divergence
+    # is the healthy state of a promoted series, not a defect in the document.
+    if [ "$SS_PROMOTED" -eq 0 ] && ! git merge-base --is-ancestor "$SS_TARGET_COMMIT" "$cc" 2>/dev/null; then
       ss_refuse 37 cut_commit_off_history "slice '${id}' cut_commit '${cc}' is not a descendant of the resolved target ${SS_TARGET_COMMIT}"
     fi
     if [ -n "$prev_commit" ] && ! git merge-base --is-ancestor "$prev_commit" "$cc" 2>/dev/null; then
       ss_refuse 38 cut_commit_out_of_order "slice '${id}' cut_commit '${cc}' is not a descendant of the prior commit-cut slice's cut_commit '${prev_commit}', in document order"
     fi
-    SS_CUT_PARENT["$id"]="${prev_commit:-$SS_TARGET_COMMIT}"
+    SS_CUT_PARENT["$id"]="${prev_commit:-$(_ss_first_cut_base "$cc")}"
     prev_commit="$cc"
   done
+}
+
+# _ss_first_cut_base <cut_commit> -- the commit the FIRST commit-cut slice of a document is
+# measured against. For a cut series that is the target: the slice is built on it. For a
+# promoted series the target's tip is the wrong base, because the target may hold commits the
+# source line does not (an earlier slice's merge commit, or work landed there directly), and a
+# diff from it would charge this slice with their inverse. The base is instead where this commit
+# left the target's history: the merge base of the two. A commit already IN the target's
+# ancestry has itself as that merge base, which would measure nothing, so it falls back to its
+# own first parent -- the commit it was made on.
+#
+# One helper, three readers: ss_check_bar's size measurement, the adopt arm of `build`
+# (`base_commit`), and through _ss_cut_base_for the content comparison `status` and `reconcile`
+# run to name a squash landing.
+_ss_first_cut_base() {
+  local cc="$1" base=""
+  if [ "$SS_PROMOTED" -eq 0 ]; then
+    printf '%s' "$SS_TARGET_COMMIT"
+    return 0
+  fi
+  base="$(git merge-base "$SS_TARGET_COMMIT" "$cc" 2>/dev/null || true)"
+  if [ -n "$base" ] && [ "$base" = "$(git rev-parse -q --verify "${cc}^{commit}" 2>/dev/null || true)" ]; then
+    base="$(git rev-parse -q --verify "${cc}^1" 2>/dev/null || true)"
+  fi
+  printf '%s' "${base:-$SS_TARGET_COMMIT}"
+}
+
+# ss_check_promoted_shape -- the one shape gate of a PROMOTED series (a document declaring
+# `source`), run by `check` and `build` after ss_check_cut_commit_mode. A no-op for every other
+# document. Refuses (44, promoted_series_shape) by a message naming the rule that failed:
+#
+#   * `landing_mode` resolves to `pr`. A promoted series exists to open requests whose heads are
+#     another line's own commits; the stack mode builds new commits and pushes no slice branch.
+#   * At least one slice, and every slice declares `cut_commit` -- the commit it adopts -- on
+#     the source pin's FIRST-PARENT chain. Ancestry alone is not enough: a commit reachable only
+#     through a merge's second parent was never a tip of the source line, so it is not a state
+#     that line tested.
+#   * No slice declares `paths`, `old_path_claims` or `content_commit`, and `not_landing` is
+#     empty. Each of those selects or withholds content, and an adopted commit lands whole:
+#     nothing can be held back from a commit that already exists.
+#
+# The mixed-series refusal (39) and the off-history and ordering refusals (37, 38) have already
+# run by the time this does, and apply to a promoted document verbatim.
+ss_check_promoted_shape() {
+  [ "$SS_PROMOTED" -eq 1 ] || return 0
+
+  if [ "$SS_LANDING_MODE" != "pr" ]; then
+    ss_refuse 44 promoted_series_shape "a document declaring source is a promoted series and lands by requests only; landing_mode must be \"pr\" (or absent), got: ${SS_LANDING_MODE}"
+  fi
+  if ! printf '%s' "$SS_DOC" | jq -e '(.source | type) == "object"' >/dev/null 2>&1; then
+    ss_refuse 44 promoted_series_shape "source must be an object shaped like target ({line, remote, branch, commit})"
+  fi
+  if ! printf '%s' "$SS_DOC" | jq -e '(.slices | length) > 0' >/dev/null 2>&1; then
+    ss_refuse 44 promoted_series_shape "a promoted series declares at least one slice"
+  fi
+  if ! printf '%s' "$SS_DOC" | jq -e '((.not_landing // []) | length) == 0' >/dev/null 2>&1; then
+    ss_refuse 44 promoted_series_shape "not_landing must be empty: a promoted slice adopts an existing commit whole, so nothing can be held back from it"
+  fi
+
+  local offender=""
+  offender="$(printf '%s' "$SS_DOC" | jq -r '
+    [ .slices[]
+      | if ((.cut_commit // "") == "") then "slice \u0027\(.id)\u0027 declares no cut_commit; every slice of a promoted series names the commit it adopts"
+        elif ((.paths // []) | length) > 0 then "slice \u0027\(.id)\u0027 declares paths; a promoted slice adopts its cut_commit whole"
+        elif ((.old_path_claims // []) | length) > 0 then "slice \u0027\(.id)\u0027 declares old_path_claims; a promoted slice adopts its cut_commit whole"
+        elif ((.content_commit // "") != "") then "slice \u0027\(.id)\u0027 declares content_commit; a promoted slice adopts its cut_commit whole"
+        else empty end ] | .[0] // ""' 2>/dev/null)"
+  [ -z "$offender" ] || ss_refuse 44 promoted_series_shape "$offender"
+
+  # First-parent membership. The walk is bounded below by the FIRST slice's own parents: 38 has
+  # already proved each cut_commit an ancestor of the next, so every later one lies above it.
+  local first_cc=""
+  first_cc="$(printf '%s' "$SS_DOC" | jq -r '.slices[0].cut_commit // ""')"
+  local -A on_chain=()
+  local c
+  while IFS= read -r c; do
+    [ -n "$c" ] && on_chain["$c"]=1
+  done < <(git rev-list --first-parent "$SS_WORK_COMMIT" --not "${first_cc}^@" 2>/dev/null)
+
+  local entry id cc full
+  while IFS= read -r -d '' entry; do
+    [ -n "$entry" ] || continue
+    IFS=$'\x1f' read -r id cc <<<"$entry"
+    full="$(git rev-parse -q --verify "${cc}^{commit}" 2>/dev/null || true)"
+    if [ -z "$full" ] || [ -z "${on_chain[$full]+_}" ]; then
+      ss_refuse 44 promoted_series_shape "slice '${id}' cut_commit '${cc}' is not on the first-parent chain of the source pin ${SS_WORK_COMMIT}; only a commit that was a tip of the source line can be promoted"
+    fi
+  done < <(printf '%s' "$SS_DOC" | jq -j '.slices[] | .id + "\u001f" + (.cut_commit // "") + "\u0000"')
+}
+
+# SS_TARGET_ONLY / SS_TARGET_ONLY_MERGES / SS_TARGET_ONLY_OTHER -- set by
+# _ss_count_target_only below: how many commits the target holds that <source-commit> does not,
+# split in two. A MERGE commit whose tree equals the tree of one of its own parents that the
+# source holds is what landing a promoted slice by a merge commit leaves behind: it adds no
+# content, so the merged result is still a state the source line tested. Every OTHER commit --
+# a squash, a rebase, work committed to the target directly, a merge that also carried
+# something else -- means the merged result will differ from what the source line tested.
+SS_TARGET_ONLY=0
+SS_TARGET_ONLY_MERGES=0
+SS_TARGET_ONLY_OTHER=0
+_ss_count_target_only() {
+  local source_commit="$1" sha tree parents p
+  SS_TARGET_ONLY=0
+  SS_TARGET_ONLY_MERGES=0
+  SS_TARGET_ONLY_OTHER=0
+  while read -r sha tree parents; do
+    [ -n "$sha" ] || continue
+    SS_TARGET_ONLY=$((SS_TARGET_ONLY + 1))
+    local -a plist=()
+    read -r -a plist <<<"$parents"
+    local promoted_merge=0
+    if [ "${#plist[@]}" -ge 2 ]; then
+      for p in "${plist[@]}"; do
+        if [ "$(git rev-parse -q --verify "${p}^{tree}" 2>/dev/null || true)" = "$tree" ] \
+          && git merge-base --is-ancestor "$p" "$source_commit" 2>/dev/null; then
+          promoted_merge=1
+          break
+        fi
+      done
+    fi
+    if [ "$promoted_merge" -eq 1 ]; then
+      SS_TARGET_ONLY_MERGES=$((SS_TARGET_ONLY_MERGES + 1))
+    else
+      SS_TARGET_ONLY_OTHER=$((SS_TARGET_ONLY_OTHER + 1))
+    fi
+  done < <(git log --format='%H %T %P' "$SS_TARGET_COMMIT" --not "$source_commit" 2>/dev/null)
+}
+
+# ss_print_target_only_line -- the always-present disclosure of a PROMOTED series, zeros shown
+# as zeros, printed by `check` and `build`; a no-op for every other document. It is what stands
+# in for the ancestry refusal (22) a promoted series does not run: the target may hold commits
+# the source line does not, and this line says how many and of which kind.
+ss_print_target_only_line() {
+  [ "$SS_PROMOTED" -eq 1 ] || return 0
+  _ss_count_target_only "$SS_WORK_COMMIT"
+  echo "target_only=${SS_TARGET_ONLY} promoted_merges=${SS_TARGET_ONLY_MERGES} other=${SS_TARGET_ONLY_OTHER} (commits on the target that the source line does not hold; other counts every one that is not a content-free merge of a source commit, so a non-zero other means the merged result differs from what the source line tested)"
 }
 
 # ss_check_content_commit -- validates every slice's optional `content_commit`: it must resolve
@@ -1584,14 +1854,19 @@ ss_check_bar() {
         # path_field correctly but deliberately never consulted -- only added lines count here.
         while IFS=$'\t' read -r added removed path_field; do
           [ -n "$path_field" ] || continue
+          # A promoted slice is measured whole: its commit is adopted as it stands, so neither
+          # the document's not_landing (required empty) nor the standing holdback subtracts
+          # anything from what the request will show.
           local is_notland=0 nlg
-          for nlg in "${not_landing_globs[@]}" "${SS_STANDING_NOT_LANDING[@]}"; do
-            [ -n "$nlg" ] || continue
-            if _ss_path_matches_glob "$path_field" "$nlg"; then
-              is_notland=1
-              break
-            fi
-          done
+          if [ "$SS_PROMOTED" -eq 0 ]; then
+            for nlg in "${not_landing_globs[@]}" "${SS_STANDING_NOT_LANDING[@]}"; do
+              [ -n "$nlg" ] || continue
+              if _ss_path_matches_glob "$path_field" "$nlg"; then
+                is_notland=1
+                break
+              fi
+            done
+          fi
           [ "$is_notland" -eq 1 ] && continue
           files=$((files + 1))
           local is_generated=0 gg
@@ -1682,8 +1957,9 @@ ss_cmd_check() {
   ss_load_document "$1"
   ss_check_landing_mode
   ss_resolve_commits pin
-  ss_check_ancestor
+  [ "$SS_PROMOTED" -eq 1 ] || ss_check_ancestor
   ss_check_cut_commit_mode
+  ss_check_promoted_shape
   ss_check_path_glob_shapes
   ss_check_content_commit
   ss_check_no_unclaimed_deletions
@@ -1691,7 +1967,12 @@ ss_cmd_check() {
   ss_check_locked_slice_paths
   ss_check_depends_on
   echo "OK"
-  echo "target=${SS_TARGET_COMMIT} work_ref=${SS_WORK_COMMIT}"
+  if [ "$SS_PROMOTED" -eq 1 ]; then
+    echo "target=${SS_TARGET_COMMIT} source=${SS_WORK_COMMIT}"
+    ss_print_target_only_line
+  else
+    echo "target=${SS_TARGET_COMMIT} work_ref=${SS_WORK_COMMIT}"
+  fi
   echo "diff_total=${SS_DIFF_TOTAL}"
   echo "assigned=${SS_ASSIGNED} unassigned=${SS_UNASSIGNED} in_two_slices=${SS_TWO} not_landing=${SS_NOTLAND}"
   ss_print_degraded_notes
@@ -1772,6 +2053,9 @@ ss_cmd_narrow() {
   ss_load_document "$1"
   ss_check_landing_mode
   ss_resolve_commits pin
+  if [ "$SS_PROMOTED" -eq 1 ]; then
+    ss_refuse 10 document_invalid "narrow resolves path-grain slices only; a document declaring source is a promoted series, whose slices are whole commits"
+  fi
   ss_check_ancestor
   if ! printf '%s' "$SS_DOC" | jq -e 'all(.slices[]; (.cut_commit // "") == "")' >/dev/null 2>&1; then
     ss_refuse 10 document_invalid "narrow resolves path-grain slices only; a slice declaring cut_commit has no paths to narrow"
@@ -2101,6 +2385,141 @@ ss_cmd_narrow() {
         }
       }'; then
     ss_refuse 10 document_invalid "narrow could not assemble its output from this document"
+  fi
+}
+
+# ss_cmd_promote <document-path|-> -- proposes a PROMOTED series: one slice per first-parent
+# commit the source line holds and the target does not. Read-only, in `narrow`'s own shape: it
+# takes a SKELETON (the keys `check` requires, a `source` object naming the line, and no
+# slices), writes nothing, and prints one JSON object, `{"document": ..., "report": ...}`. The
+# caller owns `series_id` and `bar`, which is why this takes a document and not flags.
+#
+# The walk is `git rev-list --first-parent --reverse <target>..<source>`. The excluded side
+# follows every parent, so a commit that reached the target through a merge commit's second
+# parent is correctly left out; the included side follows first parents only, so each proposed
+# commit was itself a tip of the source line.
+#
+# Each slice takes its TITLE from the commit's subject and its ID from the first of:
+#   series     a slice of a durable series document (specs/.orchestration/slices/*.json) whose
+#              recorded `commit` is this commit -- the id the series that built it used;
+#   milestone  the ONE roadmap milestone whose `title` equals the subject;
+#   commit     `c` and the first seven hex digits of the commit (lengthened until unique).
+# An id an earlier slice of this same proposal already took falls through to `commit`, so ids
+# are unique by construction.
+ss_cmd_promote() {
+  ss_load_document "$1"
+  ss_check_landing_mode
+  if ! _ss_doc_declares_source || ! printf '%s' "$SS_DOC" | jq -e '(.source | type) == "object"' >/dev/null 2>&1; then
+    ss_refuse 10 document_invalid "promote needs a skeleton declaring source ({line, remote, branch}): the line this series takes its commits from"
+  fi
+  if ! printf '%s' "$SS_DOC" | jq -e '(.slices | type) == "array" and (.slices | length) == 0' >/dev/null 2>&1; then
+    ss_refuse 10 document_invalid "promote takes a skeleton with no slices; it proposes them from the source line's own commits"
+  fi
+  if [ "$SS_LANDING_MODE" != "pr" ]; then
+    ss_refuse 44 promoted_series_shape "a document declaring source is a promoted series and lands by requests only; landing_mode must be \"pr\" (or absent), got: ${SS_LANDING_MODE}"
+  fi
+  if ! printf '%s' "$SS_DOC" | jq -e '((.not_landing // []) | length) == 0' >/dev/null 2>&1; then
+    ss_refuse 44 promoted_series_shape "not_landing must be empty: a promoted slice adopts an existing commit whole, so nothing can be held back from it"
+  fi
+  ss_resolve_commits tip
+
+  local -a commits=()
+  mapfile -t commits < <(git rev-list --first-parent --reverse "$SS_WORK_COMMIT" --not "$SS_TARGET_COMMIT" 2>/dev/null)
+  if [ "${#commits[@]}" -eq 0 ]; then
+    echo "nothing to promote: the target ${SS_TARGET_COMMIT} already holds every first-parent commit of the source ${SS_WORK_COMMIT}"
+    return 0
+  fi
+  _ss_count_target_only "$SS_WORK_COMMIT"
+
+  local -a doc_files=()
+  shopt -s nullglob
+  doc_files=(specs/.orchestration/slices/*.json)
+  shopt -u nullglob
+  local state_file="specs/state.json"
+
+  local -A taken=()
+  local rows="" sha subject id id_source base numstat files lines added removed path_field f n hit
+  for sha in "${commits[@]}"; do
+    [ -n "$sha" ] || continue
+    subject="$(git log -1 --format=%s "$sha" 2>/dev/null)"
+
+    id=""
+    id_source=""
+    for f in "${doc_files[@]}"; do
+      hit="$(jq -r --arg c "$sha" '[.slices[]? | select((.commit // "") == $c) | .id // ""] | .[0] // ""' "$f" 2>/dev/null)"
+      if [ -n "$hit" ]; then
+        id="$hit"
+        id_source="series"
+        break
+      fi
+    done
+    if [ -z "$id" ] && [ -n "$subject" ] && [ -f "$state_file" ]; then
+      hit="$(jq -r --arg t "$subject" '
+        [ (.roadmap_milestones // [])[] | select((.title // "") == $t) | (.id | tostring) ]
+        | if length == 1 then .[0] else "" end' "$state_file" 2>/dev/null)"
+      if [ -n "$hit" ]; then
+        id="$hit"
+        id_source="milestone"
+      fi
+    fi
+    if [ -z "$id" ] || [ -n "${taken[$id]+_}" ]; then
+      n=7
+      id="c${sha:0:n}"
+      while [ -n "${taken[$id]+_}" ] && [ "$n" -lt "${#sha}" ]; do
+        n=$((n + 1))
+        id="c${sha:0:n}"
+      done
+      id_source="commit"
+    fi
+    taken["$id"]=1
+
+    # Size: this commit against its own first parent -- the previous proposed commit, or for
+    # the first one the commit it was made on. A root commit is measured against the empty tree.
+    base="$(git rev-parse -q --verify "${sha}^1" 2>/dev/null || true)"
+    [ -n "$base" ] || base="$(git hash-object -t tree /dev/null)"
+    files=0
+    lines=0
+    numstat="$(git diff --numstat "$base" "$sha" 2>/dev/null || true)"
+    if [ -n "$numstat" ]; then
+      # shellcheck disable=SC2034 # removed positions path_field; only added lines are counted.
+      while IFS=$'\t' read -r added removed path_field; do
+        [ -n "$path_field" ] || continue
+        files=$((files + 1))
+        [[ "$added" =~ ^[0-9]+$ ]] && lines=$((lines + added))
+      done <<<"$numstat"
+    fi
+
+    rows+="${id}"$'\x1f'"${sha}"$'\x1f'"${subject}"$'\x1f'"${id_source}"$'\x1f'"${files}"$'\x1f'"${lines}"$'\x1e'
+  done
+
+  if ! printf '%s' "$rows" | jq -Rs \
+    --slurpfile doc <(printf '%s' "$SS_DOC") \
+    --arg target "$SS_TARGET_COMMIT" --arg source "$SS_WORK_COMMIT" \
+    --argjson target_only "$SS_TARGET_ONLY" --argjson merges "$SS_TARGET_ONLY_MERGES" \
+    --argjson other "$SS_TARGET_ONLY_OTHER" '
+      $doc[0] as $d
+      | [ split("\u001e")[] | select(length > 0) | split("\u001f")
+          | {id: .[0], commit: .[1], title: .[2], id_source: .[3],
+             files: (.[4] | tonumber), lines: (.[5] | tonumber)} ] as $rows
+      | {
+          document: (
+            $d
+            | .source.commit = $source
+            | .slices = [ $rows[] | {id, title, cut_commit: .commit, state: "proposed"} ]
+          ),
+          report: {
+            target: $target,
+            source: ($d.source + {commit: $source}),
+            counts: {
+              commits: ($rows | length),
+              target_only: $target_only,
+              promoted_merges: $merges,
+              other: $other
+            },
+            slices: $rows
+          }
+        }'; then
+    ss_refuse 10 document_invalid "promote could not assemble its output from this document"
   fi
 }
 
@@ -2574,13 +2993,15 @@ ss_cmd_build() {
   ss_load_document "$input_path"
   ss_check_landing_mode
   ss_resolve_commits pin
-  ss_check_ancestor
+  [ "$SS_PROMOTED" -eq 1 ] || ss_check_ancestor
   ss_check_cut_commit_mode
+  ss_check_promoted_shape
   ss_check_path_glob_shapes
   ss_check_content_commit
   ss_check_no_unclaimed_deletions
   ss_check_assignment_and_globs
   ss_check_locked_slice_paths
+  ss_print_target_only_line
   ss_print_degraded_notes
   ss_print_standing_line
   ss_print_unfinished_milestone_notes
@@ -2622,7 +3043,7 @@ ss_cmd_build() {
       continue
     fi
 
-    local parent="" base_slice="" tree=""
+    local parent="" base_slice="" tree="" adopted_commit=""
     if [ -n "${SS_CUT_PARENT[$id]+_}" ]; then
       # 880: a commit-cut slice's BUILD-TIME chaining is positional among the document's own
       # cut_commit-bearing ids (SS_CUT_IDS, set by ss_check_cut_commit_mode), never
@@ -2639,7 +3060,9 @@ ss_cmd_build() {
         cut_predecessor="$cid"
       done
       if [ -z "$cut_predecessor" ]; then
-        parent="$SS_TARGET_COMMIT"
+        # SS_CUT_PARENT holds the target for a cut series' first slice, and for a promoted one
+        # the point its commit left the target's history (_ss_first_cut_base).
+        parent="${SS_CUT_PARENT[$id]}"
       else
         local pred_commit="${commit_for[$cut_predecessor]:-}"
         if [ -z "$pred_commit" ]; then
@@ -2654,7 +3077,14 @@ ss_cmd_build() {
       fi
       local cc
       cc="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .cut_commit // ""')"
-      tree="$(ss_cut_commit_tree "$id" "$cc")"
+      if [ "$SS_PROMOTED" -eq 1 ]; then
+        # ADOPT, never build: a promoted slice's commit IS its cut_commit. No tree is cut and
+        # no commit object is written; only the slice's ref is created, below, at a commit the
+        # source line already holds.
+        adopted_commit="$(git rev-parse -q --verify "${cc}^{commit}")"
+      else
+        tree="$(ss_cut_commit_tree "$id" "$cc")"
+      fi
     else
       local -a deps
       mapfile -d '' -t deps < <(printf '%s' "$SS_DOC" | jq -j --arg id "$id" '
@@ -2709,13 +3139,21 @@ ss_cmd_build() {
     local title
     title="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .title // ""')"
     local new_commit
-    new_commit="$(printf '%s\n' "$title" | git commit-tree "$tree" -p "$parent")"
+    if [ -n "$adopted_commit" ]; then
+      new_commit="$adopted_commit"
+    else
+      new_commit="$(printf '%s\n' "$title" | git commit-tree "$tree" -p "$parent")"
+    fi
 
     local ref="refs/heads/slice/${series_id}/${id}"
-    local old
+    local old ref_was_there=0
     old="$(git rev-parse -q --verify "$ref" 2>/dev/null || true)"
     if [ -z "$old" ]; then
       old="$(printf '0%.0s' $(seq 1 "${#SS_TARGET_COMMIT}"))"
+    elif [ "$old" = "$new_commit" ]; then
+      # Only an adopted commit can already be where its ref points: a built commit is a new
+      # object every invocation. The ref move is then a no-op and is reported as one.
+      ref_was_there=1
     fi
 
     if [ -n "${SS_TEST_PRE_SWAP_HOOK:-}" ] && [ -x "${SS_TEST_PRE_SWAP_HOOK}" ]; then
@@ -2767,7 +3205,15 @@ ss_cmd_build() {
 
     ss_write_pr_body_if_absent "$series_id" "$id" "$title"
 
-    echo "SLICE ${id} built commit=${new_commit} ref=${ref} base_commit=${parent} base_slice=${base_slice:--}"
+    if [ -n "$adopted_commit" ]; then
+      if [ "$ref_was_there" -eq 1 ]; then
+        echo "SLICE ${id} adopted commit=${new_commit} ref=${ref} base_commit=${parent} base_slice=${base_slice:--} (ref already at that commit; no-op)"
+      else
+        echo "SLICE ${id} adopted commit=${new_commit} ref=${ref} base_commit=${parent} base_slice=${base_slice:--}"
+      fi
+    else
+      echo "SLICE ${id} built commit=${new_commit} ref=${ref} base_commit=${parent} base_slice=${base_slice:--}"
+    fi
     last_built_commit="$new_commit"
     last_built_id="$id"
   done
@@ -2816,7 +3262,7 @@ ss_cmd_build() {
 
 # _ss_cut_base_for <id> -- the commit a cut_commit-bearing slice's own content is measured
 # AGAINST: the immediately-preceding cut_commit-bearing slice's own cut_commit in DOCUMENT
-# order, or SS_TARGET_COMMIT when this is the first. Recomputed from SS_DOC here rather than
+# order, or _ss_first_cut_base when this is the first. Recomputed from SS_DOC here rather than
 # read out of SS_CUT_PARENT, because the callers that need it (`status`, `reconcile`) never run
 # ss_check_cut_commit_mode and so never populate that map. ss_check_cut_commit_mode's own
 # chaining is unchanged and still authoritative for the ancestry/ordering refusals.
@@ -2827,7 +3273,7 @@ _ss_cut_base_for() {
     cc="$(printf '%s' "$SS_DOC" | jq -r --arg id "$cur" '.slices[] | select(.id == $id) | .cut_commit // ""')"
     [ -n "$cc" ] || continue
     if [ "$cur" = "$id" ]; then
-      printf '%s' "${prev:-$SS_TARGET_COMMIT}"
+      printf '%s' "${prev:-$(_ss_first_cut_base "$cc")}"
       return 0
     fi
     prev="$cc"
@@ -3903,6 +4349,11 @@ ss_main() {
       [ "$#" -ge 1 ] || ss_usage
       ss_cmd_narrow "$1"
       ;;
+    promote)
+      shift
+      [ "$#" -ge 1 ] || ss_usage
+      ss_cmd_promote "$1"
+      ;;
     build)
       shift
       local only_id=""
@@ -3957,10 +4408,10 @@ ss_main() {
       ss_cmd_series_find "$@"
       ;;
     "")
-      ss_refuse 2 usage_error "no subcommand given; expected one of: check, narrow, build, status, defer, abandon, reconcile, landing-mode, series-find, merge-up"
+      ss_refuse 2 usage_error "no subcommand given; expected one of: check, narrow, promote, build, status, defer, abandon, reconcile, landing-mode, series-find, merge-up"
       ;;
     *)
-      ss_refuse 2 usage_error "unknown subcommand '${sub}'; expected one of: check, narrow, build, status, defer, abandon, reconcile, landing-mode, series-find, merge-up"
+      ss_refuse 2 usage_error "unknown subcommand '${sub}'; expected one of: check, narrow, promote, build, status, defer, abandon, reconcile, landing-mode, series-find, merge-up"
       ;;
   esac
 }

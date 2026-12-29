@@ -239,56 +239,56 @@ read of each call's jq filter.
 
 ---
 
-### Phase 2: `slice-series.sh` proposes, validates and adopts a promoted series [NOT STARTED]
+### Phase 2: `slice-series.sh` proposes, validates and adopts a promoted series [COMPLETED]
 
 **Goal**: A document declaring `source` is proposed by `promote`, accepted by `check`, and built by
 `build` as refs at the source line's own commits, with no commit object created; a document
 declaring no `source` is checked and built exactly as before.
 
 **Tasks**:
-- [ ] Header: add `promote` to SUBCOMMANDS, the top-level `source` object to the schema (with
+- [x] Header: add `promote` to SUBCOMMANDS, the top-level `source` object to the schema (with
       what `cut_commit` means under it), and codes 44 and 45 wherever the exit codes are listed.
-      State the current design only.
-- [ ] Resolver: one parameterized helper behind `ss_resolve_target_commit` and a new source
+      State the current design only. *(completed)*
+- [x] Resolver: one parameterized helper behind `ss_resolve_target_commit` and a new source
       resolver (remote-tracking ref, then the local branch, then the recorded commit; under `pin`
       the recorded commit first). In `ss_resolve_commits`, when the document has `source`, set
       `SS_WORK_COMMIT` from it and refuse `45 source_unresolvable` when it does not resolve. The
-      two `work_ref` resolvers stay untouched.
-- [ ] Validation for a document with `source`, in both `check` and `build`: skip
+      two `work_ref` resolvers stay untouched. *(completed)*
+- [x] Validation for a document with `source`, in both `check` and `build`: skip
       `ss_check_ancestor`; in `ss_check_cut_commit_mode` skip the target-is-an-ancestor arm of
       `37` and keep its on-history arm and `38` (PD7); add one function refusing
       `44 promoted_series_shape`, by a message naming which rule failed, unless `landing_mode`
       resolves to `pr`, every slice declares `cut_commit` on the pin's first-parent chain, no
-      slice declares `paths`, `old_path_claims` or `content_commit`, and `not_landing` is empty.
-- [ ] Print the target-only disclosure on every `check` and `build` of such a document, zeros
+      slice declares `paths`, `old_path_claims` or `content_commit`, and `not_landing` is empty. *(completed: 37/38/39 run first, then the 44 gate; narrow also refuses a promoted document (10))*
+- [x] Print the target-only disclosure on every `check` and `build` of such a document, zeros
       shown as zeros: the count of commits in `<pin>..<target>`, split into merge commits whose
-      tree equals a source-chain commit's tree and all others.
-- [ ] Bar measurement for a promoted slice: the commit's whole diff with no holdback subtracted
+      tree equals a source-chain commit's tree and all others. *(completed)*
+- [x] Bar measurement for a promoted slice: the commit's whole diff with no holdback subtracted
       (nothing is held back from an adopted commit), from the previous slice's `cut_commit`, or
       for the first slice from the merge base of the target and its `cut_commit`. Put that base
-      in one helper; Phase 3's content test reuses it.
-- [ ] `build`: in the commit-cut arm, when the document has `source`, the slice's commit is its
+      in one helper; Phase 3's content test reuses it. *(completed: one helper, _ss_first_cut_base, read by the bar, build's base_commit and _ss_cut_base_for)*
+- [x] `build`: in the commit-cut arm, when the document has `source`, the slice's commit is its
       `cut_commit`; no `ss_cut_commit_tree`, no `commit-tree`. The compare-and-swap, the document
       update, `base_slice` and the body write stay shared. Report `SLICE <id> adopted ...`; a ref
-      already at that commit is a reported no-op.
-- [ ] `promote <document-path|->` (PD1): read-only. Resolve and record `source.commit`; walk
+      already at that commit is a reported no-op. *(completed: the first slice's base_commit is the helper's value, not the target tip)*
+- [x] `promote <document-path|->` (PD1): read-only. Resolve and record `source.commit`; walk
       `git rev-list --first-parent --reverse <target>..<source>`; emit one `cut_commit` slice per
       commit, title the commit subject, id by first match of a durable series document slice
       whose `commit` equals the sha, the one milestone whose `title` equals the subject, then
       `c<7 hex>` (also the fallback when an id would repeat). Report per-commit size, id
       provenance and the target-only counts. Zero commits prints `nothing to promote`. A skeleton
       carrying slices, or no `source`, refuses `10 document_invalid`; no document argument is a
-      usage error (2), as for `narrow`.
-- [ ] Fixture A tests: with no `source` in the document, a `pr` document and a stack-mode
+      usage error (2), as for `narrow`. *(completed)*
+- [x] Fixture A tests: with no `source` in the document, a `pr` document and a stack-mode
       document against one target each `check` and `build` as today, and `build` creates one new
-      commit object per slice.
-- [ ] Fixture B tests: a stack line N commits ahead of the pr line; `promote` emits N slices whose
+      commit object per slice. *(completed)*
+- [x] Fixture B tests: a stack line N commits ahead of the pr line; `promote` emits N slices whose
       `cut_commit` values are that line's own shas in order; after `build` each ref equals its
-      sha, the repository's commit-object count is unchanged, and a second `build` is a no-op.
-- [ ] Refusal tests: 44 for each rule, 45, and `check` accepting a promoted document after a
-      merge-commit landing has left the target outside the source's ancestry.
-- [ ] Re-run the static forbidden-verb assertion; the additions use `rev-list`, `merge-base`,
-      `diff` and `update-ref` only.
+      sha, the repository's commit-object count is unchanged, and a second `build` is a no-op. *(completed)*
+- [x] Refusal tests: 44 for each rule, 45, and `check` accepting a promoted document after a
+      merge-commit landing has left the target outside the source's ancestry. *(completed: asserted a third time, after the new cases)*
+- [x] Re-run the static forbidden-verb assertion; the additions use `rev-list`, `merge-base`,
+      `diff` and `update-ref` only. *(completed)*
 
 **Timing**: 3 hours
 
