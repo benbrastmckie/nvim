@@ -351,7 +351,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "Metadata file schema for subagent returns",
-      "line_count": 1239,
+      "line_count": 1278,
       "keywords": [
         "format",
         "metadata",

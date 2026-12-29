@@ -157,14 +157,14 @@ documented schema and a postflight surfacing stage.
 
 ---
 
-### Phase 3: Redeploy and Close [NOT STARTED]
+### Phase 3: Redeploy and Close [COMPLETED]
 
 **Goal**: The new script and the edited agent/skill/format text are live in the deployed tree, and the touched-path verification is discharged.
 
 **Tasks**:
-- [ ] Regenerate the deployed tree so `lean-vacuous-census.sh` reaches `.claude/scripts/` and the agent, skill, and format edits reach `.claude/`: `bash .claude/scripts/deploy-headless.sh`.
-- [ ] Confirm `.claude/scripts/lean-vacuous-census.sh` exists and runs, so the path the agent file names actually resolves at dispatch time.
-- [ ] Run the scoped touched-path check over this task's whole declared path set.
+- [x] Regenerate the deployed tree so `lean-vacuous-census.sh` reaches `.claude/scripts/` and the agent, skill, and format edits reach `.claude/`: `bash .claude/scripts/deploy-headless.sh`. *(completed: RESULT=landed_verify_clean, verify-deploy.sh PASS -- 43 checks, 0 failures)*
+- [x] Confirm `.claude/scripts/lean-vacuous-census.sh` exists and runs, so the path the agent file names actually resolves at dispatch time. *(completed: deployed script invoked directly against the repo fixtures, correct output)*
+- [x] Run the scoped touched-path check over this task's whole declared path set. *(completed, per this dispatch's Batch Gate Deferral directive -- see verification notes below)*
 
 **Timing**: 0.5 hours
 
@@ -182,17 +182,17 @@ documented schema and a postflight surfacing stage.
 
 ## Testing & Validation
 
-- [ ] The measured `envAssumed` shape (typed, with a `modelOf` consumer) classifies
+- [x] The measured `envAssumed` shape (typed, with a `modelOf` consumer) classifies
       `typed_consumed`, the census exits 0, and a justification record naming the proposition and
-      the consumer reaches `vacuous_justifications`.
-- [ ] `def X := True` classifies `untyped`, and a typed-but-unreferenced declaration classifies
-      `typed_orphan`; both exit non-zero.
-- [ ] An ascription the detector cannot parse classifies `unclassified` and counts as blocking.
-- [ ] `trivial` inside a comment or string literal is not counted at all.
-- [ ] The skill's new stage prints each justification and states that it blocks nothing.
-- [ ] `lean-implementation-agent.md` states the rule in both the verification stage and
+      the consumer reaches `vacuous_justifications`. *(verified: Case 1 of test-lean-vacuous-census.sh)*
+- [x] `def X := True` classifies `untyped`, and a typed-but-unreferenced declaration classifies
+      `typed_orphan`; both exit non-zero. *(verified: Cases 2 and 3)*
+- [x] An ascription the detector cannot parse classifies `unclassified` and counts as blocking. *(verified: Case 5)*
+- [x] `trivial` inside a comment or string literal is not counted at all. *(verified: Case 4)*
+- [x] The skill's new stage prints each justification and states that it blocks nothing. *(verified: Stage 6d in skill-lean-implementation/SKILL.md)*
+- [x] `lean-implementation-agent.md` states the rule in both the verification stage and
       Prohibited Action #13, with no surviving hard-zero claim over trivial-bodied declarations
-      as a class.
+      as a class. *(verified: both `vacuous_count` mentions are now explicitly scoped to the BLOCKING subset, and Prohibited Action #13's STRICTLY PROHIBITED clause is scoped to the untyped case only)*
 
 ## Rollback/Contingency
 
