@@ -1,0 +1,26 @@
+{
+  "task_number": 813,
+  "phase": "plan",
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Authored a light-tier three-phase plan for the nix clean-tree recommendation. Phase 1 verifies the untracked-.nix/configurationRevision claims empirically and writes both guides plus their registration descriptions and line_count; Phase 2 lands rules/nix.md and nix-preflight.sh with before/after cost measurement run against the source-store copy; Phase 3 redeploys under a __WHOLE_TREE__ claim and confirms reproduction. All four described edit sites are in scope; agents/nix-implementation-agent.md stays out.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/813_nix_clean_tree_before_rebuild_recommendation/plans/01_clean-tree-before-rebuild.md",
+      "summary": "Light-tier 3-phase plan: verify claims and write the two guides, land the two recurring sites with cost measurement, then redeploy and confirm reproduction."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Four edit sites were named in the description, the site choice is now made and ordered, and the one unverified claim is scheduled as Phase 1's own first task rather than assumed.",
+    "evidence": [
+      "The description's grep-verified gap was re-confirmed at HEAD in both guides and rules/nix.md",
+      "Tier Justification selectors were run once per phase over each phase's whole declared path set",
+      "validate-artifact.sh reports PASS with one warning (light-tier size target only)"
+    ]
+  },
+  "dispatch_seq": 13
+}

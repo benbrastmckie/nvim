@@ -21,7 +21,7 @@ next_project_number: 938
 
 ### Extensions
 
-935 [NOT STARTED] — Make the vacuous-definition check distinguish a load-bearing...
+935 [PLANNING] — Make the vacuous-definition check distinguish a load-bearing...
 
 ### Neovim
 
@@ -29,27 +29,27 @@ next_project_number: 938
 
 ### Orchestrator
 
-815 [NOT STARTED] — Local build safety: refuse to start under a memory threshold,...
-934 [NOT STARTED] — Give the owed-verification ledger a resolver for the eight...
+815 [RESEARCHING] — Local build safety: refuse to start under a memory threshold,...
+934 [PLANNING] — Give the owed-verification ledger a resolver for the eight...
 
 ### Cloud Offload
 
-887 [NOT STARTED] — Rebuild the stale warm image that blocks every offload build,...
+887 [RESEARCHING] — Rebuild the stale warm image that blocks every offload build,...
   └─ 883 [NOT STARTED] — Offload run mechanics: replay gate follows the batch list,...
     └─ 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 
 ### Nix Extension
 
-813 [NOT STARTED] — Recommend a clean git tree before a NixOS rebuild in the nix...
+813 [PLANNED] — Recommend a clean git tree before a NixOS rebuild in the nix...
 
 ### Per Task Challenge Snapshot Slots
 
-936 [NOT STARTED] — Give each task its own challenge snapshot slot
+936 [RESEARCHING] — Give each task its own challenge snapshot slot
 
 ## Tasks
 
 ### 936. Give each task its own challenge snapshot slot
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: Per-task challenge snapshot slots
 - **Dependencies**: None
@@ -59,7 +59,7 @@ next_project_number: 938
 ---
 
 ### 935. Make the vacuous-definition check distinguish a load-bearing trivial proof from a placeholder
-- **Status**: [NOT STARTED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
@@ -79,7 +79,7 @@ Done when: a load-bearing trivial proof can reach implemented status with its ju
 ---
 
 ### 934. Give the owed-verification ledger a resolver for the eight non-Lean path classes
-- **Status**: [NOT STARTED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
@@ -97,7 +97,7 @@ Done when: a task touching only non-Lean paths either discharges its owed rows a
 ---
 
 ### 887. Rebuild the stale warm image that blocks every offload build, and detect staleness before renting
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: None
@@ -126,7 +126,7 @@ DONE WHEN. A rented build starts and reaches its first module on the rebuilt ima
 
 ### 883. Offload run mechanics: replay gate follows the batch list, image retention, a non-Lake target, and a declared solving site
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #887 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #887 (researching)
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 887
@@ -150,7 +150,7 @@ DONE WHEN. Each part's cases pass in the suites with a stub provider where one a
 ---
 
 ### 815. Local build safety: refuse to start under a memory threshold, and never resume a build its operator halted
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 533
@@ -179,10 +179,11 @@ DONE WHEN. A local build refuses to start under the threshold, with the derivati
 ---
 
 ### 813. Recommend a clean git tree before a NixOS rebuild in the nix extension
-- **Status**: [NOT STARTED]
+- **Status**: [PLANNED]
 - **Task Type**: nix
 - **Topic**: nix-extension
 - **Dependencies**: None
+- **Plan**: [813_nix_clean_tree_before_rebuild_recommendation/plans/01_clean-tree-before-rebuild.md]
 
 **Description**: Make the nix extension recommend a clean git tree before a NixOS rebuild, so the user does not have to ask for a commit each time.
 
