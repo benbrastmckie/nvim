@@ -171,19 +171,19 @@ re-reading the existing guard-path `push_slice_stack` block and the `mint_grant_
 
 ---
 
-### Phase 3: Redeploy and close verification [NOT STARTED]
+### Phase 3: Redeploy and close verification [COMPLETED]
 
 **Goal**: the deployed `.claude/` tree carries the fix, so a typed `/slice --stack` reads a
 wrapper that can spend its own grant.
 
 **Tasks**:
-- [ ] Run `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout` parameter
+- [x] Run `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout` parameter
       raised to 600000), per the dispatch's deploy-freshness remedy and
-      `context/patterns/external-process-wait.md` Rule 1.
-- [ ] Confirm the deployed wrapper mirror now contains `push_slice_stack`, i.e. it matches the
-      source store.
-- [ ] Record the deploy's own RESULT= marker rather than launching a second standalone
-      full-battery run to re-diagnose any finding it reports.
+      `context/patterns/external-process-wait.md` Rule 1. *(completed: RESULT=landed_verify_clean, 43 checks, 0 failures)*
+- [x] Confirm the deployed wrapper mirror now contains `push_slice_stack`, i.e. it matches the
+      source store. *(completed: diff -q against both source-store files reported no differences)*
+- [x] Record the deploy's own RESULT= marker rather than launching a second standalone
+      full-battery run to re-diagnose any finding it reports. *(completed: RESULT=landed_verify_clean recorded; no standalone full battery launched)*
 
 **Timing**: 0.25 hours
 
