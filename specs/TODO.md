@@ -34,7 +34,7 @@ next_project_number: 938
 
 ### Cloud Offload
 
-887 [RESEARCHING] — Rebuild the stale warm image that blocks every offload build,...
+887 [BLOCKED] — Rebuild the stale warm image that blocks every offload build,...
   └─ 883 [NOT STARTED] — Offload run mechanics: replay gate follows the batch list,...
     └─ 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 
@@ -98,7 +98,7 @@ Done when: a task touching only non-Lean paths either discharges its owed rows a
 ---
 
 ### 887. Rebuild the stale warm image that blocks every offload build, and detect staleness before renting
-- **Status**: [RESEARCHING]
+- **Status**: [BLOCKED]
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: None
@@ -127,7 +127,7 @@ DONE WHEN. A rented build starts and reaches its first module on the rebuilt ima
 
 ### 883. Offload run mechanics: replay gate follows the batch list, image retention, a non-Lake target, and a declared solving site
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #887 (researching)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #887 (blocked)
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 887

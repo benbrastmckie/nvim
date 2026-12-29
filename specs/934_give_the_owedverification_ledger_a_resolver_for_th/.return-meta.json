@@ -1,0 +1,11 @@
+{
+  "status": "in_progress",
+  "artifacts": [],
+  "metadata": {
+    "session_id": "sess_1798525808_ee5d4b_934",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 16
+}

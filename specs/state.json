@@ -5,7 +5,7 @@
     {
       "project_number": 887,
       "project_name": "offload_warm_image_stale_blocks_every_build",
-      "status": "researching",
+      "status": "blocked",
       "task_type": "meta",
       "description": "Rebuild the stale warm image that stops every offload build in the consuming repository, and make that staleness visible before a machine is rented.\n\nEFFICIENCY CLASS: (b) bounded cost -- one image rebuild, priced in item 1, and a staleness check once per offload run.\n\nWHY. Paid cloud offload against `/home/benjamin/Projects/Sapience/sapience-hackathon` cannot start a build. The warm image is stale, so Lake re-materializes every dependency, and the cvc5 native binary that `scripts/check-pins.sh` requires is never built for a target that does not itself invoke cvc5. `check-pins.sh` therefore refuses the build for any target.\n\nMEASURED. Four genuine rentals spent 1.7724 USD inside the standing ceiling; each destroyed its machine and leaked nothing; each was blocked before any stage call by this one cause. Because of it, the end-to-end takeover confirmation is a recorded exclusion: `--attach`, `--fetch` and the salvaging deadline pass their suites and have never run against a real machine.\n\nEDIT TARGETS (under `agent-system/extensions/solver/`): `scripts/solver-offload-snapshot.sh`, `scripts/solver-offload-preflight.sh`, `context/project/solver/domain/cloud-offload.md`. Redeploy to the consuming repository as well.\n\nSCOPE.\n1. Rebuild the image with `solver-offload-snapshot.sh --create`. One rebuild bills about one hour, roughly 0.443 USD at the recorded rate: confirm the current price before spending.\n2. Show `check-pins.sh` accepting a build on the rebuilt image for a target that does not invoke cvc5. That is the case that failed.\n3. Make the failure legible before it costs a rental: decide where a missing or stale image is detected (preflight, or the first batch failing fast) and record the choice with its reason.\n4. Run the takeover confirmation the exclusion owed: one real run per takeover entrance, driver killed on purpose, completed through `--attach` and through `--fetch`.\n\nBOUNDARY. Image content and retention by measurement belong to task 883. Rebuild only what makes a build start, measure what item 1 costs, and leave the retention rule there.\n\nDONE WHEN. A rented build starts and reaches its first module on the rebuilt image; `check-pins.sh` is shown accepting a non-cvc5 target there; the detection decided in item 3 is implemented; the takeover confirmation has run on a real machine with its result recorded.",
       "topic": "cloud-offload",
@@ -15,7 +15,7 @@
         "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md"
       ],
       "created": "2026-12-17T07:23:17Z",
-      "last_updated": "2026-12-29T06:30:49Z",
+      "last_updated": "2026-12-29T06:41:06Z",
       "audit_verdict": {
         "proposal": {
           "id": "offload_warm_image_stale_blocks_every_build",
@@ -48,7 +48,11 @@
       "dependencies": [],
       "dependency_rationale": {},
       "title": "Rebuild the stale warm image that blocks every offload build, and detect staleness before renting",
-      "session_id": "sess_1798525808_ee5d4b_887"
+      "session_id": "sess_1798525808_ee5d4b",
+      "blocked_cause": {
+        "kind": "failed",
+        "detail": "task #887 (research) dispatch reported verdict=failed (dispatch_seq=15)"
+      }
     },
     {
       "project_number": 883,
