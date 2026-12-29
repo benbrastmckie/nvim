@@ -68,8 +68,10 @@ remembered-mode record binds the other line's series.
 and the in-flight-series candidate set offered at STEP 2's target prompt is built by PROBING
 every declared line, never by a single work-ref-only glob:
 
-1. Enumerate `batch_admission_landing_lines .` — the declared array of `{id, remote, branch,
-   mode}` entries, with `mode` already canonicalized `"stack"` -> `"squash"` on read.
+1. Enumerate `batch_admission_landing_lines .` — the declared array, one entry per branch:
+   `{id, remote, branch, mode, modes}` and, on a request line that takes another line's
+   commits, `source`. `modes` is the canonical list of modes the branch is the declared target
+   of (`"stack"` read as `"squash"`), and `mode` is its first member.
 2. For each declared `(remote, branch)` pair, run
    `slice-series.sh series-find --work-ref <work_ref> --target <remote>/<branch>`. Every result
    other than `series=none` is offered as its own `continue <series_id>` candidate, one per
@@ -105,10 +107,13 @@ evaluated, every ready one is drafted as a slice, and a refusing candidate is re
 clause and blocks nothing. The modes differ in what is PUSHED, never in which content belongs to
 which slice.
 
-**The cut is from the pinned work commit.** `check` and `build` resolve `work_ref.commit` — the
-commit fixed when the series was approved — before `work_ref.name`, so a commit landing on the
-work ref mid-run changes nothing about an already-approved series. `status`, `next` and
-`reconcile` resolve the moving tip instead: they report current reality.
+**The cut is from the pin.** `check` and `build` resolve `work_ref.commit` — the commit fixed
+when the series was approved — before `work_ref.name`, so a commit landing on the work ref
+mid-run changes nothing about an already-approved series. `status`, `next` and `reconcile`
+resolve the moving tip instead: they report current reality. A promoted series (below) has the
+same two resolutions over a different object: its pin is `source.commit`, the source line's tip
+at approval, and its moving tip is the live source line. In every series the pin is the commit
+`check` and `build` validated against, and it is what the `--pr` push grant binds to.
 
 ## `--stack`
 
@@ -165,13 +170,14 @@ normally is. A target already an ancestor of the work ref is a reported no-op th
 | Who pushes it | The command itself, inside the NEXT typed `/slice --pr` invocation — the one that follows the build invocation which minted this grant. |
 | Under what grant | The series-scoped `push_slice_series` class, minted by a typed `/slice --pr`. |
 | How many typed lines per series | ONE — `/slice --pr` itself, which mints one grant per unmerged slice and performs every one of those pushes in that same invocation. |
-| What marks a slice merged | The same `reconcile` content test as `--stack`, plus the forge's own state once a request is opened. |
+| What marks a slice merged | The same `reconcile` content test as `--stack`, plus the forge's own state once a request is opened. A promoted series is judged by ancestry instead; see "Promoted Series". |
 | Requests opened | One per pushed slice, in the same run. `gh pr create` / `glab mr create` are not hook-guarded, so no grant is consumed when a request is opened — the prohibition on an agent opening one holds by rule, not by hook. |
 
 **The grant.** `push_slice_series` is a new action class, not a new grammar form on an existing
 one. Its stored `REF` is the wildcard pattern `slice/<series_id>/*`, matched against a concrete
-ref at consume time; its `HEAD_SHA` binds to the series' PINNED WORK COMMIT, resolved from that
-series' own document by `pg_series_pinned_commit`, identically at mint and match time.
+ref at consume time; its `HEAD_SHA` binds to the series' PIN — the pinned work commit, or for a
+promoted series the pinned source commit — resolved from that series' own document by
+`pg_series_pinned_commit`, identically at mint and match time.
 
 A `push_branch` grant could never have carried that wildcard, for two independent reasons:
 `git rev-parse refs/heads/slice/<series>/*` resolves to nothing, so such a grant cannot mint at
@@ -207,6 +213,122 @@ predecessor merges, its dependents' open requests must be retargeted to the targ
 INDEPENDENT slice bases on the target directly and carries none of that cost. A ten-slice
 dependent chain therefore costs up to nine retargets over the series' life; a ten-slice
 independent set costs none.
+
+## Promoted Series
+
+A `--pr` series is *promoted* when its slices are another declared line's existing commits
+rather than content cut from the work ref. It exists so that the commits a stack line tested are
+the commits a release line reviews: the same objects, not a rebuild of their content.
+
+**The trigger is the declaration, and only the declaration.** The target's own `landing_lines`
+entry carries `source`, naming another declared line's `id`, and the resolved mode is `pr`.
+No flag selects it, so `/slice --pr` and `/slice --stack` are the whole typed surface in a
+repository with a source line and in one without. A `source` that is not a string, names no
+declared line, or names its own line is refused by name at STEP 2 and never read as "no source":
+the fall-back would open the work ref's whole history against a line declared to take another
+line's commits.
+
+**The series document says which kind it is.** A promoted document carries one more top-level
+object, shaped like `target`:
+
+```json
+"target":   { "remote": "origin", "branch": "integration/release-line", "commit": "" },
+"source":   { "line": "dev", "remote": "origin", "branch": "integration/dev", "commit": "<pin>" },
+"work_ref": { "name": "integration/work", "commit": "<sha>" },
+"landing_mode": "pr", "not_landing": [],
+"slices": [ { "id": "W1", "title": "<commit subject>", "cut_commit": "<the source line's own sha>", "state": "proposed" } ]
+```
+
+`source` is written once, at the first durable write, on the same footing as `landing_mode`.
+`build`, `status` and `reconcile` read the document and never re-read the declaration.
+
+| Object | What it means in a promoted series |
+|---|---|
+| `work_ref` | The branch `/slice` was typed on — its meaning for identity in every series. `series-find`, `reconcile`'s currency test and the grant's mint key on it. Its tree is never read. |
+| `source` | Where the commits come from. Resolved exactly as a target is: the remote-tracking ref, then the local branch, then the recorded commit. What is promoted is therefore what was pushed. |
+| `source.commit` | The pin: the source line's tip when the series was approved. `check` and `build` validate against it; a commit landing on the source line afterwards belongs to the next series. |
+| a slice's `cut_commit` | The commit the slice adopts. It must be on the pin's first-parent chain, so each slice was itself a tip of the source line. |
+
+**Proposing.** `slice-series.sh promote` takes a skeleton (the document's top-level keys, a
+`source`, no slices) and emits one slice per commit of
+`git rev-list --first-parent --reverse <target>..<source>`. The excluded side follows every
+parent, so a commit that reached the target through a merge commit's second parent is left out.
+A title is the commit's subject. An id is the first of: the id a durable series document
+recorded for that commit; the one roadmap milestone titled by that subject; `c` and seven hex
+digits of the commit. Slices may be any ordered subsequence of the chain, so folding two
+adjacent commits into one request, or promoting only a prefix, is an edit to the candidate and
+needs no mechanism of its own.
+
+**Adopt, not build.** `build` sets a promoted slice's `commit` to its `cut_commit` and creates
+`slice/<series_id>/<id>` there by the same three-argument compare-and-swap every slice ref
+moves by. No tree is cut and no commit object is written. Pushing such a branch sends a ref to
+commits the remote already holds wherever the source line is itself pushed. A ref already at
+its commit is a reported no-op. Nothing is held back from an adopted commit, which is why a
+promoted document must declare an empty `not_landing` and no `paths`, `old_path_claims` or
+`content_commit` (`44 promoted_series_shape`).
+
+**The ancestry refusal does not apply.** A cut series refuses `22 target_not_ancestor` when the
+target holds a commit the work ref does not. A promoted series reaches that state as soon as one
+slice lands by a merge commit, and it is the healthy state, so neither that test nor the
+matching arm of `37` runs. In its place `check` and `build` print one line, zeros shown as
+zeros: `target_only=<n> promoted_merges=<m> other=<k>`. A promoted merge is a merge commit whose
+tree equals the tree of a parent the source holds — what landing a slice by a merge commit
+leaves. Every other target-only commit is counted under `other`, and a non-zero `other` means
+the merged result will differ from what the source line tested.
+
+**Ancestry, not content.** `merged` means, for a promoted slice, that its commit is in the
+target's ancestry — nothing else. `status` reports it with one extra trailing field,
+`landed=<ancestry|content|no>`, and `rebuild_due=no` and `own_path_drift=no` always: an adopted
+commit is an existing object, so nothing can drift and there is nothing to re-derive.
+`reconcile` marks such a slice merged `via=ancestry` and writes the request line's `landed[]`
+entry. Where a milestone closed before the repository declared its second line, `reconcile`
+writes that milestone's missing entry too, and nothing else about it.
+
+**The merge method decides whether the lines reconverge.** Measured in a fixture: the first of a
+source line's three commits, landed on the target three ways.
+
+| Landing | `<target>..<source>`, first-parent, afterwards | The commit is in the target's ancestry | The target is an ancestor of the source | A request for the next commit shows |
+|---|---|---|---|---|
+| Merge commit | the 2 remaining commits | yes | no | 1 commit |
+| Squash | all 3 again | no | no | 2 commits |
+| Fast-forward | the 2 remaining commits | yes | yes | 1 commit |
+
+A forge's rebase merge behaves as a squash does here: it writes new commits. Only a merge commit
+(or a true fast-forward) keeps a promoted commit in the target's ancestry. `/slice` merges
+nothing and cannot enforce the method, so it states it three times: in the request body, beside
+the build output at STEP 5 (with an advisory read of the forge's merge settings where the forge
+is GitHub), and by name when it sees the other outcome. A slice whose content is on the target
+under a different commit reports `merged=no landed=content`; `reconcile` prints
+`SLICE <series> <id> content on <target>, commit not in its ancestry (squash or rebase merge)`
+on every run, marks nothing, and writes no `landed[]` entry — recording it as landed would
+assert the one thing that did not happen. The remedy is stated with it: merging any later slice
+of the series, or the source tip, with a merge commit puts every earlier commit back in
+ancestry, after which they all mark merged.
+
+**Bases: the dependent chain, with its cost.** A promoted series opens each request against its
+predecessor's branch, as any chained `--pr` series does, so request *k* shows exactly its own
+commit. Opening every request on the target instead would show commits 1..*k* cumulatively until
+each merges. The chain costs up to one retarget per slice after the first as predecessors merge.
+Where the forge deletes a merged request's head branch it retargets the open dependents to the
+merged request's own base itself, and the cost is zero; STEP 5's advisory line reports whether
+that setting is on.
+
+**The grant.** A typed `/slice --pr` mints `push_slice_series` for a promoted series through the
+lookup it uses for any `pr` series: the one `pr` document whose `work_ref.name` is the current
+branch. The work tree stays on the integration branch throughout and the source line is never
+checked out. The grant binds to `source.commit`.
+
+**One `pr` series per work ref at a time.** That mint requires exactly one in-flight `pr`
+document for the current branch and mints nothing when it finds two. A cut `pr` series against
+one target and a promoted series against another, both in flight from one work ref, therefore
+mint nothing until one of them finishes.
+
+**A declared `id` must equal the `line` value existing `landed[]` entries carry.** A repository
+that landed milestones before declaring its lines holds entries keyed by the literal
+`<remote>/<branch>`. Declaring the source line under a different `id` reads every such milestone
+as landed on no declared line. Declare it with the literal as its `id`, or rewrite the recorded
+`line` values once. Either way each such milestone is missing the request line's entry until its
+commit is promoted and merged there.
 
 ## What Neither Mode Does
 

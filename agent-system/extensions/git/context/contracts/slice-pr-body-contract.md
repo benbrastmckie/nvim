@@ -60,6 +60,27 @@ A fixed disclosure line always follows the gate-check line: "No per-slice check 
 request's commit was not built or tested in isolation." — stating plainly that the body's own
 assembly performs no verification of its own.
 
+**A member with no title is omitted.** A member id that resolves to an entry carrying no `title`
+(an archived entry can) is skipped rather than rendered as a bare dash. A milestone left with no
+titled member at all takes the degrade path below.
+
+**The promoted variant.** In a promoted series (`slice-landing-modes.md`, "Promoted Series") the
+request's head is a commit the source line already holds, so that disclosure line would be
+false. Two lines take its place, in this order:
+
+```
+This request's head is <sha>, a commit already on <source branch>; nothing was rebuilt for it.
+Merge with a merge commit. A squash or rebase merge lands this content but not this commit.
+```
+
+| Field | Source |
+|-------|--------|
+| `<sha>` | The slice's own `cut_commit`, resolved to a full commit id |
+| `<source branch>` | The series document's `source.branch` |
+
+The second line is the one statement of the merge-method constraint a reviewer reads at the
+moment of merging: only a merge commit keeps the promoted commit in the target's ancestry.
+
 ## The Degrade Path
 
 When no milestone resolves for the slice id — a missing or unparseable `specs/state.json`, no
@@ -68,6 +89,20 @@ the body degrades to the original three-line stub, byte-identical:
 
 ```
 # <title>
+
+Slice: <slice-id>
+Series: <series-id>
+```
+
+A promoted slice's stub carries the same two promoted lines between the heading and the
+provenance lines, since a promoted slice whose id is derived from its commit has no milestone
+and would otherwise say nothing about how it must be merged:
+
+```
+# <title>
+
+This request's head is <sha>, a commit already on <source branch>; nothing was rebuilt for it.
+Merge with a merge commit. A squash or rebase merge lands this content but not this commit.
 
 Slice: <slice-id>
 Series: <series-id>

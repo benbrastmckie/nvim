@@ -441,65 +441,65 @@ is a finding to record and to fix in this phase, in the file declared below.
 
 ---
 
-### Phase 5: The command and both contracts carry the promote path [NOT STARTED]
+### Phase 5: The command and both contracts carry the promote path [COMPLETED]
 
 **Goal**: `/slice --pr` reaches the promote path from the declaration alone, `/slice --stack`
 skips what its line already holds, and the two contracts state the model once.
 
 **Tasks**:
-- [ ] `commands/slice.md`, Vocabulary: add *Source* ("the declared line a `--pr` series takes its
+- [x] `commands/slice.md`, Vocabulary: add *Source* ("the declared line a `--pr` series takes its
       commits from; absent, the work ref") and restate *Work ref* as the branch the command runs
-      on. Usage, argument hint and frontmatter stay as they are.
-- [ ] STEP 2, declared target (D2): when a flag is named, no `continue` candidate exists, and
+      on. Usage, argument hint and frontmatter stay as they are. *(completed: plus one Usage paragraph stating that the declaration, not a flag, selects the source)*
+- [x] STEP 2, declared target (D2): when a flag is named, no `continue` candidate exists, and
       exactly one declared line lists that mode in `modes`, print that line as the target instead
-      of asking. Zero or several such lines fall through to today's candidate set.
-- [ ] STEP 2, source (D3): once the target and a resolved mode of `pr` are known, read the
+      of asking. Zero or several such lines fall through to today's candidate set. *(completed)*
+- [x] STEP 2, source (D3): once the target and a resolved mode of `pr` are known, read the
       target's declared entry; a `source` naming another declared line's `id` makes this a
       promoted run; a `source` naming an unknown id, the line's own id, or anything that is not a
-      string is refused by name and stops, never a fall-back to a work-ref cut.
-- [ ] STEP 2, measurement and print: measure a line that declares `source` against its source
+      string is refused by name and stops, never a fall-back to a work-ref cut. *(completed)*
+- [x] STEP 2, measurement and print: measure a line that declares `source` against its source
       (`git rev-list --first-parent --count <target>..<source>`), selectable whether or not the
       target is an ancestor of the work ref; print
-      `source     <line id> (<remote>/<branch>) at <sha>` or `source     the work ref`.
-- [ ] STEP 3: for a promoted run print
-      `review skipped: a promoted series carries existing commits; nothing here can be revised`.
-- [ ] STEP 4, per-line subtraction (PD3): in "Resolve the unit set" item 1, drop a milestone
+      `source     <line id> (<remote>/<branch>) at <sha>` or `source     the work ref`. *(completed)*
+- [x] STEP 3: for a promoted run print
+      `review skipped: a promoted series carries existing commits; nothing here can be revised`. *(completed)*
+- [x] STEP 4, per-line subtraction (PD3): in "Resolve the unit set" item 1, drop a milestone
       `milestone_landed_on_line` reports as landed on the resolved line, printing
-      `milestone <id> already landed on <line>`; it refuses nothing.
-- [ ] STEP 4, promoted run: replace the unit-set walk with one `promote` call over a skeleton
+      `milestone <id> already landed on <line>`; it refuses nothing. *(completed)*
+- [x] STEP 4, promoted run: replace the unit-set walk with one `promote` call over a skeleton
       (PD1), then `check` on its `document`, then the same proposal table with the `cut_commit`
       column reading `adopts <short sha>` and the target-only disclosure printed. `nothing to
       promote` is printed and the command stops. "revise" accepts folding adjacent commits or
       dropping a tail, nothing else; `narrow` is not offered. The forecast call takes the source
-      ref where a cut passes the work ref.
-- [ ] STEP 5: the `source` object is written with `landing_mode` at the first durable write and
+      ref where a cut passes the work ref. *(completed)*
+- [x] STEP 5: the `source` object is written with `landing_mode` at the first durable write and
       never rewritten; print `SLICE <id> adopted` lines as it prints `built` ones; print the
       merge-method constraint beside the retarget cost; when the forge is GitHub print one
       advisory line from `gh repo view --json mergeCommitAllowed,deleteBranchOnMerge`, failing
-      open with one printed line when it cannot be read.
-- [ ] STEP 6: the rebuild item cannot fire for a promoted series; the "stale target" line is
+      open with one printed line when it cannot be read. *(completed)*
+- [x] STEP 6: the rebuild item cannot fire for a promoted series; the "stale target" line is
       suppressed for one (divergence after a merge commit is expected); print `status`'s squash
       line with its remedy (merging any later slice, or the source tip, with a merge commit puts
-      the earlier commits back in ancestry).
-- [ ] `slice-landing-modes.md`: a "Promoted Series" section covering the trigger, the `source`
+      the earlier commits back in ancestry). *(completed: the squash line sits under the merged-marking item, so STEP 6's numbering is unchanged)*
+- [x] `slice-landing-modes.md`: a "Promoted Series" section covering the trigger, the `source`
       object, the pin, adopt-not-build, ancestry-not-content, the merge-method table from the
       report's fixture, the dependent-chain cost with the branch-deletion retarget, the
       two-`pr`-series limit, and what a declared `id` must equal in a repository whose `landed[]`
       entries already exist. Update the `{id, remote, branch, mode}` description of the declared
       array in "Finding "The" In-Flight Series Before a Target Is Chosen" and the pin sentence in
-      "What Both Modes Share".
-- [ ] `slice-pr-body-contract.md`: the promoted variant's two lines in "Fields and Their Sources",
-      and the empty-title skip.
-- [ ] `git/README.md`, "Landing Modes": read against the new model and add the promote path in
-      one or two sentences.
-- [ ] `git/index-entries.json`: read both contracts' `summary` fields against the new content
+      "What Both Modes Share". *(completed)*
+- [x] `slice-pr-body-contract.md`: the promoted variant's two lines in "Fields and Their Sources",
+      and the empty-title skip. *(completed)*
+- [x] `git/README.md`, "Landing Modes": read against the new model and add the promote path in
+      one or two sentences. *(completed)*
+- [x] `git/index-entries.json`: read both contracts' `summary` fields against the new content
       (the landing-modes summary enumerates that file's sections) and correct them; then
-      `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/git/context/contracts/slice-landing-modes.md,agent-system/extensions/git/context/contracts/slice-pr-body-contract.md`.
-- [ ] `test-slice-series.sh`, static assertions over `commands/slice.md`: Vocabulary carries
+      `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/git/context/contracts/slice-landing-modes.md,agent-system/extensions/git/context/contracts/slice-pr-body-contract.md`. *(completed: 290 -> 298 passed, 0 failed)*
+- [x] `test-slice-series.sh`, static assertions over `commands/slice.md`: Vocabulary carries
       *Source* beside *Landing line*; the argument-hint line is unchanged; STEP 2 carries the
       declared-target rule, the source refusal and the `source` print line; STEP 3 carries the
       promoted skip line; STEP 4 calls `promote` and `milestone_landed_on_line`; STEP 5 names
-      the merge-method constraint. Every existing static assertion still passes.
+      the merge-method constraint. Every existing static assertion still passes. *(completed)*
 
 **Timing**: 2.5 hours
 

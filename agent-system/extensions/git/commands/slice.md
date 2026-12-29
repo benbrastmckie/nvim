@@ -28,14 +28,18 @@ forge CLI for the one call that opens a pull request.
 
 ## Vocabulary
 
-- **Work ref**: where content is read from — the currently checked-out branch (or `HEAD`).
+- **Work ref**: the branch this command runs on — the currently checked-out branch (or `HEAD`).
+  Every series is recorded against it, and unless a source is declared it is where content is
+  read from.
 - **Target**: the remote branch slices are based on and pull requests are opened against.
+- **Source**: the declared line a `--pr` series takes its commits from; absent, the work ref.
 - **Landing line**: the `(work ref, target)` pair. Both this invocation's mode and its in-flight
   series are resolved from the landing line, not from the work ref alone — a `pr` series against
   one target and a `--stack` series against another coexist from the same work ref.
 - **Series**: one work ref cut into slices for one landing line, recorded at
   `specs/.orchestration/slices/<series id>.json`.
-- **Slice**: one unit's content, cut from the work ref's tip, built as one commit on the target.
+- **Slice**: one unit's content, cut from the work ref's tip, built as one commit on the target —
+  or, in a series with a source, one commit the source line already holds, adopted as it stands.
 
 ---
 
@@ -62,6 +66,14 @@ opening no request. With neither flag named, the mode is resolved per landing li
 (STEP 2): from an in-flight series on that exact line, then from that line's own remembered
 preference, then `pr`. A series already in flight keeps the mode it was started in; naming the
 other flag against it is refused with the reason.
+
+**Where a `--pr` series takes its commits from is declared, never typed.** A repository's
+`landing_lines` declaration may give a request line a `source`: another declared line. `/slice
+--pr` against such a line opens a *promoted* series — each request's head is one of the source
+line's own commits, adopted rather than rebuilt, so what the source line tested is what the
+request line reviews. With no `source` declared, `--pr` cuts from the work ref. No flag selects
+between the two, so the same two typed commands serve a repository with a source line and one
+without.
 
 **The flag spells `--stack`; the STORED value stays `"squash"`.** Both durable stores — a series
 document's `landing_mode` and `specs/.orchestration/slice-landing-mode.json`'s per-line record —
@@ -188,8 +200,22 @@ flag       --pr | --stack | none   (none means the landing line's own remembered
 
 ### STEP 2: Prompt 1 — the target and landing line
 
-**EXECUTE NOW**: build the candidate set from live sources and free entry — never a declaration
-file for this step.
+**EXECUTE NOW**: build the candidate set from live sources and free entry. The repository's
+`landing_lines` declaration contributes three things here and nothing else: the lines probed for
+an in-flight series (item 1), the declared target of a named mode, and a request line's source.
+
+```bash
+declared_lines="$(batch_admission_landing_lines .)"   # compact JSON, or empty when nothing is declared
+```
+
+**The declared target of a named mode.** When this invocation named a flag, item 1 below finds no
+`continue` candidate, and EXACTLY ONE declared line lists that mode — `pr` for `--pr`, the stored
+value `squash` for `--stack` — in its `modes`, that line is the target: print it and ask nothing.
+```bash
+printf '%s' "${declared_lines:-[]}" | jq -c --arg m "<pr|squash>" '[.[] | select(.modes | index($m))]'
+```
+Zero such lines, or two or more, fall through to the candidate set below with nothing decided. A
+repository declaring nothing always falls through.
 
 1. **In-flight series, probed per declared landing line** (Decision D5). Enumerate
    `batch_admission_landing_lines .`. For each declared `(remote, branch)` pair, run
@@ -219,6 +245,13 @@ from the work ref: `git merge-base --is-ancestor "<candidate>" "$work_ref"`, `gi
 "<candidate>..${work_ref}"`, `git diff --shortstat "<candidate>" "$work_ref"`. A non-ancestor
 candidate is shown but not selectable (`needs a merge-up first: <n> commits on it are not in the
 work ref`); an empty difference is shown as `nothing to slice`.
+
+**A declared line that carries `source` is measured against its source, not the work ref**,
+unless this invocation named `--stack`: `git rev-list --first-parent --count
+"<candidate>..<source ref>"`, shown as `<n> commits on <source line id> to promote`. It is
+selectable whether or not it is an ancestor of the work ref — a promoted series never reads the
+work ref's content — and zero is shown as `nothing to promote`. `<source ref>` is the source
+line's `refs/remotes/<remote>/<branch>` when that resolves, else its local `<branch>`.
 
 If a free-text description names exactly one candidate unambiguously, print the resolved target
 line and skip the question. Likewise when no description was given but the selectable set (never
@@ -263,9 +296,32 @@ bash .claude/scripts/slice-series.sh landing-mode set --work-ref "$work_ref" --t
 ```
 The record file is under the gitignored `specs/.orchestration/`, so no commit is gated on it.
 
+**Resolve the source** — only when the resolved mode is `pr`; in `--stack` mode the source is the
+work ref and no declaration is read. Find the target's own declared entry, the one whose `remote`
+and `branch` equal the target's:
+```bash
+printf '%s' "${declared_lines:-[]}" | jq -c --arg r "<remote>" --arg b "<branch>" 'map(select(.remote == $r and .branch == $b)) | .[0] // empty'
+```
+- No such entry, or an entry with no `source` key: the source is the work ref. This is every
+  repository that declares no source, and every free-entry target.
+- An entry whose `source` is a string equal to ANOTHER declared line's `id`: this is a **promoted
+  run**. Resolve that line's ref as above and its commit (`git rev-parse "<source ref>"`).
+- Anything else is refused by name, and the command **STOPS** — it never falls back to cutting
+  from the work ref, which would open the work ref's whole history against a line declared to
+  take another line's commits:
+  - `source` is not a string: `Refused: landing line '<id>' declares a source that is not a
+    string; source names another declared line's id.`
+  - `source` names no declared line: `Refused: landing line '<id>' declares source '<value>',
+    which is not the id of any declared landing line.`
+  - `source` names the line itself: `Refused: landing line '<id>' declares itself as its own
+    source.`
+  - The named line resolves to no commit: `Refused: source line '<value>' (<remote>/<branch>)
+    resolves to no commit; fetch it first.`
+
 Print:
 ```
 landing    <work_ref> -> <remote>/<branch>   mode=<pr|stack>   (from flag | from series | from last used | from declared line | default, no record yet)
+source     <line id> (<remote>/<branch>) at <sha>   (or: source     the work ref)
 ```
 
 **IMMEDIATELY CONTINUE** to STEP 3.
@@ -274,7 +330,12 @@ landing    <work_ref> -> <remote>/<branch>   mode=<pr|stack>   (from flag | from
 
 ### STEP 3: The review pass (`--review` only)
 
-**EXECUTE NOW.** **`--review` gate**: without the `--review` token, print one line — `review
+**EXECUTE NOW.** **Promoted run**: when STEP 2 resolved a source line, print one line — `review
+skipped: a promoted series carries existing commits; nothing here can be revised` — and
+**IMMEDIATELY CONTINUE** to STEP 4, with or without `--review`. This pass's fixes commit to the
+work ref, and a promoted series reads nothing from it.
+
+**`--review` gate**: without the `--review` token, print one line — `review
 skipped (pass --review to run it)` — and **IMMEDIATELY CONTINUE** to STEP 4, running nothing else
 in this step.
 
@@ -367,11 +428,20 @@ command never produces either.)
     will be taken this invocation -- CI is the sole authority for this slice's greenness. Pass
     --local-greenness to reproduce that confirmation.`
 
+**A promoted run proposes its division from the source line and skips the unit set entirely** —
+go to "The promoted division" below, then rejoin at **Validate**.
+
 **Resolve the unit set** (Decision D4 — commit-range division is the default grain):
 1. **Milestone units**: every `roadmap_milestones` entry that is not `closed` and for which
    `milestone_maturity_evaluate "$state_file" "$archive_file" "<id>"` returns `ready`, in array
    order. A non-ready entry prints `milestone <id> not ready: <clause>` and is carried no
-   further — **it refuses nothing**. Each unit's path set is
+   further — **it refuses nothing**. A ready entry this landing line already holds is dropped
+   the same way: when `milestone_landed_on_line "$state_file" "<id>" "<line>"` (the same
+   library as `milestone_maturity_evaluate`) succeeds, print
+   `milestone <id> already landed on <line>` and carry it no further. `<line>` is the target's
+   declared `id`, or the literal `<remote>/<branch>` for a target no declaration names. Where
+   two lines are declared a milestone stays open until it has landed on both, so without this
+   subtraction the line it landed on first would be offered it again. Each unit's path set is
    `milestone_maturity_member_file_scope "$state_file" "$archive_file" "<id>" <target> ${work_ref}`.
 2. **Lone-task units**: every task whose status is `completed` in `active_projects[]` (or in the
    archive's `completed_projects`/`archived_projects`), AND whose id appears in NO milestone's
@@ -411,10 +481,43 @@ taking its `document` as the whole candidate. `narrow`'s own header comment in
 `slice-series.sh` is the authority for what it decides (one owner per shared path, rename
 placement, the fold into `not_landing`); this command never re-derives any of that by hand.
 
+**The promoted division** (a promoted run only; it replaces the unit-set walk and `narrow`
+above). Build a skeleton — the document's top-level keys with no slices, under the `series_id`
+STEP 5 item 1 would allocate for this work ref and target — and hand it to `promote`:
+```json
+{"series_id": "<series_id>",
+ "target": {"remote": "<remote>", "branch": "<branch>", "commit": ""},
+ "source": {"line": "<source line id>", "remote": "<source remote>", "branch": "<source branch>"},
+ "work_ref": {"name": "<work_ref>", "commit": "<work ref sha>"},
+ "bar": {"lines": 1500, "files": 30, "source": "default"},
+ "not_landing": [], "slices": []}
+```
+```bash
+bash .claude/scripts/slice-series.sh promote <skeleton-path-or- "-" with the skeleton piped>
+```
+- It prints `nothing to promote: ...` when the target already holds every first-parent commit of
+  the source. Print that line and **STOP**; nothing is written.
+- Otherwise it prints one JSON object. Its `document` is the whole candidate: one slice per
+  first-parent commit of `<target>..<source>`, oldest first, each carrying that commit as its
+  `cut_commit`, the commit's subject as its title, and a recorded `source.commit` — the pin.
+  Its `report.slices` gives each slice's `id_source` (`series`, `milestone` or `commit`),
+  `files` and `lines`. This command derives none of that by hand.
+
+"revise" for a promoted division accepts exactly two changes, both made by editing the
+candidate's `slices` and re-running `check`: **fold** adjacent commits into one request (keep
+only the later commit's slice) and **drop a tail** (remove the last slices). Any ordered
+subsequence of the source's commits is a valid series; nothing else about an existing commit can
+be revised, and path-grain `narrow` is not offered.
+
 **Validate**:
 ```bash
 bash .claude/scripts/slice-series.sh check <candidate-path-or- "-" with the document piped>
 ```
+For a promoted candidate, print `check`'s `target_only=<n> promoted_merges=<m> other=<k>` line
+verbatim. It counts the commits the target holds that the source line does not; a non-zero
+`other` means the merged result will differ from what the source line tested. A promoted
+candidate that `check` refuses names its own remedy: `44 promoted_series_shape` and `45
+source_unresolvable` are declaration or revise mistakes, never something to route around.
 If `check` refuses, print its refusal verbatim and enter the response loop below. On a
 fresh-draft candidate, the reachable codes are `27 depends_on_cycle` and `36
 unclaimed_deletion_or_rename` — both task-*declaration* gaps (a member task's own `dependencies[]`
@@ -438,6 +541,8 @@ validated:
 ```bash
 bash .claude/scripts/slice-gate-forecast.sh forecast <target> ${work_ref} <candidate-path-or- "-" with the document piped>
 ```
+(A promoted run passes `<source ref>` where a cut passes `${work_ref}`: the forecast reads the
+difference the slices are actually taken from.)
 Print its output verbatim, one line per declared slice, as its own labeled block
 (`forecast   a  RED ... / b  GREEN ...`).
 This script is fail-open, absolute, and never refuses or exits nonzero on an absence: when this
@@ -462,6 +567,13 @@ A commit-cut row's `cut_commit <short sha>` states plainly that the slice's boun
 commit's own tree, not a path declaration — what it carries is that commit's content less the
 unclaimed tail, never a subtraction over `paths`. Every row above is always printed, with zeros
 shown as zeros.
+
+A promoted proposal prints the same table with every row's last column reading `adopts <short
+sha>`, and these rows in place of `assigned`, `tail` and `narrowed`:
+```
+ source       <line id> (<remote>/<branch>) at <short sha>: <n> commits, each adopted as it stands
+ target only  <n> commits on <target> are not on the source: <m> merges of promoted commits, <k> other
+```
 
 Ask via `AskUserQuestion`:
 ```json
@@ -497,7 +609,10 @@ Ask via `AskUserQuestion`:
    - **Does not exist**: attach `"landing_mode": "<resolved mode>"` — the STORED value only,
      `"pr"` or `"squash"`, never the flag token `"stack"` — to the approved candidate document,
      then write it to that durable path. This is the field's only write: set once, at the
-     document's first durable write, never rewritten by a later re-cut. Continue to item 2.
+     document's first durable write, never rewritten by a later re-cut. A promoted candidate
+     already carries its `source` object (line, remote, branch and the pinned commit `promote`
+     recorded); it is written with `landing_mode` on the same footing and never rewritten
+     either, so the document says by itself which kind of series it is. Continue to item 2.
    - **Exists**: run `check` with this fresh draft as the candidate, keyed against the durable
      document's own path (`ss_check_locked_slice_paths` compares the candidate's locked slices
      against the durable document's `paths`/`old_path_claims` only). On success, write the
@@ -520,7 +635,9 @@ Ask via `AskUserQuestion`:
    ```
    No `--only` selector. Every ready slice is built as a local branch chained on its
    predecessor's own freshly built commit from this same invocation. Print every returned `SLICE
-   <id> built ...` line.
+   <id> built ...` line. A promoted series prints `SLICE <id> adopted ...` lines instead, and
+   print those the same way: each slice's branch is created AT the source line's own commit, and
+   no commit is written.
    - **In `--stack` mode additionally**: the local target is fast-forwarded onto the last of them
      by compare-and-swap, and the script reports one `TARGET <branch> advanced <old> -> <new>
      last_slice=<id> remote=<remote>` line. Print it too. Three refusals this build can report,
@@ -538,10 +655,34 @@ Ask via `AskUserQuestion`:
    series whose units cross no dependency boundary. An INDEPENDENT slice bases on the target
    directly and carries none of it. Print this cost, with the actual count for this series,
    alongside the built lines.
+
+   **THE MERGE-METHOD CONSTRAINT OF A PROMOTED SERIES, STATED HERE TOO**: a promoted slice is
+   merged only when its commit is in the target's ancestry. A merge commit (or a true
+   fast-forward) puts it there; a squash or a rebase merge lands the same content under a
+   different commit, leaves the two lines divergent, and makes the next `/slice --pr` propose the
+   same commits again. Nothing in this command can enforce the method — merging is the
+   operator's act on the forge — so print, beside the retarget cost:
+   ```
+   merge      each request of this series must be merged with a merge commit; a squash or rebase
+              merge lands the content but not the commit
+   ```
+   Every slice of a promoted series is chained on its predecessor, so the retarget count above is
+   the number of slices less one. Where the forge deletes a merged request's head branch it
+   retargets the open dependents itself, and the count is zero. When the forge is GitHub, read
+   both settings once and print one advisory line:
+   ```bash
+   gh repo view --json mergeCommitAllowed,deleteBranchOnMerge
+   ```
+   ```
+   forge      merge commits allowed: <yes|no>; head branch deleted on merge: <yes|no>
+   ```
+   This read is advisory and fail-open: when it cannot be made, print `forge      merge settings
+   not read (<reason>)` and continue.
 3. The union — the target's tree overlaid with every built slice equals the work ref's tree on
    every assigned path — needs no separate runtime check here: STEP 4's `check` already proved
    every claimed commit is uniquely ordered, and the overlay primitive `build` uses is the same
-   one the script's own suite statically proves preserves that assignment.
+   one the script's own suite statically proves preserves that assignment. A promoted series has
+   nothing to prove here at all: each slice IS a commit of the source line.
 4. Branch on `--local-greenness`:
    - **`--local-greenness` present**: run
      ```bash
@@ -574,7 +715,11 @@ Ask via `AskUserQuestion`:
    **The typed line is `/slice --pr` itself, not N separate `/please push` lines.** A typed
    `/slice --pr` is `hooks/please-grant.sh`'s fourth mint prefix and mints the series-scoped
    `push_slice_series` class: one grant per unmerged slice of this series, each bound to this
-   series' `slice/<series_id>/*` ref pattern and to its PINNED work commit. The NEXT typed
+   series' `slice/<series_id>/*` ref pattern and to its PINNED work commit — for a promoted
+   series, its pinned SOURCE commit, the one `check` and `build` validated against. The grant is
+   minted with the work tree on the integration branch in both cases; the source line is never
+   checked out. A promoted slice's line reads `adopted` where a cut slice's reads `built`. The
+   NEXT typed
    `/slice --pr` performs every one of those pushes itself, under that grant, in that same
    invocation (STEP 6 item 7), reporting each result — it never prints lines for the operator to
    run by hand. `guard-git-push.sh` still admits each push only on a live, matching, fresh grant:
@@ -608,7 +753,7 @@ series exists and resolution found it unambiguous):
 
 1. Run `bash .claude/scripts/slice-series.sh status specs/.orchestration/slices/<series_id>.json`
    and print one state line per slice (local/remote ref state, `merged`, `rebuild_due`,
-   `own_path_drift`, `base_slice`, `base_state`).
+   `own_path_drift`, `base_slice`, `base_state`, and for a promoted series `landed`).
 
    To discard this series entirely instead of continuing it, run
    `bash .claude/scripts/slice-series.sh abandon specs/.orchestration/slices/<series_id>.json`: it
@@ -617,7 +762,17 @@ series exists and resolution found it unambiguous):
    `request_url`. Close the request on the forge by hand first, then re-run `abandon`, which
    notices via its own read-only forge reconciliation and clears.
 2. **A merged marking**: for each slice `status` reports `merged=yes`, mark its `state` as
-   `merged` in the series document — a content test result, no question needed.
+   `merged` in the series document — a content test result, no question needed. For a promoted
+   series `merged=yes` is an ancestry result instead: the slice's commit is in the target's
+   history (`landed=ancestry`).
+
+   **A squash-landed promoted slice** — `merged=no landed=content` — is NOT marked merged, here
+   or by `reconcile`: its content is on the target under a different commit. Print one line per
+   such slice, with the remedy:
+   ```
+   <id>  content is on <target> but its commit is not in <target>'s ancestry (squash or rebase merge)
+         merging any later slice of this series, or the source tip, with a merge commit puts it back
+   ```
 3. **A declared-but-unbuilt slice**: for each slice whose `state` is still `proposed` and whose
    `status` row reports `local_ref=absent` (a build that refused partway), run `build` over the
    whole series — not `build --only <id>` per slice, since a chain's later slices take their
@@ -626,7 +781,10 @@ series exists and resolution found it unambiguous):
    exactly as STEP 5 item 5 does on a first build. Omit this bullet when every declared slice
    already carries a built commit. The ACTUAL push for any such slice happens uniformly in item
    7's push preamble below (`--pr` mode) or item 6's landing push (`--stack` mode) — never here.
-4. **A rebuild due**: for each slice `status` reports `rebuild_due=yes`, re-run `build --only
+4. **A rebuild due**: this item cannot fire for a promoted series — `status` reports
+   `rebuild_due=no` for every slice of one, since an adopted commit is an existing object and
+   there is nothing to re-derive. Otherwise: for each slice `status` reports `rebuild_due=yes`,
+   re-run `build --only
    <id>` (re-derive, never rebase — a fresh overlay against the current base, never a restack).
    `status`'s `own_path_drift` field names which of the two causes (the base moved, or this
    slice's own declared paths drifted) applies; the remedy is the same `build --only <id>`
@@ -751,7 +909,9 @@ series exists and resolution found it unambiguous):
     since merged), print the old and new base and offer to retarget; "yes" runs STEP 7's retarget
     action for that slice. **A stale target** (`pr` mode only): if the target is no longer an
     ancestor of the work ref, print one line naming the merge-up needed and nothing else —
-    `/slice` never merges in this mode.
+    `/slice` never merges in this mode. That line is suppressed for a promoted series: its
+    target diverges from its source as soon as one slice lands by a merge commit, which is the
+    expected state, and the work ref's ancestry has no bearing on it.
 
 **STOP** after printing what is due; nothing here pushes or opens anything the operator did not
 just say "yes" to.
@@ -800,7 +960,8 @@ or retargeting, from STEP 6 item 10 — never automatically):
 
 This is the **only** step in this command, the script, or anywhere else in this record that calls
 a forge CLI to WRITE anything — covering both of this step's forge actions, open and retarget.
-Several READ-ONLY forge calls exist elsewhere in this record and mutate nothing: STEP 6's
+Several READ-ONLY forge calls exist elsewhere in this record and mutate nothing: STEP 5's
+advisory merge-settings read for a promoted series (`gh repo view --json`), STEP 6's
 tracked-CI-reconciliation bullet (`scripts/slice-ci-tracker.sh check`, itself calling `gh pr
 checks`, `gh run view`, `glab mr view`), STEP 6 item 6's own landing-run report (`gh run list` /
 `glab ci list`, on the push's success branch only — see "The landing run is reported, never
@@ -879,6 +1040,23 @@ refusal, unchanged. This performs no forge write of any kind; a slice known only
 local-to-remote tracking ref (no `request_url` recorded at all) is not queried this way at all —
 its refusal names `git fetch --prune <remote>` as the operator's own read-only remedy.
 
+## A promoted series adopts, never builds
+
+When the target's declared landing line names another declared line as its `source`, a `--pr`
+series is *promoted*: its slices are that line's own first-parent commits. Three things follow,
+and `context/contracts/slice-landing-modes.md`'s "Promoted Series" section states each in full.
+
+- **Adopt, not build.** `build` creates `slice/<series_id>/<id>` at the source line's own commit
+  by compare-and-swap. No tree is cut and no commit object is written, so the request's head is
+  byte-for-byte the commit the source line tested.
+- **Ancestry, not content.** A promoted slice is merged when its commit is in the target's
+  history, and only then. A squash or rebase merge is named on every `status` and `reconcile`
+  run and recorded nowhere.
+- **The work ref is only where the command runs.** STEP 1's admission check is unchanged — the
+  work tree stays on the integration branch — and the source line is never checked out. The
+  series is still recorded against the work ref, which is how a later `/slice` and the push
+  grant find it.
+
 ## The landing run is reported, never waited on
 
 A `--stack` landing push triggers a CI run on the target branch itself. STEP 6 item 6's success
@@ -925,7 +1103,8 @@ the posture `git-push-granted.sh` takes for its own post-push tracking step.
 ## One invocation, one target
 
 A series never spans two targets, because the bar, the ancestry test, and the exhaustiveness
-check (STEP 4's `check` run) are all facts about one target. Work bound for a second target is a
+check (STEP 4's `check` run) are all facts about one target. A promoted series likewise has one
+source: the line its target declares. Work bound for a second target is a
 second series, started by a second `/slice` invocation choosing a different target at STEP 2.
 
 ---

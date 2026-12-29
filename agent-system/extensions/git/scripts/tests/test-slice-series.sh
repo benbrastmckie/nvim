@@ -5409,6 +5409,107 @@ else
 fi
 rm -rf "$repo"
 
+# =======================================================================
+# PROMOTED SERIES, in commands/slice.md: the command reaches the promote path from the
+# repository's declaration alone. Static assertions over the command text, step by step. No
+# flag is added, so the argument hint and the usage line carry exactly the two mode flags.
+# =======================================================================
+
+# cmd_step_body <n> -- the text of STEP <n> of commands/slice.md: from its own heading to the
+# next step's heading, or for the last step to the first top-level section after it.
+cmd_step_body() {
+  local n="$1" start end
+  start="$(grep -n "^### STEP ${n}:" "$CMD" | head -n1 | cut -d: -f1)"
+  [ -n "$start" ] || return 0
+  end="$(awk -v s="$start" 'NR > s && (/^### STEP [0-9]+:/ || /^## /) {print NR; exit}' "$CMD")"
+  [ -n "$end" ] || end="$(($(wc -l <"$CMD") + 1))"
+  sed -n "${start},$((end - 1))p" "$CMD"
+}
+
+pc_vocab="$(sed -n '/^## Vocabulary/,/^## Usage/p' "$CMD")"
+pc_landing_line="$(printf '%s\n' "$pc_vocab" | grep -n '^- \*\*Landing line\*\*' | head -n1 | cut -d: -f1)"
+pc_source_line="$(printf '%s\n' "$pc_vocab" | grep -n '^- \*\*Source\*\*: the declared line a `--pr` series takes its commits from; absent, the work ref\.$' | head -n1 | cut -d: -f1)"
+if [ -n "$pc_source_line" ] && [ -n "$pc_landing_line" ] && [ "$((pc_landing_line - pc_source_line))" -eq 1 ] \
+  && printf '%s\n' "$pc_vocab" | grep -q '^- \*\*Work ref\*\*: the branch this command runs on'; then
+  common_test_pass "promoted, static: Vocabulary carries Source directly beside Landing line, and Work ref is the branch the command runs on"
+else
+  common_test_fail "promoted, static: Vocabulary" "source_line=${pc_source_line} landing_line=${pc_landing_line}"
+fi
+
+pc_hint='argument-hint: "[--review] [--local-greenness] [--pr | --stack] [free-text description of what to slice]"'
+pc_usage='/slice [--review] [--local-greenness] [--pr | --stack] [free-text description of what to slice]'
+if [ "$(grep -c '^argument-hint:' "$CMD")" -eq 1 ] && grep -qxF "$pc_hint" "$CMD" && grep -qxF "$pc_usage" "$CMD" \
+  && ! grep -qE -- '--(from|source|promote)([^-[:alnum:]]|$)' "$CMD"; then
+  common_test_pass "promoted, static: the argument hint and usage line carry exactly the two mode flags -- no flag selects the promote path"
+else
+  common_test_fail "promoted, static: argument hint / usage line" "hint=$(grep '^argument-hint:' "$CMD")"
+fi
+
+pc_step2="$(cmd_step_body 2)"
+if printf '%s\n' "$pc_step2" | grep -qF 'EXACTLY ONE declared line lists that mode' \
+  && printf '%s\n' "$pc_step2" | grep -qF 'select(.modes | index($m))' \
+  && printf '%s\n' "$pc_step2" | grep -qF 'which is not the id of any declared landing line.' \
+  && printf '%s\n' "$pc_step2" | grep -qF 'declares itself as its own' \
+  && printf '%s\n' "$pc_step2" | grep -qF 'declares a source that is not a' \
+  && printf '%s\n' "$pc_step2" | grep -qF 'it never falls back to cutting' \
+  && printf '%s\n' "$pc_step2" | grep -qF 'source     <line id> (<remote>/<branch>) at <sha>   (or: source     the work ref)' \
+  && printf '%s\n' "$pc_step2" | grep -qF 'git rev-list --first-parent --count'; then
+  common_test_pass "promoted, static: STEP 2 carries the declared-target rule, the three source refusals with no fall-back, the source print line, and the measurement against the source"
+else
+  common_test_fail "promoted, static: STEP 2" ""
+fi
+
+pc_step3="$(cmd_step_body 3)"
+if printf '%s\n' "$pc_step3" | tr '\n' ' ' | grep -qF 'review skipped: a promoted series carries existing commits; nothing here can be revised'; then
+  common_test_pass "promoted, static: STEP 3 carries the promoted skip line"
+else
+  common_test_fail "promoted, static: STEP 3" ""
+fi
+
+pc_step4="$(cmd_step_body 4)"
+if printf '%s\n' "$pc_step4" | grep -qF 'bash .claude/scripts/slice-series.sh promote ' \
+  && printf '%s\n' "$pc_step4" | grep -qF 'milestone_landed_on_line "$state_file" "<id>" "<line>"' \
+  && printf '%s\n' "$pc_step4" | grep -qF 'milestone <id> already landed on <line>' \
+  && printf '%s\n' "$pc_step4" | grep -qF 'nothing to promote' \
+  && printf '%s\n' "$pc_step4" | grep -qF 'adopts <short' \
+  && printf '%s\n' "$pc_step4" | grep -qF 'target_only=<n> promoted_merges=<m> other=<k>' \
+  && printf '%s\n' "$pc_step4" | grep -qF '`narrow` is not offered'; then
+  common_test_pass "promoted, static: STEP 4 subtracts a milestone already landed on the line, calls promote for a promoted run, and prints the adopts column and the target-only disclosure"
+else
+  common_test_fail "promoted, static: STEP 4" ""
+fi
+
+pc_step5="$(cmd_step_body 5)"
+if printf '%s\n' "$pc_step5" | grep -qF 'THE MERGE-METHOD CONSTRAINT OF A PROMOTED SERIES' \
+  && printf '%s\n' "$pc_step5" | grep -qF 'each request of this series must be merged with a merge commit' \
+  && printf '%s\n' "$pc_step5" | grep -qF 'gh repo view --json mergeCommitAllowed,deleteBranchOnMerge' \
+  && printf '%s\n' "$pc_step5" | grep -qF 'SLICE <id> adopted' \
+  && printf '%s\n' "$pc_step5" | grep -qF 'merge settings'; then
+  common_test_pass "promoted, static: STEP 5 names the merge-method constraint beside the retarget cost, the advisory fail-open forge read, and the adopted lines"
+else
+  common_test_fail "promoted, static: STEP 5" ""
+fi
+
+pc_step6="$(cmd_step_body 6)"
+if printf '%s\n' "$pc_step6" | grep -qF 'this item cannot fire for a promoted series' \
+  && printf '%s\n' "$pc_step6" | grep -qF 'That line is suppressed for a promoted series' \
+  && printf '%s\n' "$pc_step6" | grep -qF 'merged=no landed=content' \
+  && printf '%s\n' "$pc_step6" | grep -qF 'with a merge commit puts it back'; then
+  common_test_pass "promoted, static: STEP 6 cannot rebuild a promoted slice, suppresses the stale-target line, and prints the squash line with its remedy"
+else
+  common_test_fail "promoted, static: STEP 6" ""
+fi
+
+# The only forge WRITE verbs in the command are still STEP 7's. The promoted arms add one
+# read-only forge call and no write anywhere upstream of it.
+pc_upstream="$(sed -n "1,$(($(grep -n '^### STEP 7:' "$CMD" | head -n1 | cut -d: -f1) - 1))p" "$CMD")"
+pc_write_hits="$(printf '%s\n' "$pc_upstream" | grep -nE '\bgh[[:space:]]+(pr[[:space:]]+(create|close|edit|merge|review|comment)|api)\b|\bglab[[:space:]]+mr[[:space:]]+(create|close|edit|update|merge|approve)\b' || true)"
+if [ -z "$pc_write_hits" ]; then
+  common_test_pass "promoted, static: no forge write verb appears upstream of STEP 7"
+else
+  common_test_fail "promoted, static: forge write upstream of STEP 7" "$pc_write_hits"
+fi
+
 # The static forbidden-verb assertion, a third time, over the script as it now stands: the
 # promote, adopt and ancestry arms use rev-list, merge-base, diff, log and update-ref only.
 forbidden_hits_promoted="$(grep -nE '\bgit[[:space:]]+(push|checkout|switch|rebase)\b|\bgit[[:space:]]+merge([[:space:]]|$)|git-replay|\bgh[[:space:]]+(pr[[:space:]]+(create|close|edit|merge|review|comment)|api)\b|\bglab[[:space:]]+mr[[:space:]]+(create|close|edit|update|merge|approve)\b' "$SS" | grep -v '^[0-9]*:#' | grep -v "NEVER CALLS" || true)"

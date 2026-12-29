@@ -41,13 +41,20 @@ durable stores stays `"squash"` — a flag-only rename, so no series document or
 written before it becomes unloadable. See `context/contracts/slice-landing-modes.md` for the full
 model: what each mode pushes, under what grant, and what marks a slice merged.
 
+A `--pr` series can also be *promoted*. When the target's declared `landing_lines` entry names
+another declared line as its `source`, the series' slices are that line's own first-parent
+commits: `slice-series.sh promote` proposes them, `build` creates each slice branch at the
+existing commit and writes no commit object, and a slice is merged when its commit is in the
+target's ancestry. The declaration is the only trigger — no flag — so what a stack line tested
+is what a release line reviews, and a repository declaring no `source` cuts from the work ref.
+
 Both modes have their own grant class now. `--stack`'s single target push is authorized by a
 dedicated `push_slice_stack` class — `please-grant.sh`'s fifth mint prefix, a typed
 `/slice --stack` — exactly ONE non-force grant, bound to the target's own live tip. `--pr`'s
 per-slice pushes are authorized by the series-scoped `push_slice_series` class — the fourth mint
 prefix, a typed `/slice --pr` — one grant per unmerged slice of the one in-flight series, each
-bound to that series' `slice/<series_id>/*` ref pattern and to its pinned work commit, consumed
-one at a time. `/slice` itself performs every one of those pushes, inside the typed invocation
+bound to that series' `slice/<series_id>/*` ref pattern and to its pin (the pinned work commit,
+or a promoted series' pinned source commit), consumed one at a time. `/slice` itself performs every one of those pushes, inside the typed invocation
 that minted the grant, reporting each result and never retrying with force. The "no agent ever
 pushes" enforcement in core is untouched by either mode — only a literally typed `/slice --pr`
 or `/slice --stack` mints anything, and the guard still enforces every push it ever performs.
