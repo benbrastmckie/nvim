@@ -1,0 +1,55 @@
+{
+  "status": "researched",
+  "dispatch_seq": 1,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/937_give_gitpushgrantedsh_the_push_slice_stack_fallbac/reports/01_push-slice-stack-wrapper-fallback.md",
+      "summary": "Confirms the wrapper is missing the push_slice_stack fallback arm the guard already has, specifies the exact arm and refusal-message edits mirroring the guard, settles both open questions (no library change needed), and identifies the test-guard-git-push.sh file as the place to add wrapper-path test coverage."
+    }
+  ],
+  "next_steps": "Run /orchestrate 937 to create implementation plan",
+  "proposed_file_scope": [
+    "agent-system/extensions/core/scripts/git-push-granted.sh",
+    "agent-system/extensions/core/scripts/tests/test-guard-git-push.sh"
+  ],
+  "landing_target": {
+    "resolved": true,
+    "kind": "library-module",
+    "target": "agent-system/extensions/core/scripts/git-push-granted.sh",
+    "obstruction": null
+  },
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Scope is fully settled: a two-edit, one-file change mirroring an existing pattern already in the same file, with both open research questions resolved to no-library-change. No further investigation is needed before planning.",
+    "evidence": [
+      "task description itself names the exact two edits and the exact file",
+      "the new fallback arm is a structural mirror of the adjacent existing push_slice_series arm",
+      "both open questions in the dispatch resolved to 'already handled identically; no interaction'",
+      "zero existing test coverage of push_slice_stack against the wrapper, so a new test block is the only non-trivial addition"
+    ]
+  },
+  "memory_candidates": [
+    {
+      "content": "push-grant-lib.sh's pg_stack_target_matches helper is documented (in its own header comment) as used ONLY by guard-git-push.sh's refusal dispatcher -- it performs a name-blind series-document lookup to decide whether to recommend /slice --stack vs /please push. A sibling consumer (e.g. git-push-granted.sh) that wants to mention /slice --stack in a refusal message should add it unconditionally alongside the existing line rather than reusing this helper, unless the task explicitly asks for the guard's conditional-dispatch behavior.",
+      "category": "PATTERN",
+      "source_artifact": "specs/937_give_gitpushgrantedsh_the_push_slice_stack_fallbac/reports/01_push-slice-stack-wrapper-fallback.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["push-grant-lib", "pg_stack_target_matches", "push_slice_stack", "git-push-granted", "guard-git-push"]
+    },
+    {
+      "content": "test-guard-git-push.sh is the single combined test file for both hooks/guard-git-push.sh and scripts/git-push-granted.sh. Its existing push_slice_stack test block (around line 1098) exercises only the guard path via run_hook_in; it has zero coverage of the wrapper (git-push-granted.sh) for this class, even though the wrapper is the sanctioned command surface named by /slice --stack's own command record.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/937_give_gitpushgrantedsh_the_push_slice_stack_fallbac/reports/01_push-slice-stack-wrapper-fallback.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["test-guard-git-push", "push_slice_stack", "test coverage gap", "git-push-granted"]
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1798521400_e52641_937",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 4
+  }
+}
