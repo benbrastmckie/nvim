@@ -30,7 +30,7 @@ next_project_number: 940
 
 ### Agent System Git Surface
 
-938 [RESEARCHED] — Let /slice --pr open a request series from a stack line's own...
+938 [PLANNING] — Let /slice --pr open a request series from a stack line's own...
   └─ 939 [NOT STARTED] — Add /slice --config: prompt once for each mode's source and...
 
 ### Cloud Offload
@@ -47,7 +47,7 @@ next_project_number: 940
 
 ### 939. Add /slice --config: prompt once for each mode's source and target and save them as the declaration
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #938 (researched)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #938 (planning)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 938
@@ -77,7 +77,7 @@ Removes: prompt 1's per-cut target question and the hand-authored declaration. N
 ---
 
 ### 938. Let /slice --pr open a request series from a stack line's own landed commits
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None
@@ -114,7 +114,7 @@ Removes: nothing; no existing path submits an existing commit. Net: +400.
 - **Topic**: Per-task challenge snapshot slots
 - **Dependencies**: None
 
-**Description**: lean-challenge-snapshot.sh writes every task's challenge statements into ONE shared repo-root Challenge.lean, committed under an attributed 'task {N}: snapshot lean challenge statements' subject. Because the path is shared, each later task's snapshot deletes the earlier task's added lines. task-landing-verify.sh's V4 check tests blob equality for intactness, and a wholesale-replaced shared slot denies that exemption, so the landing verification refuses with exit 12 and the completion status write is withheld from tasks whose implementations are complete and verified green. Three tasks in a consumer repository are refused this way today; their work is landed and green in git, and the refusal's named remedy cannot be taken honestly, because restoring one task's Challenge.lean bytes clobbers the next task's in-flight snapshot and moves the identical refusal onto it. Give each task its own snapshot slot (a per-task CHALLENGE_MODULE) so that no snapshot ever overwrites another's, which removes the cause rather than excusing its effect. Establish first which readers resolve the challenge module path and what naming scheme keeps a per-task slot discoverable to each of them, then change the writer and every reader together. Primary edit target: agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh. Read, and change only if the per-task scheme requires it: agent-system/extensions/core/scripts/task-landing-verify.sh, the V4 consumer whose blob-equality check the collision trips. Out of scope: clearing the three tasks already refused, which the operator handles with single-use task_status_write grants.
+**Description**: lean-challenge-snapshot.sh writes every task's challenge statements into ONE shared repo-root Challenge.lean, committed under an attributed 'task {N}: snapshot lean challenge statements' subject. Because the path is shared, each later task's snapshot deletes the earlier task's added lines. task-landing-verify.sh's V4 check exempts a diverged path only when every net-added line of the task's own diff is still present verbatim at the tip, so a wholesale-replaced path denies the exemption, the verification refuses with exit 12, and the completion status write is withheld from tasks whose implementations are complete and verified green. The same test fails a second way, measured 2026-12-29 in a consumer repository: a generated certificate (LeanAgentsBook/Execution/book.cert.json) is a single line of JSON, so a later library-wide recertification that rewrites that line (commit b058cdc8, witnessed counts unchanged at 88 and 5) removes the task's only added line, and V4 refuses although nothing of the task's work was lost. Two tasks there are refused today, one on Challenge.lean alone and one on Challenge.lean and the certificate. The refusal's named remedy cannot be taken honestly: there is no work left to commit, and restoring one task's bytes clobbers a later task's and moves the identical refusal onto it. Remove both causes, with no grant and no exemption keyed on a path name. (1) Give each task its own snapshot slot (a per-task CHALLENGE_MODULE) so no snapshot overwrites another's: establish first which readers resolve the challenge module path and what naming scheme keeps a per-task slot discoverable to each, then change the writer and every reader together. (2) Decide, by research and a written design before any edit, what V4 asserts for a path a later commit legitimately regenerates or wholly replaces, weighing at least: verifying a declared generated artifact by regeneration equality, anchoring a snapshot by its manifest's pinned commit and content_sha256, and a declared class of regenerable paths; implement the one that keeps V4 able to detect real loss of a task's work. Done when: a later snapshot cannot change an earlier task's landing verdict; a later regeneration that keeps the task's content does not refuse; a test fixture reproduces each of the two refusals and passes after the change; and, after a redeploy, the two already-refused consumer tasks pass task-landing-verify.sh --check with no task_status_write grant, so the design must cover history that already attributes the shared Challenge.lean to them. Edit targets: agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh and agent-system/extensions/core/scripts/task-landing-verify.sh, with their tests.
 
 ---
 
