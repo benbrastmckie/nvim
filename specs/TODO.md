@@ -25,7 +25,7 @@ next_project_number: 940
 
 ### Orchestrator
 
-815 [RESEARCHING] — Local build safety: refuse to start under a memory threshold,...
+815 [RESEARCHING] — Local build safety: make the memory refusal the default and...
 934 [PLANNING] — Give the owed-verification ledger a resolver for the eight...
 
 ### Agent System Git Surface
@@ -210,32 +210,38 @@ DONE WHEN. Each part's cases pass in the suites with a stub provider where one a
 
 ---
 
-### 815. Local build safety: refuse to start under a memory threshold, and never resume a build its operator halted
+### 815. Local build safety: make the memory refusal the default and reconcile the guard ratio model with a derived absolute floor
 - **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
 
-**Description**: Two safety properties for local builds, both from one run that drove a machine to 0.0 GiB available memory: a build refuses to start when memory is short, and a build its operator halted is never restarted by a message.
+**Description**: Make a local build's memory refusal the default, and reconcile the guard's ratio-based pressure model with the derived absolute floor this task specifies.
 
 EFFICIENCY CLASS: (c) recurring per-build cost -- the gate sits in `lake-build-guard.sh`, which every guarded local build passes through.
 
-MEASURED (2026-12-11, sapience-hackathon) [CARRIED-UNVERIFIED: tasks 815, 817]. A local control sweep reported `batch 7 of 24: 587 s; lowest available memory 0.0 GiB, lowest free swap 3.6 GiB` and went on to batch 8. The machine runs `earlyoom -m10 --prefer ^(lean|lake|claude|node|npm|opencode)$`. The dispatch was halted and its process tree killed; a sibling's coordination message then resumed it, and it relaunched the same detached sweep, which had to be killed again at batch 6.
+ORIGIN EVIDENCE (measured 2026-12-11, sapience-hackathon) [CARRIED-UNVERIFIED]. This is the incident that motivated filing the task, not a statement of current behavior. A local control sweep reported `batch 7 of 24: 587 s; lowest available memory 0.0 GiB, lowest free swap 3.6 GiB` and went on to batch 8. The machine runs `earlyoom -m10 --prefer ^(lean|lake|claude|node|npm|opencode)$`.
 
-EDIT TARGETS (under `agent-system/extensions/core/`): `scripts/lake-build-guard.sh`, `skills/skill-orchestrate/SKILL.md` (at its byte ceiling: prefer a pointer), `context/patterns/task-lock.md`.
+WHAT THE GUARD DOES TODAY (verified against `agent-system/extensions/core/scripts/lake-build-guard.sh`, mtime 2026-12-20). The pre-build memory reading is built and working. Do not rebuild it, and do not re-decide the systemd scope or PSI mechanisms -- they are settled:
+- `preflight` mode reports memory pressure and exits 11 (header lines 104-106, 162-163).
+- `build --defer-on-pressure` refuses to launch and exits 76 (lines 105-106, 151).
+- Thresholds are ratios: `MEM_AVAILABLE_RATIO_THRESHOLD=10` (percent of MemTotal) and `SWAP_USED_RATIO_THRESHOLD=50` (percent of SwapTotal in use), lines 321-322.
+- PSI: `PSI_SOME_AVG10_THRESHOLD=10.0`, `PSI_FULL_AVG10_THRESHOLD=5.0`, `LAKE_BUILD_GUARD_PSI_PATH` defaulting to `/proc/pressure/memory` (lines 260-261, 307, 319-320).
+- systemd scope bounding via `--memory-bound`, `DEFAULT_MEMORY_HIGH="60%"` / `DEFAULT_MEMORY_MAX="80%"` (lines 317-318).
 
-PART 1 (815), memory gate.
-- A pre-build reading of `MemAvailable` and free swap with a refusal threshold, sited in the build guard so every local build inherits it. The refusal is loud and names the figures it read.
-- The threshold is derived, not a round number. The consuming plan's derivation: refuse under 20 GiB, and for a target whose recorded peak exceeds 20 GiB require peak plus 10 GiB.
-- A refusal is distinguishable in the record from a build that failed on its merits; say whether it stops or routes to rented hardware under a cloud-default policy.
-- Answer the concurrency question against the dead ends recorded in the guard's header (Lake rejects `-j` and `--jobs`); the only lever is how many modules a build covers.
+THE LIVE SCOPE. Two decisions remain, and they are the whole of this task.
 
-PART 2 (817, archived), halted means unreachable.
-- State the rule where a dispatching lead and a sibling agent both meet it: an agent whose dispatch was halted is unreachable, not resumable for questions. Check liveness before messaging, and route the question to the lead. The stop and message primitives are harness-owned and not editable here.
-- Decide whether the orchestrator can reap a halted dispatch's detached descendants, using a pid or process-group record the build guard keeps. Build the reaper, or record the negative answer with a safe manual recipe.
-- No documented recipe kills by command-line pattern. Use the pidfile or the process group.
+1. WHETHER DEFERRAL BECOMES THE DEFAULT IN `build` MODE. It is opt-in: `DEFER_ON_PRESSURE=false` at line 1215, and line 981 states the policy as "default is warn-and-proceed", so a build under pressure proceeds with one extra stderr line (line 991). Decide whether `build` defers by default, with an explicit opt-out for callers that must proceed under pressure. Two call sites bound this decision and must be settled with it: `agent-system/extensions/lean/scripts/lean-sorry-census.sh` line 231 records a deliberate choice not to pass the flag, on the stated ground that a deferred build would silently under-count a verification read-out rather than fail loudly -- a default flip turns that into a required explicit opt-out; and `agent-system/extensions/lean/context/project/lean4/operations/multi-instance-optimization.md` lines 37 and 177-178 state the opt-in contract to readers and would have to match.
 
-DONE WHEN. A local build refuses to start under the threshold, with the derivation recorded; the unreachability rule is stated at that site; the reaping question is settled either way. Before-and-after timings of the guard from invocation to build start are recorded, with a check that its verdicts above the threshold are unchanged, and the record says what a refusal costs: a stopped build or a rental.
+2. WHETHER THE THRESHOLD STAYS A RATIO OF MemTotal OR BECOMES A DERIVED ABSOLUTE FLOOR. The derivation this task carries is absolute: refuse under 20 GiB, and for a target whose recorded peak exceeds 20 GiB require peak plus 10 GiB. The guard's internal-defaults block carries a standing commitment against that shape -- line 314 reads "never hardcoded byte/GB constants -- ratios and percentages only". Reconcile the two: either express the absolute figures as a ratio and record that derivation, or justify an absolute floor against the commitment and amend it at the site. Whichever wins, the threshold is derived and the derivation is recorded, never a round number asserted.
+
+Smaller, still in scope: a refusal must be distinguishable in the record from a build that failed on its merits (exit 76 separates it from the 20 band for build failures -- confirm the record carries that through to the consumer), and the refusal must say whether it stops or routes to rented hardware under a cloud-default policy.
+
+CONCURRENCY IS ANSWERED -- do not re-open it. The guard's header line 70 records that Lake 5.0.0 exposes no `-j`/`--jobs` flag, confirmed against a live `lake build --help`, and lines 71-72 record that `lean`'s own `-j, --threads` is not forwarded by Lake, which exposes no lean-level thread override at all. The only lever is how many modules a build covers.
+
+EDIT TARGETS (under `agent-system/extensions/core/`): `scripts/lake-build-guard.sh`. Conditional on the default flipping, both under `agent-system/extensions/lean/`: `scripts/lean-sorry-census.sh`, `context/project/lean4/operations/multi-instance-optimization.md`.
+
+DONE WHEN. Deferral's default in `build` mode is decided and implemented, with the two bounding call sites settled to match. The threshold question is decided against the guard's ratios-only commitment, with the derivation recorded. Before-and-after timings of the guard from invocation to build start are recorded, with a check that its verdicts above the threshold are unchanged. The record says what a refusal costs: a stopped build or a rental.
 
 ---
 

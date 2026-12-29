@@ -110,7 +110,7 @@ Stop the compliance check failing on end-state deliverables it cannot yet see, m
 
 ```
 /orchestrate 815
-815 ready           Local build safety: refuse to start under a memory threshold, and never resum...
+815 ready           Local build safety: make the memory refusal the default and reconcile the gua...
 ```
 
 <a id="milestone-m27"></a>
