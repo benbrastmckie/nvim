@@ -13,7 +13,7 @@ next_project_number: 940
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,815,887,934,936,939 | -- | neovim, orchestrator, agent-system-git-surface, ... |
+| 1 | 718,815,887,934,936 | -- | neovim, orchestrator, cloud-offload, ... |
 | 2 | 883 | 887 | cloud-offload |
 | 3 | 808 | 883 | cloud-offload |
 
@@ -28,10 +28,6 @@ next_project_number: 940
 815 [RESEARCHING] — Local build safety: make the memory refusal the default and...
 934 [PLANNING] — Give the owed-verification ledger a resolver for the non-Lean...
 
-### Agent System Git Surface
-
-939 [IMPLEMENTING] — Add /slice --config: prompt once for each mode's source and...
-
 ### Cloud Offload
 
 887 [RESEARCHING] — Rebuild the stale warm image that blocks every offload build,...
@@ -45,11 +41,12 @@ next_project_number: 940
 ## Tasks
 
 ### 939. Add /slice --config: prompt once for each mode's source and target and save them as the declaration
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 938
 - **Plan**: [939_add_slice_config_to_prompt_once_and_save_each_modes_source_and_target/plans/01_slice-config-landing-lines.md]
+- **Summary**: [939_add_slice_config_to_prompt_once_and_save_each_modes_source_and_target/summaries/01_slice-config-landing-lines-summary.md]
 
 **Description**: Give /slice a guided way to set where each mode draws from and lands, so no operator hand-edits `.claude-extensions.json` or re-answers a target question. Today prompt 1 asks for a target on every fresh cut, and the landing_lines declaration is hand-written against a schema.
 

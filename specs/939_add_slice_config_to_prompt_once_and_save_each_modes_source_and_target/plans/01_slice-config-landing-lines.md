@@ -1,7 +1,7 @@
 # Implementation Plan: Task #939
 
 - **Task**: 939 - Add /slice --config: prompt once for each mode's source and target and save them as the declaration
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 8 hours
 - **Dependencies**: 938 (completed; it landed the declared per-mode entry shape and its reader)
 - **Research Inputs**: None

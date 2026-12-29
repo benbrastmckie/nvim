@@ -1,18 +1,118 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 5,
-  "started_at": "2026-12-29T21:26:27Z",
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "initializing",
-    "details": "Implementation agent started; reading plan.",
-    "phases_completed": 0,
-    "phases_total": 3
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/939_add_slice_config_to_prompt_once_and_save_each_modes_source_and_target/summaries/01_slice-config-landing-lines-summary.md",
+      "summary": "Implementation summary for /slice --config: the config subcommand in slice-series.sh, the command and document changes, verification results, three plan deviations and the unconfirmed GitLab fields."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "/slice gained --config: slice-series.sh config get/candidates/set reads the declared source and target of each mode, marks candidate branches from a forge answer it is handed, and writes changed answers into .claude-extensions.json's landing_lines member by a verified in-place splice. A flagged /slice whose mode is undeclared asks once and thereafter prints its target; a declared line outranks a last-used record. All three phases are complete and the deployed tree carries the result."
   },
+  "modified_files": [
+    "agent-system/extensions/git/scripts/slice-series.sh",
+    "agent-system/extensions/git/scripts/tests/test-slice-series.sh",
+    "agent-system/extensions/git/scripts/tests/test-please-grant.sh",
+    "agent-system/extensions/git/commands/slice.md",
+    "agent-system/extensions/git/context/contracts/slice-landing-modes.md",
+    "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+    "agent-system/extensions/git/README.md",
+    "agent-system/extensions/git/EXTENSION.md",
+    "agent-system/extensions/git/index-entries.json",
+    "agent-system/extensions/core/index-entries.json",
+    ".claude-extensions.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "To change one top-level member of a large JSON file without reflowing the rest: walk the top-level object with python3's json.JSONDecoder.raw_decode (it does not skip leading whitespace, so skip it yourself between tokens) to get the member's exact character span, splice the new text over that span, then verify before renaming: the result parses, jq -S of the result equals jq -S of the original with the member assigned by jq, and the file's bytes are unchanged since they were read. Write to a temp file in the same directory after cp -p so the rename keeps the permission bits.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/939_add_slice_config_to_prompt_once_and_save_each_modes_source_and_target/summaries/01_slice-config-landing-lines-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "json",
+        "in-place-edit",
+        "raw_decode",
+        "splice",
+        "jq-reflow",
+        "byte-identity"
+      ]
+    },
+    {
+      "content": "Before adding text to a command file under agent-system/extensions/*/commands/, grep every suite that declares the file as a subject for range-scoped static assertions: a new section placed between two numbered steps lands inside any assertion that extracts 'from STEP N to STEP N+1', and literal-substring pins (an argument hint, the opening words of a paragraph) can live in a sibling suite that the editing task does not own.",
+      "category": "WORKFLOW",
+      "source_artifact": "specs/939_add_slice_config_to_prompt_once_and_save_each_modes_source_and_target/summaries/01_slice-config-landing-lines-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "static-assertion",
+        "command-text",
+        "test-slice-series",
+        "step-body",
+        "suite-subject"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "slice-series.sh keyed landing-mode resolution order",
+      "predicate": "decision is",
+      "value": "The keyed landing-mode get resolves declared, then last-used, then last-used-legacy, then default. A declared landing_lines entry outranks the per-line last-used record because the declaration is the repository's stated answer and the record only what was typed last; a single reorder was chosen over a two-rule scheme that kept last-used first when its mode was among the line's declared modes.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/scripts/slice-series.sh"
+    },
+    {
+      "subject": "slice-series.sh config set write mechanism",
+      "predicate": "decision is",
+      "value": "config set writes the landing_lines member of .claude-extensions.json as a text splice located by a JSON tokenizer walk, and renames the result over the file only after four checks pass (parses; equals the original with that member assigned by jq, compared key-sorted; echoed entry for entry by the declaration reader with empty stderr; file bytes unchanged since read). A whole-file jq rewrite was rejected because it reflows every unrelated key of a file other tools own; a line-anchored sed splice was rejected as correct for one layout only.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/scripts/slice-series.sh"
+    },
+    {
+      "subject": "GitHub GraphQL branch-protection fields",
+      "predicate": "measured fact is",
+      "value": "One read-only query returns repository.viewerPermission (ADMIN, MAINTAIN, WRITE, TRIAGE or READ) and refs(refPrefix: \"refs/heads/\").nodes[] each with name and refUpdateRule; refUpdateRule is null for an unprotected branch, and the schema accepts viewerCanPush, requiredApprovingReviewCount and requiredStatusCheckContexts on it. Confirmed with gh 2.106.0 against a repository holding no protected branch, so the non-null values were schema-checked, not observed.",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/git/commands/slice.md"
+    },
+    {
+      "subject": "eager-load byte budget and extension EXTENSION.md files",
+      "predicate": "constraint is",
+      "value": "Every byte added to an extension's EXTENSION.md is merged into the eagerly loaded CLAUDE.md and counts against a recorded eager-load baseline that a deploy's fast gates enforce. At this change the total had 22 bytes of headroom (83578 of 83600), so a 27-byte addition to one table cell turned a landed deploy red. A plan touching an EXTENSION.md should state the byte headroom, not only a line count.",
+      "ko_type": "constraint",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/EXTENSION.md"
+    },
+    {
+      "subject": "static assertions over commands/slice.md that forbid the gh api subcommand",
+      "predicate": "correction is",
+      "value": "The assumption that a read-only forge query can be added to the command text between STEP 1 and STEP 2 without touching existing assertions is false: test-slice-series.sh forbids the api subcommand both in STEP 1's extracted body (which ran to STEP 2's heading) and anywhere upstream of STEP 7, treating api as write-shaped. The query line is now exempted by its exact opening form and pinned by its own assertion: one such call in the whole command, a GraphQL query, no method flag, no input file.",
+      "ko_type": "correction",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+    },
+    {
+      "subject": "landing line id written by /slice --config",
+      "predicate": "decision is",
+      "value": "A landing line created by config set takes the literal <remote>/<branch> as its id, because reconcile already records that literal in a milestone's landed[] for a target no line declares; declaring the line under any other id would read every such milestone as landed on no declared line. An existing entry keeps its id, its extra keys and its mode spelling.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/context/contracts/slice-landing-modes.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798566211_97c8d2",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }

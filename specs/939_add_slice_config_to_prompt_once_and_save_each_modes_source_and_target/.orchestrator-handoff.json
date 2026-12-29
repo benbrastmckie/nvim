@@ -1,25 +1,17 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "dispatch_seq": 4,
-  "summary": "A three-phase plan is written for /slice --config: Phase 1 adds a config subcommand to slice-series.sh (read, forge-mark classifier, verified in-place write) and reorders the keyed landing-mode lookup; Phase 2 carries the flag, the first-run step and the no-question path into the command and four documents; Phase 3 redeploys. No research round ran; baselines were measured at b448ac997 and all 78 covering suites passed. Five issues and one win were recorded in the task's issue log; none blocks.",
+  "status": "implemented",
+  "phase": "implement",
+  "dispatch_seq": 5,
+  "summary": "All three plan phases are complete: slice-series.sh gained config get/candidates/set with a verified in-place write of landing_lines and a declared-first landing-mode order, commands/slice.md and four documents carry --config and the first-run step, and the tree was redeployed (landed_verify_clean on the second run, after a 5-byte eager-load overrun from EXTENSION.md was trimmed). Both edited suites pass against the deployed tree (338 and 96 cases), gates 3,4,5,13 pass, and verify-touched.sh passed all 78 selected suites; the complete gate set is deferred to the batch close and one unmapped path is recorded owed. The GitLab forge fields are unconfirmed against a live instance and fail open.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/939_add_slice_config_to_prompt_once_and_save_each_modes_source_and_target/plans/01_slice-config-landing-lines.md",
-      "summary": "Three-phase plan for /slice --config, with measured baselines and eleven recorded plan decisions."
+      "type": "summary",
+      "path": "specs/939_add_slice_config_to_prompt_once_and_save_each_modes_source_and_target/summaries/01_slice-config-landing-lines-summary.md",
+      "summary": "Implementation summary for /slice --config, with verification results, three plan deviations and follow-ups."
     }
   ],
-  "phases_completed": 0,
+  "phases_completed": 3,
   "phases_total": 3,
-  "blockers": [],
-  "next": {
-    "verdict": "implement",
-    "rationale": "The description is a specification and every code premise was read at b448ac997; the one unverified external fact (forge field names) is carried as a Scope Hypothesis whose failure mode is the task's own fail-open rule.",
-    "evidence": [
-      "All 78 suites the selector returns for the declared paths passed at b448ac997",
-      "verify-deploy.sh --skip-slow --only-gate 3,4,5,13 passed at b448ac997",
-      "validate-artifact.sh plan --strict: 0 warnings"
-    ]
-  }
+  "plan_markers_verified": true,
+  "blockers": []
 }
