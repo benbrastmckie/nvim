@@ -1,26 +1,17 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "dispatch_seq": 2,
-  "summary": "Wrote a six-phase plan for the promote path in /slice --pr: declaration reader, promote and adopt in slice-series.sh, ancestry-based status and reconcile, the grant test, the command and contracts, then a redeploy. Covering checks were measured green at the starting tree and the plan passes strict validation with no warnings. Nothing blocks implementation and no user decision is needed.",
+  "status": "implemented",
+  "phase": "implement",
+  "dispatch_seq": 3,
+  "summary": "All six plan phases are closed: /slice --pr has a declaration-triggered promote path, proposed by slice-series.sh promote, adopted by build with no new commit object, and judged by ancestry in status and reconcile. The three edited suites pass against the redeployed tree (158, 298 and 95 assertions, 0 failed) and the deferred drift gates pass. The scoped verify-touched.sh run exited 1 on two per-suite 600s timeouts under host load, with no failing assertion; both suites passed when re-run alone. The complete gate set was deferred to the batch close per the dispatch directive.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/938_let_slice_pr_open_a_request_series_from_a_stack_lines_own_landed_commits/plans/01_slice-pr-promote-path.md",
-      "summary": "Six-phase plan for the declaration-triggered promote path in /slice --pr: reader, promote and adopt, ancestry-based status and reconcile, grant test, command and contracts, redeploy."
+      "type": "summary",
+      "path": "specs/938_let_slice_pr_open_a_request_series_from_a_stack_lines_own_landed_commits/summaries/01_slice-pr-promote-path-summary.md",
+      "summary": "Implementation summary with the DONE-WHEN table, four plan deviations, measured size, and the qualified verify-touched result."
     }
   ],
-  "phases_completed": 0,
+  "phases_completed": 6,
   "phases_total": 6,
-  "blockers": [],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Every research question is settled, the plan names concrete file targets per phase, and every covering check was measured green at the starting tree.",
-    "evidence": [
-      "validate-artifact.sh --strict passes the plan with 0 warnings, including the Tier Justification measurement check for all five non-final phases",
-      "baselines measured from the source store: test-slice-series.sh 245/0, test-please-grant.sh 91/0, test-batch-admission-lib.sh 152/0; all 58 selector-resolved suites pass under the split the plan prescribes",
-      "two plan-time findings beyond the report are carried as explicit tasks: refusal 37's second ancestry test, and the content test's base for a squashed first slice (a Scope Hypothesis, not reproduced)",
-      "no user decision is required"
-    ]
-  }
+  "plan_markers_verified": true,
+  "blockers": []
 }

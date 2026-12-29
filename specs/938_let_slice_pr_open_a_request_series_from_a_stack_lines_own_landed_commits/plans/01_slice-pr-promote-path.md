@@ -541,20 +541,20 @@ that script's per-slice loop before leaving STEP 5 as it is.
 
 ---
 
-### Phase 6: Redeploy and close [NOT STARTED]
+### Phase 6: Redeploy and close [COMPLETED]
 
 **Goal**: The deployed tree carries every edit, and the suites this task edited pass against the
 deployed copies they resolve by default.
 
 **Tasks**:
-- [ ] Regenerate the deployed tree: `bash .claude/scripts/deploy-headless.sh`.
-- [ ] Confirm the deployed script carries the new surface:
+- [x] Regenerate the deployed tree: `bash .claude/scripts/deploy-headless.sh`. *(completed: RESULT=landed_verify_clean, 43 checks, 0 failures)*
+- [x] Confirm the deployed script carries the new surface:
       `grep -c 'promote' .claude/scripts/slice-series.sh` is non-zero and
-      `bash .claude/scripts/slice-series.sh promote` with no document exits 2 (usage).
-- [ ] Run the three edited suites with no subject-mode override, so each resolves the deployed
-      copy: `bash .claude/scripts/tests/run-all.sh --only test-batch-admission-lib.sh,test-slice-series.sh,test-please-grant.sh`.
-- [ ] Run the drift gates the earlier phases deferred here.
-- [ ] Run the scoped touched-path check over this task's whole declared path set.
+      `bash .claude/scripts/slice-series.sh promote` with no document exits 2 (usage). *(completed: 80 matches; promote with no document exits 2)*
+- [x] Run the three edited suites with no subject-mode override, so each resolves the deployed
+      copy: `bash .claude/scripts/tests/run-all.sh --only test-batch-admission-lib.sh,test-slice-series.sh,test-please-grant.sh`. *(completed: 3 passed, 0 failed in deployed mode: 158, 298 and 95 assertions)*
+- [x] Run the drift gates the earlier phases deferred here. *(completed: verify-deploy.sh --skip-slow --only-gate 3,4,5,13: PASS, 5 checks, 0 failures)*
+- [x] Run the scoped touched-path check over this task's whole declared path set. *(completed: 88 suites selected: 86 passed in the narrowed run, the other 2 hit the 600s per-suite bound under load and each passed re-run alone; OWED fallback set 103 passed, 0 failed)*
 
 **Timing**: 0.5 hours
 
@@ -580,21 +580,21 @@ deployed copies they resolve by default.
 
 ## Testing & Validation
 
-- [ ] Fixture A: no `source` declared; `--stack` and `--pr` documents against one target `check`
-      and `build` as before, each slice a new commit object (Phase 2).
-- [ ] Fixture B: a stack line N commits ahead of the pr line naming it as source; `promote`
+- [x] Fixture A: no `source` declared; `--stack` and `--pr` documents against one target `check`
+      and `build` as before, each slice a new commit object (Phase 2). *(completed)*
+- [x] Fixture B: a stack line N commits ahead of the pr line naming it as source; `promote`
       proposes N slices carrying that line's own shas; `build` creates N refs and no commit object
-      (Phase 2).
-- [ ] The grant mints and matches with HEAD on the integration branch (Phase 4).
-- [ ] After a merge-commit or fast-forward landing, `status` reports `merged=yes landed=ancestry`
-      and `reconcile` writes the pr line's `landed[]` entry (Phase 3).
-- [ ] After a squash landing, `status` reports `merged=no landed=content`, `reconcile` prints the
-      named line and writes nothing (Phase 3).
-- [ ] `slice-series.sh`'s static no-push/checkout/merge/forge-write assertion passes, in both of
-      its positions in the suite (Phases 2 and 3).
-- [ ] A declaration with a list `mode`, a `source`, and a repeated branch is read as D1 states
-      (Phase 1).
-- [ ] The three edited suites pass against the deployed tree after the redeploy (Phase 6).
+      (Phase 2). *(completed)*
+- [x] The grant mints and matches with HEAD on the integration branch (Phase 4). *(completed)*
+- [x] After a merge-commit or fast-forward landing, `status` reports `merged=yes landed=ancestry`
+      and `reconcile` writes the pr line's `landed[]` entry (Phase 3). *(completed)*
+- [x] After a squash landing, `status` reports `merged=no landed=content`, `reconcile` prints the
+      named line and writes nothing (Phase 3). *(completed)*
+- [x] `slice-series.sh`'s static no-push/checkout/merge/forge-write assertion passes, in both of
+      its positions in the suite (Phases 2 and 3). *(completed)*
+- [x] A declaration with a list `mode`, a `source`, and a repeated branch is read as D1 states
+      (Phase 1). *(completed)*
+- [x] The three edited suites pass against the deployed tree after the redeploy (Phase 6). *(completed)*
 
 ## Artifacts & Outputs
 
