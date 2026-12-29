@@ -23,6 +23,21 @@
 #       (e.g. a Lean path and the phase's own whole-library `lake build`), never that THIS
 #       invocation ran anything for it. Runs nothing, writes NO owed record -- unlike (c), never
 #       OWED, because the covering gate is not optional or deferred, it already always runs.
+#   (e) NO-GATE-BY-CLASS -- a path whose scripts/tests/suite-selection-noclass.data row's `lints`
+#       field is EXACTLY the reserved sentinel UNMAPPED_FALLBACK_NO_GATE_SENTINEL below (never
+#       mixed with a real basename -- same malformed-row refusal as (d)). Asserts the OPPOSITE of
+#       (d): no suite and no project gate anywhere in this repository genuinely reads this path
+#       class, and the row's own `reason` field states why. Runs nothing and writes NO owed
+#       record -- a class with no gate is RECORDED as having none, never carried as a standing
+#       debt no later event can ever pay.
+#
+#       WHY (e) IS NOT COLLAPSED INTO (d): (d) is a positive coverage claim -- "a mandatory gate
+#       elsewhere in this same phase close already inspects this path". (e) is a negative one --
+#       "nothing inspects this path, and that is the recorded, reviewable answer". Collapsing
+#       them would make every no-coverage record read as coverage to every downstream reader
+#       (the resolution summary, the zero-coverage refusal's own carve-outs, and any future
+#       coverage audit), which is precisely the dishonest-coverage failure this file's sibling
+#       data-file header forbids. They are reported under separate headings for the same reason.
 #
 # Sourced (never executed) -- same discipline as suite-selection-lib.sh / suite-resolver-lib.sh:
 # no shell options set, no `exit` ever called, internal names prefixed `_umf_`.
@@ -58,6 +73,15 @@ UNMAPPED_FALLBACK_COST_CLASS="${UNMAPPED_FALLBACK_COST_CLASS:-free}"
 # this value from its suite-existence check, but still refuses a row mixing it with a real
 # basename (see that script's `_vt_preflight_check_data_file`).
 UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL="${UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL:-__COVERED_BY_PROJECT_GATE__}"
+
+# UNMAPPED_FALLBACK_NO_GATE_SENTINEL -- the second reserved, slashless token, shaped EXACTLY after
+# the covered-by-gate sentinel above, a suite-selection-noclass.data row's `lints` field may hold,
+# EXACTLY and alone, to declare disposition (e) NO-GATE-BY-CLASS above. Never a real suite/lint
+# basename; scripts/verify-touched.sh's preflight exempts an exact match from the suite-existence
+# check and refuses a row mixing it with a real basename, the same two rules already applied to
+# the covered-by-gate sentinel. Deliberately a DISTINCT token rather than a reuse: see the "WHY
+# (e) IS NOT COLLAPSED INTO (d)" note in this file's header.
+UNMAPPED_FALLBACK_NO_GATE_SENTINEL="${UNMAPPED_FALLBACK_NO_GATE_SENTINEL:-__NO_GATE_EXISTS__}"
 
 _UMF_SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)"
 _UMF_DEFAULT_NOCLASS_DATA="${_UMF_SELF_DIR}/../tests/suite-selection-noclass.data"
@@ -148,16 +172,117 @@ unmapped_fallback_record_owed() {
   return 0
 }
 
+# unmapped_fallback_class_census <project_root> -- READ-ONLY. Enumerates the path classes THIS
+# REPOSITORY ACTUALLY CARRIES, from two independent sources unioned together, and reports what
+# this file's own class declarations say about each:
+#
+#   1. Every OPEN row (discharged_ts == null) in <project_root>/specs/*/records/full-sweep-owed.jsonl
+#      -- the classes that have demonstrably accrued real debt here.
+#   2. The working tree itself (`git ls-files`, falling back to `find` outside a git checkout)
+#      -- the classes a future touched-path set could draw from even with zero rows today.
+#
+# Output: one TAB-separated line per class, sorted by descending open-row count then class name:
+#   <class>	<open_row_count>	<disposition>
+#   <class>            A bare extension WITH its leading dot (".md", ".sh"), or the literal
+#                      "(noext)" for a path whose basename carries no dot at all.
+#   <open_row_count>   How many OPEN owed rows name a path of this class (0 for a class seen only
+#                      in the tree).
+#   <disposition>      What suite-selection-noclass.data declares for a REPRESENTATIVE CONCRETE
+#                      path of this class (an owed row's own path where one exists, else a tree
+#                      path) -- one of NO-SUITE-BY-CLASS, COVERED-BY-GATE, NO-GATE-BY-CLASS, or
+#                      UNDECLARED (no class row matches that representative at all).
+#
+# WHY A REPRESENTATIVE CONCRETE PATH, NOT THE CLASS GLOB: every row in suite-selection-noclass.data
+# is a full repo-root-relative path glob (e.g. `specs/*/reports/*`), not a bare extension pattern,
+# so a bare `*.md` probe would match almost none of them and report a false UNDECLARED. Probing a
+# real path of the class reports what the resolver would really find for that path.
+#
+# DELIBERATELY NOT "OWED": UNDECLARED states only that no class row covers the representative.
+# Whether such a path ultimately lands on OWED also depends on the upstream resolver strata
+# (suite-resolver-lib.sh's basename/grep/map pre-pass), which this per-path library never runs and
+# must not pretend to speak for. scripts/verify-touched.sh's --class-census mode is the consumer
+# that adds the full-pipeline probe on top of this.
+#
+# Never writes, never mutates, never creates a directory. Always returns 0; a missing specs/
+# tree, a missing jq, or a non-git <project_root> each degrade to the sources that do resolve.
+unmapped_fallback_class_census() {
+  local _umfcc_root="${1:?unmapped_fallback_class_census: project_root required}"
+  local _umfcc_noclass_file="${UNMAPPED_FALLBACK_NOCLASS_DATA:-${_UMF_DEFAULT_NOCLASS_DATA}}"
+  local -A _umfcc_count=()
+  local -A _umfcc_rep=()
+  local _umfcc_p _umfcc_base _umfcc_class _umfcc_f
+
+  _umf_class_of() {
+    local _umfco_base="${1##*/}"
+    case "${_umfco_base}" in
+      *.*) printf '%s\n' ".${_umfco_base##*.}" ;;
+      *)   printf '%s\n' "(noext)" ;;
+    esac
+  }
+
+  # Source 1: open owed rows across this repository's own active task directories. `specs/*/`
+  # deliberately does NOT reach specs/archive/<task>/ -- an archived task is closed and its
+  # ledger is history, not a live obligation this census should report as outstanding.
+  if command -v jq >/dev/null 2>&1; then
+    for _umfcc_f in "${_umfcc_root}"/specs/*/records/full-sweep-owed.jsonl; do
+      [ -f "${_umfcc_f}" ] || continue
+      while IFS= read -r _umfcc_p; do
+        [ -n "${_umfcc_p}" ] || continue
+        _umfcc_class="$(_umf_class_of "${_umfcc_p}")"
+        _umfcc_count["${_umfcc_class}"]=$(( ${_umfcc_count["${_umfcc_class}"]:-0} + 1 ))
+        [ -n "${_umfcc_rep["${_umfcc_class}"]:-}" ] || _umfcc_rep["${_umfcc_class}"]="${_umfcc_p}"
+      done < <(jq -r 'select(.discharged_ts == null) | .path // empty' "${_umfcc_f}" 2>/dev/null)
+    done
+  fi
+
+  # Source 2: the working tree. Classes with zero rows today still get a line, so a consumer
+  # repository carrying a class this one does not (.typ, .tsv, .yml, .txt) surfaces there too.
+  while IFS= read -r _umfcc_p; do
+    [ -n "${_umfcc_p}" ] || continue
+    _umfcc_class="$(_umf_class_of "${_umfcc_p}")"
+    [ -n "${_umfcc_count["${_umfcc_class}"]:-}" ] || _umfcc_count["${_umfcc_class}"]=0
+    [ -n "${_umfcc_rep["${_umfcc_class}"]:-}" ] || _umfcc_rep["${_umfcc_class}"]="${_umfcc_p}"
+  done < <(
+    if git -C "${_umfcc_root}" rev-parse --git-dir >/dev/null 2>&1; then
+      git -C "${_umfcc_root}" ls-files 2>/dev/null
+    else
+      ( cd "${_umfcc_root}" 2>/dev/null && find . -type f -not -path './.git/*' 2>/dev/null | sed 's|^\./||' )
+    fi
+  )
+
+  local _umfcc_lookup _umfcc_lints _umfcc_reason _umfcc_disp
+  for _umfcc_class in "${!_umfcc_count[@]}"; do
+    _umfcc_lookup="$(_umf_noclass_lookup "${_umfcc_noclass_file}" "${_umfcc_rep["${_umfcc_class}"]}")"
+    IFS=$'\t' read -r _umfcc_lints _umfcc_reason <<< "${_umfcc_lookup}"
+    if [ "${_umfcc_lints}" = "${UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL}" ]; then
+      _umfcc_disp="COVERED-BY-GATE"
+    elif [ "${_umfcc_lints}" = "${UNMAPPED_FALLBACK_NO_GATE_SENTINEL}" ]; then
+      _umfcc_disp="NO-GATE-BY-CLASS"
+    elif [ -n "${_umfcc_lints}" ]; then
+      _umfcc_disp="NO-SUITE-BY-CLASS"
+    else
+      _umfcc_disp="UNDECLARED"
+    fi
+    printf '%s\t%s\t%s\n' "${_umfcc_class}" "${_umfcc_count["${_umfcc_class}"]}" "${_umfcc_disp}"
+  done | sort -t"$(printf '\t')" -k2,2nr -k1,1
+
+  unset -f _umf_class_of
+  unset _umfcc_root _umfcc_noclass_file _umfcc_count _umfcc_rep _umfcc_p _umfcc_base _umfcc_class _umfcc_f _umfcc_lookup _umfcc_lints _umfcc_reason _umfcc_disp
+  return 0
+}
+
 # unmapped_fallback_classify <task_dir> <session_id> <dispatch_seq> PATH [PATH...]
 # For each PATH (normally the UNRESOLVED set from suite_resolver_resolve), prints exactly one
 # line:
 #   NO-SUITE-BY-CLASS <path>	<comma-separated lints>
 #   COVERED-BY-GATE <path>	<reason>
+#   NO-GATE-BY-CLASS <path>	<reason>
 #   OWED <path>	<reason>
 # and, for every OWED path, appends (idempotently) an owed-record row via
 # unmapped_fallback_record_owed above. A COVERED-BY-GATE path (disposition (d): its matched row's
-# `lints` field is EXACTLY UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL) never calls
-# unmapped_fallback_record_owed -- it is never owed. Never silent: every input path produces
+# `lints` field is EXACTLY UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL) and a NO-GATE-BY-CLASS path
+# (disposition (e): EXACTLY UNMAPPED_FALLBACK_NO_GATE_SENTINEL) both never call
+# unmapped_fallback_record_owed -- neither is ever owed. Never silent: every input path produces
 # exactly one output line. Always returns 0 (classification itself cannot fail; a jq-absent
 # owed-record write degrades to a warning, not a block -- see unmapped_fallback_record_owed).
 unmapped_fallback_classify() {
@@ -178,6 +303,10 @@ unmapped_fallback_classify() {
     IFS=$'\t' read -r _umfc_lints _umfc_reason <<< "${_umfc_lookup_out}"
     if [ "${_umfc_lints}" = "${UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL}" ]; then
       printf 'COVERED-BY-GATE\t%s\t%s\n' "${_umfc_p}" "${_umfc_reason}"
+    elif [ "${_umfc_lints}" = "${UNMAPPED_FALLBACK_NO_GATE_SENTINEL}" ]; then
+      # Disposition (e): no gate exists for this class. Runs nothing and -- critically -- never
+      # calls unmapped_fallback_record_owed, so the path never enters the owed ledger at all.
+      printf 'NO-GATE-BY-CLASS\t%s\t%s\n' "${_umfc_p}" "${_umfc_reason}"
     elif [ -n "${_umfc_lints}" ]; then
       printf 'NO-SUITE-BY-CLASS\t%s\t%s\n' "${_umfc_p}" "${_umfc_lints}"
     else
