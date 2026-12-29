@@ -29,7 +29,7 @@ next_project_number: 938
 
 ### Orchestrator
 
-815 [RESEARCHING] — Local build safety: refuse to start under a memory threshold,...
+815 [BLOCKED] — Local build safety: refuse to start under a memory threshold,...
 934 [PLANNING] — Give the owed-verification ledger a resolver for the eight...
 
 ### Cloud Offload
@@ -151,7 +151,7 @@ DONE WHEN. Each part's cases pass in the suites with a stub provider where one a
 ---
 
 ### 815. Local build safety: refuse to start under a memory threshold, and never resume a build its operator halted
-- **Status**: [RESEARCHING]
+- **Status**: [BLOCKED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 533
