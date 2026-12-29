@@ -416,7 +416,7 @@
     {
       "project_number": 813,
       "project_name": "nix_clean_tree_before_rebuild_recommendation",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "nix",
       "title": "Recommend a clean git tree before a NixOS rebuild in the nix extension",
       "description": "Make the nix extension recommend a clean git tree before a NixOS rebuild, so the user does not have to ask for a commit each time.\n\nEFFICIENCY CLASS: (c) recurring cost at sites 2 and 3 -- `rules/nix.md` loads whenever a `.nix` file is touched and `nix-preflight.sh` runs at every nix dispatch; the guides alone are class (a).\n\nWHY. After a four-file change in a consuming repository the user had to ask for a commit before switching; the extension prompted nothing. Verified gap: `grep -niE \"clean|dirty|uncommitted|git (status|tree)\"` over `nixos-rebuild-guide.md` returns nothing.\n\nGROUNDING, which research must confirm against current Nix and must not ship unverified. For a git-tracked flake, Nix copies the git tree into the store and untracked files are excluded from evaluation. A new `.nix` module that was never `git add`ed is invisible to `nixos-rebuild --flake` and `nix flake check`: evaluation fails confusingly, or the previous configuration evaluates cleanly and the rebuild reports success while omitting the change. A dirty tree also leaves `system.configurationRevision` unrecorded. Check the same reasoning for `home-manager switch`.\n\nEDIT TARGETS (under `agent-system/extensions/nix/`); the plan chooses among them.\n1. `context/project/nix/tools/nixos-rebuild-guide.md`: the documentation home.\n2. `rules/nix.md`: its \"Testing and Verification / The Gate\" section already names `nix flake check`, and its `paths: **/*.nix` frontmatter auto-loads it whenever a `.nix` file is touched, so it reaches an agent mid-edit.\n3. `scripts/nix-preflight.sh`: an existing non-fatal hook that already tests for `.git` and `flake.nix`; a `git status --porcelain` check naming untracked `.nix` files is a cheap mechanical signal. It fires at task start, so it needs pairing with 1 and 2.\n4. `context/project/nix/tools/home-manager-guide.md`: the parallel guidance, so the two guides do not drift.\n`agents/nix-implementation-agent.md` is deliberately out of scope: the bounded-wait record (task 552) rewrites a bullet in every agent contract. If the contract must change, that is a follow-up ordered after 552.\n\nHARD CONSTRAINT. A recommendation or prompt, never an autonomous commit. The agent surfaces the clean-tree step and offers to commit; the user decides. Say so explicitly in the landed content.\n\nALSO. `deploy-headless.sh` regenerates `.claude-extensions.json` in a consuming repository; the guidance must not raise a false alarm on that.\n\nDONE WHEN. The guidance is at the chosen sites with the untracked-file claim verified; the extension's content lints pass; a deploy into the consuming repository reproduces the guidance in its regenerated `.claude/` tree. For each recurring site chosen, its cost is recorded: bytes added to `rules/nix.md`, and before-and-after timings of `nix-preflight.sh`, with a check that its verdicts are unchanged and stay non-fatal.",
@@ -436,10 +436,15 @@
           "path": "specs/813_nix_clean_tree_before_rebuild_recommendation/plans/01_clean-tree-before-rebuild.md",
           "type": "plan",
           "summary": "Light-tier 3-phase plan: verify claims and write the two guides, land the two recurring sites with cost measurement, then redeploy and confirm reproduction."
+        },
+        {
+          "path": "specs/813_nix_clean_tree_before_rebuild_recommendation/summaries/01_clean-tree-before-rebuild-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary covering all three phases, verification results, and the one operational issue logged."
         }
       ],
       "created": "2026-12-11T18:05:59Z",
-      "last_updated": "2026-12-29T06:41:37Z",
+      "last_updated": "2026-12-29T07:06:58Z",
       "audit_verdict": {
         "proposal": {
           "id": "nix_clean_tree_before_rebuild_recommendation",
@@ -488,7 +493,8 @@
         "overrides": 2,
         "consumed_seq": 13
       },
-      "session_id": "sess_1798525808_ee5d4b"
+      "session_id": "sess_1798525808_ee5d4b",
+      "completion_summary": "Added a clean-tree-before-rebuild recommendation to the nix extension's two guides, its auto-loaded rule file, and its preflight hook, with the untracked-.nix-file and configurationRevision claims empirically verified and corrected against a scratch-flake probe, and confirmed reproduced in a full redeploy."
     },
     {
       "project_number": 934,
@@ -1216,13 +1222,12 @@
       },
       "batches": [
         {
-          "task_ids": [
-            813
-          ],
+          "task_ids": [],
           "description": "Two extension-owned conventions: Logos Typst house rules, a clean tree before a rebuild",
           "rationale": "Two members, both ready, no edges, and co-batched on a shared theme rather than shared files: each exists because a consumer had to ask for the same thing by hand -- one set of conventions for every agent writing a Logos manual in Typst, and a commit before a rebuild that a session had to be told to make across four changed files. Declared scopes are disjoint (the new logos extension tree and the extensions README, against the nix extension's two tool guides, its rule and its preflight script). Width 2 with a reason: no other open record is extension-owned convention work of this class. No --hard: neither state-checkable criterion applies, since no member carries a formal-verification task_type and neither is literature-based implementation.",
           "done_ids": [
-            830
+            830,
+            813
           ]
         }
       ]

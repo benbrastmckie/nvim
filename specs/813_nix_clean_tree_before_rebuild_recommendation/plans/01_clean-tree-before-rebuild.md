@@ -1,7 +1,7 @@
 # Implementation Plan: Clean Git Tree Before a NixOS Rebuild
 
 - **Task**: 813 - Make the nix extension recommend a clean git tree before a NixOS rebuild
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3 hours
 - **Dependencies**: None
 - **Research Inputs**: None (route verdict `light_plan`; no research report was produced)

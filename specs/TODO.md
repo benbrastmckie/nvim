@@ -13,7 +13,7 @@ next_project_number: 938
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,813,815,887,934,935,936 | -- | extensions, neovim, orchestrator, ... |
+| 1 | 718,815,887,934,935,936 | -- | extensions, neovim, orchestrator, ... |
 | 2 | 883 | 887 | cloud-offload |
 | 3 | 808 | 883 | cloud-offload |
 
@@ -37,10 +37,6 @@ next_project_number: 938
 887 [BLOCKED] — Rebuild the stale warm image that blocks every offload build,...
   └─ 883 [NOT STARTED] — Offload run mechanics: replay gate follows the batch list,...
     └─ 808 [PARTIAL] — Account for the rented machine solving one control nearly...
-
-### Nix Extension
-
-813 [IMPLEMENTING] — Recommend a clean git tree before a NixOS rebuild in the nix...
 
 ### Per Task Challenge Snapshot Slots
 
@@ -180,11 +176,12 @@ DONE WHEN. A local build refuses to start under the threshold, with the derivati
 ---
 
 ### 813. Recommend a clean git tree before a NixOS rebuild in the nix extension
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: nix
 - **Topic**: nix-extension
 - **Dependencies**: None
 - **Plan**: [813_nix_clean_tree_before_rebuild_recommendation/plans/01_clean-tree-before-rebuild.md]
+- **Summary**: [813_nix_clean_tree_before_rebuild_recommendation/summaries/01_clean-tree-before-rebuild-summary.md]
 
 **Description**: Make the nix extension recommend a clean git tree before a NixOS rebuild, so the user does not have to ask for a commit each time.
 

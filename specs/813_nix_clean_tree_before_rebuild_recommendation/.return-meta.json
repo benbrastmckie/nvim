@@ -1,16 +1,63 @@
 {
-  "status": "in_progress",
-  "dispatch_seq": 19,
-  "started_at": "2026-12-28T00:00:00Z",
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "initializing",
-    "details": "Agent started, resuming at Phase 1 (plan is NOT STARTED throughout)"
+  "status": "implemented",
+  "summary": "Landed the clean-git-tree-before-a-rebuild recommendation at all four chosen nix extension sites (both guides, rules/nix.md, nix-preflight.sh), correcting the task description's untracked-file failure-mode framing against empirically probed behavior and confirming a full redeploy reproduces every edit in the regenerated .claude/ tree.",
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/813_nix_clean_tree_before_rebuild_recommendation/summaries/01_clean-tree-before-rebuild-summary.md",
+      "summary": "Implementation summary covering all three phases, verification results, and the one operational issue logged."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a clean-tree-before-rebuild recommendation to the nix extension's two guides, its auto-loaded rule file, and its preflight hook, with the untracked-.nix-file and configurationRevision claims empirically verified and corrected against a scratch-flake probe, and confirmed reproduced in a full redeploy."
   },
+  "modified_files": [
+    "agent-system/extensions/nix/context/project/nix/tools/nixos-rebuild-guide.md",
+    "agent-system/extensions/nix/context/project/nix/tools/home-manager-guide.md",
+    "agent-system/extensions/nix/index-entries.json",
+    "agent-system/extensions/nix/EXTENSION.md",
+    "agent-system/extensions/nix/rules/nix.md",
+    "agent-system/extensions/nix/scripts/nix-preflight.sh"
+  ],
   "metadata": {
     "session_id": "sess_1798525808_ee5d4b",
+    "duration_seconds": 1425,
     "agent_type": "nix-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "implement", "nix-implementation-agent"]
-  }
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "nix-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
+  },
+  "next_steps": "Task is implementation-complete; postflight should transition status toward completed. The batch-level full gate close (deferred per this dispatch's Batch Gate Deferral directive) and the discharge of the OWED rows in records/full-sweep-owed.jsonl remain for the orchestration's once-per-batch close.",
+  "dispatch_seq": 19,
+  "sapience_notes": [
+    {
+      "subject": "Nix untracked-.nix-file failure mode on a git-tracked flake (Nix 2.34.9)",
+      "value": "A never-`git add`ed .nix module imported from a flake makes both `nix flake check` and `nixos-rebuild build --flake` fail immediately with exit 1 and a specific error naming the untracked path plus the exact `git add` fix command -- loud and actionable, not confusing and not a silent stale success. Confirmed identical behavior for `home-manager build --flake`."
+    },
+    {
+      "subject": "Nix git-tree-copy mechanism: tracked-but-unstaged edits are NOT at risk",
+      "value": "A flake input read via git+file semantics copies the CURRENT WORKING-TREE content of already-tracked files regardless of staging state (staged or not) when the tree is dirty; only files that were never `git add`ed at all are excluded from the copy. Any clean-tree guidance should scope its risk claim to never-tracked files specifically, not to 'any uncommitted change' generically."
+    },
+    {
+      "subject": "self.rev vs self.dirtyRev on a dirty git-tracked flake",
+      "value": "On a dirty tree, a flake's `self.rev` attribute is absent entirely (not merely stale); `self.dirtyRev` is the only fallback and carries a literal `-dirty` suffix on the revision string. A `system.configurationRevision = self.rev or \"unknown\";` pattern (the common idiom, no dirtyRev fallback) silently degrades to the literal string \"unknown\" on a dirty tree with no error at all -- this is the one place where a dirty tree's cost is genuinely silent, versus the untracked-file case which fails loudly."
+    },
+    {
+      "subject": "git-commit-phase.sh and git-commit-scoped.sh must run from the deployed .claude/scripts/ tree",
+      "value": "Invoking agent-system/extensions/core/scripts/git-commit-phase.sh directly from the source store refuses with an explicit error ('must run from a deployed scripts/ tree ... not the agent-system source store, where ../.. resolves to a bogus repo root'), directing the caller to the deployed .claude/scripts/ copy instead. The deployed copy remains usable mid-dispatch even while source-store edits to OTHER files are in flight, since the commit-phase script's own logic is unrelated to the content being committed."
+    },
+    {
+      "subject": "verify-touched.sh OWED classification can trigger a full fallback suite run regardless of --task-dir",
+      "value": "verify-touched.sh's OWED-path classification (unmapped_fallback_classify) ALWAYS triggers the declared --cost-class free fallback suite set (run-all.sh, full battery) when any touched path is OWED, whether or not --task-dir is supplied; --task-dir only controls whether the owed classification is durably recorded to <task_dir>/records/full-sweep-owed.jsonl versus being reported with a 'NOT durably recorded' warning. Omitting --task-dir therefore does not avoid the costly fallback run -- it only loses the durable record -- so a caller who forgets the flag and re-runs to fix it pays the fallback-suite cost twice."
+    },
+    {
+      "subject": "Ad hoc `&` backgrounding does not survive a Bash tool call boundary in this harness",
+      "value": "A command backgrounded with a bare trailing `&` and `$!` inside one Bash tool call is reaped (process no longer alive via kill -0) once that tool call returns, unlike the harness's own run_in_background mechanism (which the harness manages across tool-call boundaries and notifies on completion). A long-running command that must survive past the current tool call needs run_in_background: true, not ad hoc shell backgrounding."
+    }
+  ]
 }
