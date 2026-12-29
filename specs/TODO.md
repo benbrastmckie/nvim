@@ -1,5 +1,5 @@
 ---
-next_project_number: 938
+next_project_number: 939
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 938
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,815,887,934,935,936 | -- | extensions, neovim, orchestrator, ... |
+| 1 | 718,815,887,934,935,936,938 | -- | extensions, neovim, orchestrator, ... |
 | 2 | 883 | 887 | cloud-offload |
 | 3 | 808 | 883 | cloud-offload |
 
@@ -21,7 +21,7 @@ next_project_number: 938
 
 ### Extensions
 
-935 [PLANNED] — Make the vacuous-definition check distinguish a load-bearing...
+935 [IMPLEMENTING] — Make the vacuous-definition check distinguish a load-bearing...
 
 ### Neovim
 
@@ -31,6 +31,10 @@ next_project_number: 938
 
 815 [BLOCKED] — Local build safety: refuse to start under a memory threshold,...
 934 [BLOCKED] — Give the owed-verification ledger a resolver for the eight...
+
+### Agent System Git Surface
+
+938 [NOT STARTED] — Let /slice --pr open a request series from a stack line's own...
 
 ### Cloud Offload
 
@@ -44,6 +48,36 @@ next_project_number: 938
 
 ## Tasks
 
+### 938. Let /slice --pr open a request series from a stack line's own landed commits
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system-git-surface
+- **Dependencies**: None
+
+**Description**: Add a promote path to /slice: a `--pr` series whose slices ARE an upstream stack line's existing commits, so what was tested on a dev line is what is reviewed against a release line.
+
+MEASURED 2026-12-28 in a consumer repository (work ref integration/work, stack line integration/dev, pr line integration/release-line); re-measure before working.
+(1) STEP 1 admission refuses any checked-out branch but integration_branch, so dev cannot be the work ref.
+(2) `--pr` builds new commits by commit-tree from the work ref's first-parent walk. dev's commits reach the work ref only as second parents of merge-up commits: release-line..dev is 16 commits, release-line..work 405 first-parent, none of them dev's.
+(3) STEP 4 drafts only non-closed milestones; with no landing_lines declared, reconcile closed all 13 milestones on their dev landing, so a release-line draft holds exactly the units NOT on dev.
+(4) No slice-series.sh subcommand takes an existing commit as a slice.
+
+OBJECTIVE. A typed `/slice --pr` against a pr line that declares an upstream stack line proposes the first-parent commits of `<target>..<stack line>`, oldest first; build creates `slice/<series_id>/<id>` refs AT those commits by compare-and-swap, with no new commit object; pushes go under push_slice_series and opens through STEP 7 unchanged.
+
+RESEARCH SETTLES: the declaration shape (a `source` line id on the landing_lines pr entry, preferred over a flag); what work_ref and the pinned commit mean for a promoted series, and how please-grant.sh's mint finds it; request bases (a dependent chain with its retarget cost, or every request on the target with cumulative diffs); the merge-method constraint (only a merge commit keeps promoted commits in the target's ancestry; a squash leaves the lines content-equal but divergent); reuse of the stack series' ids, titles and body files.
+
+EDIT TARGETS: agent-system/extensions/git/ commands/slice.md, scripts/slice-series.sh, scripts/tests/test-slice-series.sh, hooks/please-grant.sh, context/contracts/slice-landing-modes.md, context/contracts/slice-pr-body-contract.md. Only if the design requires: agent-system/extensions/core/ scripts/lib/batch-admission-lib.sh, scripts/lib/push-grant-lib.sh, context/standards/repo-level-declarations.md.
+
+DONE WHEN
+- In a fixture (stack line N commits ahead of a pr line, declaration present) `/slice --pr` proposes N slices carrying the stack line's own SHAs; build creates N refs and no commit object.
+- The grant mints and matches with the work tree on the integration branch.
+- status/reconcile mark a promoted slice merged by ancestry, write the pr line's landed[] entry, and name the squash-merged case.
+- slice-series.sh's static no-push/checkout/merge/forge-write assertion still passes; a repository declaring no upstream line behaves as before.
+
+Removes: nothing; no existing path submits an existing commit, and the by-hand equivalent is one typed push and one typed open per commit. Net: +400.
+
+---
+
 ### 936. Give each task its own challenge snapshot slot
 - **Status**: [BLOCKED]
 - **Task Type**: meta
@@ -55,7 +89,7 @@ next_project_number: 938
 ---
 
 ### 935. Make the vacuous-definition check distinguish a load-bearing trivial proof from a placeholder
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
