@@ -133,20 +133,20 @@ Re-Validation are plan-time reads.
 
 ---
 
-### Phase 2: Add wrapper-path test coverage for push_slice_stack [NOT STARTED]
+### Phase 2: Add wrapper-path test coverage for push_slice_stack [COMPLETED]
 
 **Goal**: the test file exercises the class through the wrapper, which it never does today.
 
 **Tasks**:
-- [ ] Add a block after the existing guard-path `push_slice_stack` block, mirroring its cases but
+- [x] Add a block after the existing guard-path `push_slice_stack` block, mirroring its cases but
       driving `bash .claude/scripts/git-push-granted.sh` inside a `deployify()`-built fixture
       instead of `run_hook_in`: one non-force push of the bound branch admitted and the grant
-      consumed, with a second wrapper invocation refused (exit 2).
-- [ ] Add the force-form case: `--force-with-lease` refused through the wrapper, grant still live.
-- [ ] Add the wrong-branch case: a push of any other branch refused through the wrapper, grant
-      still live.
-- [ ] Add the refusal-message assertion: with no live grant and a non-slice-shaped ref, wrapper
-      stderr names both `/slice --stack` and `/please push`.
+      consumed, with a second wrapper invocation refused (exit 2). *(completed)*
+- [x] Add the force-form case: `--force-with-lease` refused through the wrapper, grant still live. *(completed)*
+- [x] Add the wrong-branch case: a push of any other branch refused through the wrapper, grant
+      still live. *(completed)*
+- [x] Add the refusal-message assertion: with no live grant and a non-slice-shaped ref, wrapper
+      stderr names both `/slice --stack` and `/please push`. *(completed)*
 
 **Timing**: 0.75 hours
 

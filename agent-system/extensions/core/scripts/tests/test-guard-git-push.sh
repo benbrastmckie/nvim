@@ -1202,6 +1202,78 @@ else
 fi
 
 # =====================================================================
+# push_slice_stack through the WRAPPER (scripts/git-push-granted.sh): the fallback arm this
+# task's Phase 1 added. The guard-path block above already covers mint/consume/force/
+# wrong-branch through hooks/guard-git-push.sh; this block drives the SAME fixture shapes
+# through the sanctioned wrapper instead, which carried NO push_slice_stack arm before this
+# task -- the exact wrapper/guard disagreement this task closes.
+# =====================================================================
+
+# One non-force push of the bound branch, through the wrapper, is admitted and the grant
+# consumed; a second wrapper invocation (grant already consumed) is refused (exit 2).
+ps_wrap_repo="$(make_push_fixture)"
+git -C "$ps_wrap_repo" branch -q release master
+deployify "$ps_wrap_repo"
+mint_grant_in "$ps_wrap_repo" push_slice_stack origin release 0 "x" slice_stack
+ps_wrap_before="$(grant_count_in "$ps_wrap_repo")"
+ps_wrap_code_a="$( ( cd "$ps_wrap_repo" && bash .claude/scripts/git-push-granted.sh --remote origin --ref release ) >/dev/null 2>&1; echo $? )"
+ps_wrap_after="$(grant_count_in "$ps_wrap_repo")"
+ps_wrap_code_b="$( ( cd "$ps_wrap_repo" && bash .claude/scripts/git-push-granted.sh --remote origin --ref release ) >/dev/null 2>&1; echo $? )"
+rm -rf "$ps_wrap_repo"
+if [ "$ps_wrap_before" -eq 1 ] && [ "$ps_wrap_code_a" -eq 0 ] && [ "$ps_wrap_after" -eq 0 ] && [ "$ps_wrap_code_b" -eq 2 ]; then
+  common_test_pass "push_slice_stack via wrapper: a live grant admits exactly ONE non-force push of the bound branch, and a second is refused"
+else
+  common_test_fail "push_slice_stack via wrapper: one-then-blocked" "before=$ps_wrap_before a=$ps_wrap_code_a after=$ps_wrap_after b=$ps_wrap_code_b"
+fi
+
+# A --force-with-lease push through the wrapper is refused -- the grant's FORCE field is frozen
+# at "0" at mint time for this class, and the new arm's own gate requires force="0" before it is
+# even tried (the wrapper has no plain --force flag at all; --force-with-lease is its only force
+# form).
+ps_wrap_lease_repo="$(make_push_fixture)"
+git -C "$ps_wrap_lease_repo" branch -q release master
+deployify "$ps_wrap_lease_repo"
+mint_grant_in "$ps_wrap_lease_repo" push_slice_stack origin release 0 "x" slice_stack
+ps_wrap_lease_code="$( ( cd "$ps_wrap_lease_repo" && bash .claude/scripts/git-push-granted.sh --remote origin --ref release --force-with-lease ) >/dev/null 2>&1; echo $? )"
+ps_wrap_lease_left="$(grant_count_in "$ps_wrap_lease_repo")"
+rm -rf "$ps_wrap_lease_repo"
+if [ "$ps_wrap_lease_code" -eq 2 ] && [ "$ps_wrap_lease_left" -eq 1 ]; then
+  common_test_pass "push_slice_stack via wrapper: a --force-with-lease push is refused, and the grant stays live"
+else
+  common_test_fail "push_slice_stack via wrapper: force-with-lease" "code=$ps_wrap_lease_code left=$ps_wrap_lease_left"
+fi
+
+# A push of any OTHER branch through the wrapper is refused -- the class is unreachable by a ref
+# the grant does not name, however the current checkout happens to name it.
+ps_wrap_other_repo="$(make_push_fixture)"
+git -C "$ps_wrap_other_repo" branch -q release master
+deployify "$ps_wrap_other_repo"
+mint_grant_in "$ps_wrap_other_repo" push_slice_stack origin release 0 "x" slice_stack
+ps_wrap_other_code="$( ( cd "$ps_wrap_other_repo" && bash .claude/scripts/git-push-granted.sh --remote origin --ref feature-x ) >/dev/null 2>&1; echo $? )"
+ps_wrap_other_left="$(grant_count_in "$ps_wrap_other_repo")"
+rm -rf "$ps_wrap_other_repo"
+if [ "$ps_wrap_other_code" -eq 2 ] && [ "$ps_wrap_other_left" -eq 1 ]; then
+  common_test_pass "push_slice_stack via wrapper: a push of any other branch is refused, and the grant stays live"
+else
+  common_test_fail "push_slice_stack via wrapper: other branch" "code=$ps_wrap_other_code left=$ps_wrap_other_left"
+fi
+
+# Refusal message: with NO live grant and a non-slice-shaped ref, the wrapper's own stderr
+# names BOTH /slice --stack (this task's Phase 1 addition) and the pre-existing /please push
+# line -- unlike the guard's refusal (checked above), which only ever names /slice --stack when
+# a stack-mode series document on disk actually matches, and is out of this task's scope.
+ps_wrap_msg_repo="$(make_push_fixture)"
+deployify "$ps_wrap_msg_repo"
+ps_wrap_msg_err="$( cd "$ps_wrap_msg_repo" && bash .claude/scripts/git-push-granted.sh --remote origin --ref feature-x 2>&1 >/dev/null )"
+rm -rf "$ps_wrap_msg_repo"
+if printf '%s' "$ps_wrap_msg_err" | grep -qF "/please push origin feature-x" \
+  && printf '%s' "$ps_wrap_msg_err" | grep -qF "/slice --stack"; then
+  common_test_pass "push_slice_stack via wrapper: refusal message with no grant names both /slice --stack and /please push"
+else
+  common_test_fail "push_slice_stack via wrapper: refusal message" "$ps_wrap_msg_err"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""
