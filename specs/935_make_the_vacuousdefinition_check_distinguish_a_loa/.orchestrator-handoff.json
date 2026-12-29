@@ -1,25 +1,18 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phase": "implement",
+  "dispatch_seq": 20,
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Authored a light-tier three-phase plan settling the vacuous-definition contract as both remedies the description named, combined: a new lean-vacuous-census.sh classifies every trivial-bodied declaration as untyped (blocking), typed_consumed (non-blocking with a recorded per-site justification), or typed_orphan (blocking), so the two facts the grep cannot see are each established mechanically rather than asserted. Phase 1 builds the script, its regression suite, and its manifest registration; Phase 2 edits the agent file, adds a vacuous_justifications field spec to return-metadata-file.md, and adds an advisory surfacing stage to skill-lean-implementation modelled on its existing comparator stage; Phase 3 redeploys. Every named edit site was confirmed on disk at plan time.",
+  "summary": "Replaced the Lean implementation agent's hard-zero vacuous-definition grep with a three-way classifier (lean-vacuous-census.sh: untyped/typed_consumed/typed_orphan/unclassified) that separates a load-bearing trivial proof from a placeholder mechanically, with per-site evidence recorded and surfaced advisorily to postflight. All three plan phases completed: the census script plus a 7-case regression suite and manifest registration (Phase 1); the agent file, return-metadata-file.md field spec, and skill surfacing stage (Phase 2); a clean redeploy plus a clean narrowed touched-path verification across all 12 touched paths (Phase 3, 73 suites, 0 failed, 0 owed).",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/935_make_the_vacuousdefinition_check_distinguish_a_loa/plans/01_vacuous-check-load-bearing-split.md",
-      "summary": "Three-phase light plan for the vacuous-definition load-bearing split."
+      "type": "summary",
+      "path": "specs/935_make_the_vacuousdefinition_check_distinguish_a_loa/summaries/01_vacuous-check-load-bearing-split-summary.md",
+      "summary": "Replaced the Lean implementation agent's hard-zero vacuous-definition grep with a three-way census (untyped/typed_consumed/typed_orphan/unclassified), a per-site justification record surfaced advisorily to postflight, and matching agent/skill/schema edits."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "The task description already carried the defect, the measured false positive, and both candidate remedies; the contract is settled in the plan and every edit site is named and confirmed to exist.",
-    "evidence": [
-      "route_verdict light_plan read from specs/state.json",
-      "Tier Justification selector call run once over the whole declared path set",
-      "every named edit site confirmed on disk at plan time"
-    ]
-  },
-  "dispatch_seq": 17
+  "continuation_path": null,
+  "plan_markers_verified": true
 }

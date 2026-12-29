@@ -563,7 +563,7 @@
     {
       "project_number": 935,
       "project_name": "make_the_vacuousdefinition_check_distinguish_a_loa",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Make the vacuous-definition check distinguish a load-bearing trivial proof from a placeholder",
       "description": "Replace the vacuous-definition hard-zero requirement with a check that can tell a load-bearing trivial proof from a papered-over placeholder, because no grep over the body text can.\n\nTHE CHECK. The Lean implementation agent's Final Verification Stage greps for a declaration whose body is True, Unit, trivial or Trivial and requires vacuous_count to be 0 for an implemented status, on the stated ground that such a definition is semantically equivalent to sorry.\n\nMEASURED FALSE POSITIVE, 2026-12-28. The term 'theorem envAssumed : (Sys).assumptions env := trivial' was flagged in a book whose Veil model declares no assumption. The proposition genuinely IS True there, confirmed by True.intro type-checking against it, and the term is load-bearing because modelOf consumes the proof. The dispatched agent handled it correctly, by naming the term after the proposition it inhabits rather than restating the body, and recorded the flag as a verification gap rather than suppressing it. The case recurs for every book whose model declares no assumption, so it is structural rather than a one-off.\n\nWHY A PATTERN CHANGE ALONE DOES NOT SETTLE IT. What distinguishes the two cases is whether the proposition is genuinely True at that instantiation and whether anything consumes the proof. Neither fact is visible in the body text the grep reads, so narrowing the alternation can only move the boundary, never remove the ambiguity.\n\nWHAT TO SETTLE. Decide the contract: keep the detection but require a per-site recorded justification naming the proposition inhabited and its consumer, surfaced to postflight rather than blocking; or narrow by the declared type where that is decidable; or both. Make the correct handling the sanctioned path rather than a deviation an agent has to argue for. A genuinely vacuous placeholder must still block.\n\nDone when: a load-bearing trivial proof can reach implemented status with its justification recorded and visible to postflight; a genuinely vacuous placeholder still blocks; the two are separated by something checkable rather than the agent's assertion alone; and the agent file states the rule it now follows.",
@@ -574,6 +574,11 @@
           "path": "specs/935_make_the_vacuousdefinition_check_distinguish_a_loa/plans/01_vacuous-check-load-bearing-split.md",
           "type": "plan",
           "summary": "Three-phase light plan for the vacuous-definition load-bearing split."
+        },
+        {
+          "path": "specs/935_make_the_vacuousdefinition_check_distinguish_a_loa/summaries/01_vacuous-check-load-bearing-split-summary.md",
+          "type": "summary",
+          "summary": "Replaced the Lean implementation agent's hard-zero vacuous-definition grep with a three-way census (untyped/typed_consumed/typed_orphan/unclassified), a per-site justification record surfaced advisorily to postflight, and matching agent/skill/schema edits."
         }
       ],
       "route_verdict": {
@@ -602,6 +607,7 @@
         }
       ],
       "file_scope": [
+        ".claude-extensions.json",
         "__WHOLE_TREE__",
         "agent-system/extensions/core/context/formats/return-metadata-file.md",
         "agent-system/extensions/core/index-entries.json",
@@ -634,8 +640,9 @@
         "overrides": 2,
         "consumed_seq": 17
       },
-      "last_updated": "2026-12-29T07:07:44Z",
-      "session_id": "sess_1798525808_ee5d4b"
+      "last_updated": "2026-12-29T07:37:06Z",
+      "session_id": "sess_1798525808_ee5d4b",
+      "completion_summary": "Added agent-system/extensions/lean/scripts/lean-vacuous-census.sh, a three-way classifier (untyped/typed_consumed/typed_orphan/unclassified) replacing the Lean implementation agent's hard-zero vacuous-definition grep, with a 7-case regression suite, manifest registration, agent/skill/metadata-schema updates surfacing the new vacuous_justifications evidence advisorily, and a clean redeploy plus a clean narrowed touched-path verification."
     },
     {
       "project_number": 936,
@@ -1168,10 +1175,11 @@
           "rationale": "Wave 2 but on a different root -- 593's predecessor is 798 (M18), not 533. Kept separate from the 533 cohort for that reason; 919 waits on it."
         },
         {
-          "task_ids": [
+          "task_ids": [],
+          "description": "The plan contract, Lean compliance checks and the build guard: this is a Lean compliance check whose verdict is wrong by construction on a recurring, legitimate term.",
+          "done_ids": [
             935
-          ],
-          "description": "The plan contract, Lean compliance checks and the build guard: this is a Lean compliance check whose verdict is wrong by construction on a recurring, legitimate term."
+          ]
         }
       ]
     },

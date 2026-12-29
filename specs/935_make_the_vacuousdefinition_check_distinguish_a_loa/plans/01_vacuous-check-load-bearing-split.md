@@ -1,7 +1,7 @@
 # Implementation Plan: Vacuous-Definition Check Load-Bearing Split
 
 - **Task**: 935 - Make the vacuous-definition check distinguish a load-bearing trivial proof from a papered-over placeholder
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4 hours
 - **Dependencies**: None
 - **Research Inputs**: None (light-plan route; the task description already carries the defect, the measured false positive, and both candidate remedies)

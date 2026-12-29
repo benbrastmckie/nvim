@@ -13,15 +13,11 @@ next_project_number: 940
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,815,887,934,935,936,938 | -- | extensions, neovim, orchestrator, ... |
+| 1 | 718,815,887,934,936,938 | -- | neovim, orchestrator, agent-system-git-surface, ... |
 | 2 | 883,939 | 887,938 | agent-system-git-surface, cloud-offload |
 | 3 | 808 | 883 | cloud-offload |
 
 **Grouped by Topic** (indented = depends on parent):
-
-### Extensions
-
-935 [IMPLEMENTING] — Make the vacuous-definition check distinguish a load-bearing...
 
 ### Neovim
 
@@ -122,11 +118,12 @@ Removes: nothing; no existing path submits an existing commit. Net: +400.
 ---
 
 ### 935. Make the vacuous-definition check distinguish a load-bearing trivial proof from a placeholder
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
 - **Plan**: [935_make_the_vacuousdefinition_check_distinguish_a_loa/plans/01_vacuous-check-load-bearing-split.md]
+- **Summary**: [935_make_the_vacuousdefinition_check_distinguish_a_loa/summaries/01_vacuous-check-load-bearing-split-summary.md]
 
 **Description**: Replace the vacuous-definition hard-zero requirement with a check that can tell a load-bearing trivial proof from a papered-over placeholder, because no grep over the body text can.
 

@@ -1,6 +1,122 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 20,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/935_make_the_vacuousdefinition_check_distinguish_a_loa/summaries/01_vacuous-check-load-bearing-split-summary.md",
+      "summary": "Replaced the Lean implementation agent's hard-zero vacuous-definition grep with a three-way census (untyped/typed_consumed/typed_orphan/unclassified), a per-site justification record surfaced advisorily to postflight, and matching agent/skill/schema edits."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added agent-system/extensions/lean/scripts/lean-vacuous-census.sh, a three-way classifier (untyped/typed_consumed/typed_orphan/unclassified) replacing the Lean implementation agent's hard-zero vacuous-definition grep, with a 7-case regression suite, manifest registration, agent/skill/metadata-schema updates surfacing the new vacuous_justifications evidence advisorily, and a clean redeploy plus a clean narrowed touched-path verification."
+  },
+  "modified_files": [
+    ".claude-extensions.json",
+    "agent-system/extensions/core/context/formats/return-metadata-file.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/lean/agents/lean-implementation-agent.md",
+    "agent-system/extensions/lean/manifest.json",
+    "agent-system/extensions/lean/scripts/lean-vacuous-census.sh",
+    "agent-system/extensions/lean/scripts/tests/fixtures/vacuous/not_counted.lean",
+    "agent-system/extensions/lean/scripts/tests/fixtures/vacuous/typed_consumed_consumer.lean",
+    "agent-system/extensions/lean/scripts/tests/fixtures/vacuous/typed_consumed_declaration.lean",
+    "agent-system/extensions/lean/scripts/tests/fixtures/vacuous/typed_orphan.lean",
+    "agent-system/extensions/lean/scripts/tests/fixtures/vacuous/unclassified.lean",
+    "agent-system/extensions/lean/scripts/tests/fixtures/vacuous/untyped.lean",
+    "agent-system/extensions/lean/scripts/tests/test-lean-vacuous-census.sh",
+    "agent-system/extensions/lean/skills/skill-lean-implementation/SKILL.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "For a grep-based prohibition check that cannot tell a load-bearing instance of a pattern from a placeholder (e.g. a 'body is trivially true' check), a reusable split is: (1) a structural feature decidable from syntax alone that is always disqualifying (e.g. no type ascription -- introduces rather than inhabits), (2) among the remaining cases, a reference/consumption census that tells dead from load-bearing, and (3) anything the detector cannot parse is fail-closed into the blocking bucket, never silently passed. This converts an agent-assertion-only exemption into a three-way mechanical verdict with per-site evidence.",
+      "category": "PATTERN",
+      "source_artifact": "specs/935_make_the_vacuousdefinition_check_distinguish_a_loa/summaries/01_vacuous-check-load-bearing-split-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "vacuous-definition",
+        "false-positive",
+        "classification",
+        "fail-closed",
+        "lean"
+      ]
+    },
+    {
+      "content": "A bracket-depth-aware scanner (tracking (), [], {}, and Lean's anonymous-constructor <>) over a single already comment/string-stripped line is sufficient to distinguish a declaration's top-level ':=' (the body assignment) from a binder's own nested ':=' default value, and a declaration's top-level ':' (a type ascription) from a binder's own nested ':'. This is the same technique lean-sorry-census.sh's comment/string stripper already established, extended one level: strip first, then scan for depth-zero delimiters rather than regexing the raw line.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/935_make_the_vacuousdefinition_check_distinguish_a_loa/summaries/01_vacuous-check-load-bearing-split-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "lean",
+        "parsing",
+        "bracket-depth",
+        "ascription",
+        "census-script"
+      ]
+    },
+    {
+      "content": "sync-manifest-scripts.sh's on-disk scan uses 'git ls-files', not 'find', so a newly-written script/test/fixture file is invisible to both --check and --write until it is 'git add'-staged. Stage new source-store files before running the sync, not after.",
+      "category": "CONFIG",
+      "source_artifact": "specs/935_make_the_vacuousdefinition_check_distinguish_a_loa/summaries/01_vacuous-check-load-bearing-split-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "sync-manifest-scripts",
+        "git-ls-files",
+        "manifest",
+        "staging-order"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "sync-manifest-scripts.sh disk scan",
+      "predicate": "finding is",
+      "value": "Its on-disk corpus is derived via 'git ls-files', not a filesystem walk -- an untracked new script/test/fixture file is invisible to both --check and --write until 'git add'-staged first.",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/sync-manifest-scripts.sh"
+    },
+    {
+      "subject": "vacuous_count field redefinition",
+      "predicate": "decision is",
+      "value": "Redefined vacuous_count as the BLOCKING subset (untyped+typed_orphan+unclassified) rather than renaming it, so every existing 'must be 0' reader's intent is preserved unchanged; the new typed_consumed evidence lives in sibling fields (vacuous_justified_count, vacuous_justifications) instead of displacing the original key.",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/lean/agents/lean-implementation-agent.md"
+    },
+    {
+      "subject": "deploy-headless.sh index-entries.json line_count",
+      "predicate": "finding is",
+      "value": "deploy-headless.sh auto-repairs index-entries.json's per-entry line_count via generate-context-line-counts.sh on every deploy, so an agent editing an indexed context/format file never needs to hand-update its line_count.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/generate-context-line-counts.sh"
+    },
+    {
+      "subject": "cslib-implementation-agent.md vacuous-definition check",
+      "predicate": "finding is",
+      "value": "cslib's own implementation agent carries an independent inline grep for the same hard-zero vacuous-definition shape the lean extension's agent used before this task's change; the two extensions' agents are not wired together, so a fix to one policy does not propagate to the other.",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/cslib/agents/cslib-implementation-agent.md"
+    },
+    {
+      "subject": "anonymous instance as a fail-closed unclassified case",
+      "predicate": "decision is",
+      "value": "An anonymous 'instance : T := trivial' is a genuine, non-contrived unclassified case for a name-keyed reference census: the head-parser requires an identifier immediately after the declaration keyword to have anything to search for, and an anonymous instance supplies none, so it naturally falls through to fail-closed rather than needing a special-cased rule.",
+      "ko_type": "decision",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/lean/scripts/lean-vacuous-census.sh"
+    },
+    {
+      "subject": "git-commit-phase.sh containment check and __WHOLE_TREE__",
+      "predicate": "finding is",
+      "value": "A plan phase declaring __WHOLE_TREE__ in its Files to modify does not make the Containment Self-Check treat that phase's file_scope as unrestricted -- a deploy-side-effect path (e.g. .claude-extensions.json) outside the task's literal declared file_scope entries is still dropped and requires the widen-file_scope-then-scoped-follow-up-commit mechanism, exactly as for any other out-of-scope path.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/git-commit-phase.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798525808_ee5d4b",
     "agent_type": "general-implementation-agent",
@@ -9,7 +125,9 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
   },
   "proposed_file_scope": [
     ".claude-extensions.json"
