@@ -963,6 +963,71 @@ else
   common_test_fail "(24g) a malformed entry is dropped individually with a named warning" "  got='$got' err=$(cat "$ERR")"
 fi
 
+# A `mode` list: every member canonicalized, declared order kept, duplicates removed; `mode`
+# is the list's first member, so a consumer reading `.mode` alone keeps working.
+r="$(mkrepo "{\"integration_branch\":\"$BRANCH\",\"landing_lines\":[{\"id\":\"main\",\"remote\":\"origin\",\"branch\":\"main\",\"mode\":[\"stack\",\"pr\",\"squash\"]}]}")"
+got="$(batch_admission_landing_lines "$r" 2>"$ERR")"
+if [ "$(printf '%s' "$got" | jq -c '.[0].modes')" = '["squash","pr"]' ] \
+  && [ "$(printf '%s' "$got" | jq -r '.[0].mode')" = "squash" ] \
+  && [ "$(printf '%s' "$got" | jq 'length')" = "1" ] && [ ! -s "$ERR" ]; then
+  common_test_pass "(24h) a list mode emits a canonical, de-duplicated modes list and its first member as mode"
+else
+  common_test_fail "(24h) a list mode emits a canonical, de-duplicated modes list and its first member as mode" "  got='$got' err=$(cat "$ERR")"
+fi
+
+r="$(mkrepo "{\"integration_branch\":\"$BRANCH\",\"landing_lines\":[{\"id\":\"release\",\"remote\":\"origin\",\"branch\":\"release-1.2\",\"mode\":\"pr\"}]}")"
+got="$(batch_admission_landing_lines "$r")"
+if [ "$(printf '%s' "$got" | jq -c '.[0] | [.mode, .modes]')" = '["pr",["pr"]]' ]; then
+  common_test_pass "(24i) a single-string mode emits a one-member modes list"
+else
+  common_test_fail "(24i) a single-string mode emits a one-member modes list" "  got='$got'"
+fi
+
+# An empty list and a list with an unknown member are each dropped by name; the good entry
+# beside them survives.
+r="$(mkrepo "{\"integration_branch\":\"$BRANCH\",\"landing_lines\":[{\"id\":\"empty\",\"remote\":\"origin\",\"branch\":\"a\",\"mode\":[]},{\"id\":\"unknown\",\"remote\":\"origin\",\"branch\":\"b\",\"mode\":[\"pr\",\"rebase\"]},{\"id\":\"good\",\"remote\":\"origin\",\"branch\":\"c\",\"mode\":[\"pr\"]}]}")"
+got="$(batch_admission_landing_lines "$r" 2>"$ERR")"
+if [ "$(printf '%s' "$got" | jq -c 'map(.id)')" = '["good"]' ] \
+  && grep -q 'dropping malformed landing_lines\[0\] entry (mode is neither' "$ERR" \
+  && grep -q 'dropping malformed landing_lines\[1\] entry (mode is neither' "$ERR"; then
+  common_test_pass "(24j) an empty mode list and a list with an unknown member are each dropped by name"
+else
+  common_test_fail "(24j) an empty mode list and a list with an unknown member are each dropped by name" "  got='$got' err=$(cat "$ERR")"
+fi
+
+# `source` is passed through verbatim -- a string, and a non-string alike. The reader neither
+# resolves nor validates it: a mistyped source must not drop its line from the closing
+# quantifier, and must not read as "no source" either.
+r="$(mkrepo "{\"integration_branch\":\"$BRANCH\",\"landing_lines\":[{\"id\":\"dev\",\"remote\":\"origin\",\"branch\":\"dev\",\"mode\":\"stack\"},{\"id\":\"release\",\"remote\":\"origin\",\"branch\":\"release-1.2\",\"mode\":\"pr\",\"source\":\"dev\"},{\"id\":\"odd\",\"remote\":\"origin\",\"branch\":\"odd\",\"mode\":\"pr\",\"source\":7},{\"id\":\"stray\",\"remote\":\"origin\",\"branch\":\"stray\",\"mode\":\"pr\",\"source\":\"no-such-line\"}]}")"
+got="$(batch_admission_landing_lines "$r" 2>"$ERR")"
+if [ "$(printf '%s' "$got" | jq -c 'map(.source)')" = '[null,"dev",7,"no-such-line"]' ] \
+  && [ "$(printf '%s' "$got" | jq -c '.[0] | has("source")')" = "false" ] && [ ! -s "$ERR" ]; then
+  common_test_pass "(24k) source survives verbatim (a string, a non-string, an unknown id) and is absent where undeclared"
+else
+  common_test_fail "(24k) source survives verbatim (a string, a non-string, an unknown id) and is absent where undeclared" "  got='$got' err=$(cat "$ERR")"
+fi
+
+# One branch, one line: an entry repeating an earlier entry's id, or its (remote, branch) pair,
+# is dropped by name and the FIRST entry survives.
+r="$(mkrepo "{\"integration_branch\":\"$BRANCH\",\"landing_lines\":[{\"id\":\"main\",\"remote\":\"origin\",\"branch\":\"main\",\"mode\":\"stack\"},{\"id\":\"main\",\"remote\":\"origin\",\"branch\":\"other\",\"mode\":\"pr\"}]}")"
+got="$(batch_admission_landing_lines "$r" 2>"$ERR")"
+if [ "$(printf '%s' "$got" | jq -c 'map([.id, .branch, .mode])')" = '[["main","main","squash"]]' ] \
+  && grep -q "dropping malformed landing_lines\[1\] entry (repeats an earlier entry's id" "$ERR"; then
+  common_test_pass "(24l) a repeated id is dropped by name; the first entry survives"
+else
+  common_test_fail "(24l) a repeated id is dropped by name; the first entry survives" "  got='$got' err=$(cat "$ERR")"
+fi
+
+r="$(mkrepo "{\"integration_branch\":\"$BRANCH\",\"landing_lines\":[{\"id\":\"main-stack\",\"remote\":\"origin\",\"branch\":\"main\",\"mode\":\"stack\"},{\"id\":\"main-pr\",\"remote\":\"origin\",\"branch\":\"main\",\"mode\":\"pr\"},{\"id\":\"fork-main\",\"remote\":\"fork\",\"branch\":\"main\",\"mode\":\"pr\"}]}")"
+got="$(batch_admission_landing_lines "$r" 2>"$ERR")"
+if [ "$(printf '%s' "$got" | jq -c 'map(.id)')" = '["main-stack","fork-main"]' ] \
+  && grep -q "dropping malformed landing_lines\[1\] entry (repeats an earlier entry's (remote, branch)" "$ERR" \
+  && [ "$(grep -c 'dropping malformed' "$ERR")" = "1" ]; then
+  common_test_pass "(24m) a repeated (remote, branch) is dropped by name; the first entry and a same-named branch on another remote survive"
+else
+  common_test_fail "(24m) a repeated (remote, branch) is dropped by name; the first entry and a same-named branch on another remote survive" "  got='$got' err=$(cat "$ERR")"
+fi
+
 # =====================================================================
 # Summary
 # =====================================================================

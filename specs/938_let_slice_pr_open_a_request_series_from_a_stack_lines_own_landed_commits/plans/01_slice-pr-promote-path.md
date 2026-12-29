@@ -1,7 +1,7 @@
 # Implementation Plan: Task #938
 
 - **Task**: 938 - Let /slice --pr open a request series from a stack line's own landed commits
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 11 hours
 - **Dependencies**: None (task 939 depends on this one)
 - **Research Inputs**: specs/938_let_slice_pr_open_a_request_series_from_a_stack_lines_own_landed_commits/reports/01_slice-pr-promote-path.md
@@ -173,34 +173,34 @@ repository, so it reads the edited source either way. And nothing writes under `
 contamination guard alone that names a path this phase did not write is re-run once before it is
 read as a regression.
 
-### Phase 1: Declaration reader accepts a mode list and a source [NOT STARTED]
+### Phase 1: Declaration reader accepts a mode list and a source [COMPLETED]
 
 **Goal**: `batch_admission_landing_lines` accepts D1's entry shape and enforces one branch, one
 line; its document and its suite say the same thing.
 
 **Tasks**:
-- [ ] In `batch_admission_landing_lines`, accept `mode` as a string or a non-empty array whose
+- [x] In `batch_admission_landing_lines`, accept `mode` as a string or a non-empty array whose
       members are each `pr`, `squash` or `stack`; canonicalize `stack` to `squash` per member.
       Emit `modes` (the canonical list, order kept, duplicates removed) and `mode` (its first
-      member), so every existing consumer keeps reading `.mode`.
-- [ ] Pass `source` through verbatim whenever the key is present (PD2).
-- [ ] Drop, with the existing named warning, an entry repeating an earlier entry's `id` or its
-      `(remote, branch)` pair; extend the warning text to name the three accepted shapes.
-- [ ] Update the function's header comment to the new entry shape.
-- [ ] Add cases to `test-batch-admission-lib.sh` beside Case 24: a list `mode` emits `modes` and a
+      member), so every existing consumer keeps reading `.mode`. *(completed)*
+- [x] Pass `source` through verbatim whenever the key is present (PD2). *(completed)*
+- [x] Drop, with the existing named warning, an entry repeating an earlier entry's `id` or its
+      `(remote, branch)` pair; extend the warning text to name the three accepted shapes. *(completed: one warning prefix, the drop reason named first)*
+- [x] Update the function's header comment to the new entry shape. *(completed)*
+- [x] Add cases to `test-batch-admission-lib.sh` beside Case 24: a list `mode` emits `modes` and a
       first-member `mode`; a single-string `mode` emits a one-member `modes`; an empty list and a
       list with an unknown member are dropped by name; `source` survives verbatim (a string, and
       a non-string); a repeated `id` and a repeated `(remote, branch)` are each dropped by name
-      while the first entry survives; Case 24's existing assertions pass unedited.
-- [ ] Rewrite `repo-level-declarations.md`'s "The `landing_lines` Declaration" section: both
+      while the first entry survives; Case 24's existing assertions pass unedited. *(completed: 152 -> 158 passed, 0 failed)*
+- [x] Rewrite `repo-level-declarations.md`'s "The `landing_lines` Declaration" section: both
       example declarations from D1, the `mode` and `source` rows, the one-branch-one-line rule,
-      and the two added rows of the condition table. State the current design only.
-- [ ] Read `core/index-entries.json`'s `summary` for `standards/repo-level-declarations.md`
+      and the two added rows of the condition table. State the current design only. *(completed)*
+- [x] Read `core/index-entries.json`'s `summary` for `standards/repo-level-declarations.md`
       against the rewritten section (it describes the entry as `{id, remote, branch, mode}`) and
       correct it. `core/README.md` carries no row for this note (0 matches at `167902bd4`), so
-      there is no second description to review.
-- [ ] Correct that entry's `line_count`:
-      `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/core/context/standards/repo-level-declarations.md`.
+      there is no second description to review. *(completed)*
+- [x] Correct that entry's `line_count`:
+      `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/core/context/standards/repo-level-declarations.md`. *(completed)*
 
 **Timing**: 1.5 hours
 

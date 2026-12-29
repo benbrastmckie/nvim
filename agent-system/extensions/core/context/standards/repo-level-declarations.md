@@ -17,8 +17,8 @@ declarable resolver backend) described below; `integration_branch`, the name of 
 repository treats as its long-lived integration branch, whose declaration arms the
 orchestration admission gate; `worktree_isolation`, the per-repository isolation mode that same
 gate reads; `slice_plan_dir`, the tracked directory a durable slice-division plan lives
-under; and `landing_lines`, the repository's own declared landing lines -- the `(work ref,
-target)` pairs `/slice` now keys everything on. `integration_branch`, `worktree_isolation`,
+under; and `landing_lines`, the repository's own declared landing lines -- the branches `/slice`
+lands on, each with the modes it is the target of. `integration_branch`, `worktree_isolation`,
 `slice_plan_dir`, and `landing_lines` are read by `scripts/lib/batch-admission-lib.sh` and
 described in their own sections below.
 
@@ -37,7 +37,7 @@ whole file:
 | `integration_branch` | The repository's long-lived integration branch; arms orchestration admission |
 | `worktree_isolation` | Per-repository isolation mode read by the same admission gate |
 | `slice_plan_dir` | Tracked directory a durable, hand-authored `slice-series.sh` plan document lives under (`/slice` itself no longer writes one) |
-| `landing_lines` | Repo-declared landing lines -- the `(work ref, target)` pairs `/slice` keys everything on |
+| `landing_lines` | Repo-declared landing lines -- the branches `/slice` lands on, each with its modes and, for a request line, an optional source line |
 
 ## Why `.claude-extensions.json` Survives a Hand-Authored Sibling Key
 
@@ -1030,39 +1030,74 @@ default.
 ```json
 {
   "landing_lines": [
-    { "id": "dev", "remote": "origin", "branch": "dev", "mode": "squash" },
-    { "id": "release", "remote": "origin", "branch": "release-1.2", "mode": "pr" }
+    { "id": "dev", "remote": "origin", "branch": "integration/dev", "mode": "stack" },
+    { "id": "release", "remote": "origin", "branch": "integration/release-line", "mode": "pr", "source": "dev" }
   ]
 }
 ```
 
-A top-level array of objects naming the repository's own landing lines -- a landing line being
-the `(work ref, target)` pair `/slice` now keys everything on, rather than the work ref alone.
-Each entry:
+```json
+{
+  "landing_lines": [
+    { "id": "main", "remote": "origin", "branch": "main", "mode": ["stack", "pr"] }
+  ]
+}
+```
+
+A top-level array of objects naming the repository's own landing lines. **A line is a branch**:
+the branch a landing series targets, declared once, with every mode it is the target of. The
+first example declares two lines, a stack line and a request line that takes its commits from
+it; the second declares one branch serving both modes. Each entry:
 
 | Field | Meaning |
 |-------|---------|
 | `id` | The stable key a milestone's `landed[]` entry names for this line (non-empty string). |
 | `remote` | The remote this line's target resolves on (string; may be `""`, matching a series document's own `target.remote`). |
 | `branch` | The branch on that remote (non-empty string). |
-| `mode` | This line's default landing mode: `"pr"`, `"squash"`, or `"stack"` (canonicalized to `"squash"` on read, the same canonicalization `ss_check_landing_mode` already applies to a series document's own `landing_mode`). |
+| `mode` | The mode, or the list of modes, this line is the declared target of: `"pr"`, `"squash"`, or `"stack"`, or a non-empty array of them. `"stack"` is canonicalized to `"squash"` on read, the same canonicalization `ss_check_landing_mode` applies to a series document's own `landing_mode`. The first member is the mode a bare `/slice` resolves for this line, so a single string means exactly what a one-member list means. |
+| `source` | Optional. The `id` of another declared line a `--pr` series against this line takes its commits from. Read only when the resolved mode is `pr`; absent, a `--pr` series cuts from the work ref. |
 
-**Live**: read by `scripts/lib/batch-admission-lib.sh`'s `batch_admission_landing_lines`, which
-echoes the declared array as compact JSON or nothing at all. Consumers: `slice-series.sh
-series-find`'s and the keyed `landing-mode get`'s own `source=declared` resolution step (this
-pair's mode when no `.lines` record yet exists for the line), and `ss_cmd_reconcile`'s per-line
-landing-write and close-conjunct logic -- resolving a cut's target against this declaration's
-`remote`/`branch` pair to find the `id` a `landed[]` entry should name, falling back to the
-literal `<remote>/<branch>` for a free-entry target this declaration does not name (D4). The
-roadmap-closing quantifier (`milestone_landed_on_every_line`) ranges over *declared* lines only.
+**One branch, one line.** A branch that both modes target is one entry with a list `mode`, never
+two entries. The `id` is what a milestone's `landed[]` names, so one entry counts once in the
+closing quantifier; two entries for one branch would leave the second waiting for a `landed[]`
+entry no landing can ever write, because a landing resolves its target to the first entry whose
+`remote` and `branch` match. The reader enforces the rule: an entry repeating an earlier entry's
+`id`, or its `(remote, branch)` pair, is dropped with a named warning and the first one stands.
+
+**`source` names a line, not a branch.** A literal `<remote>/<branch>` would admit a source the
+closing quantifier has never heard of. The reader passes the value through verbatim and neither
+resolves nor validates it: a mistyped source must not drop its line from the closing quantifier,
+and must not silently read as "no source". The refusal belongs to the one consumer that acts on
+the value, `commands/slice.md`'s target resolution, which stops by name on a `source` that is
+not a string, names no declared line, or names its own line.
+
+**What the reader echoes.** `scripts/lib/batch-admission-lib.sh`'s `batch_admission_landing_lines`
+echoes the surviving entries as compact JSON on one line, or nothing at all. Each echoed entry is
+the declared entry with two keys normalized: `modes`, the canonical list (declared order kept,
+duplicates removed), and `mode`, that list's first member. Every other key is passed through.
+
+**Consumers.** `commands/slice.md` reads `modes` to find the one declared target of a named mode,
+and `source` to decide whether a `--pr` series is cut from the work ref or promoted from another
+line (see the git extension's `context/contracts/slice-landing-modes.md`). `slice-series.sh
+series-find` enumerates the declared `(remote, branch)` pairs. `ss_cmd_reconcile` resolves a
+series' target against the declared `remote`/`branch` pair to find the `id` a `landed[]` entry
+should name, falling back to the literal `<remote>/<branch>` for a target this declaration does
+not name. The roadmap-closing quantifier (`milestone_landed_on_every_line`), the roadmap
+renderer and `validate-state.sh` range over the declared `id`s only.
+
+**A declared `id` must equal the `line` value existing `landed[]` entries carry.** A repository
+that landed milestones before declaring its lines holds entries keyed by the literal
+`<remote>/<branch>`. Declaring that branch under a different `id` reads every such milestone as
+landed on no declared line. Declare the line with the literal as its `id`, or rewrite the
+recorded `line` values once.
 
 **Fail-open-on-absence guarantee** (same shape as the schemas above): no `.claude-extensions.json`
-file, `jq` unavailable, the key absent, an empty array, or a wholly malformed declaration all
-resolve to "no declared lines" -- under which every downstream per-line conjunct this task adds
-is **skipped**, never evaluated over an empty set, so an undeclaring repository's close/render
-behaviour stays byte-identical to before this mechanism existed. A single malformed entry inside
-an otherwise well-formed array is dropped individually, with a named warning, rather than
-discarding the whole declared array.
+file, `jq` unavailable, the key absent, an empty array, or a declaration that validates no entry
+all resolve to "no declared lines" -- under which every downstream per-line conjunct is
+**skipped**, never evaluated over an empty set, so a repository declaring nothing closes and
+renders exactly as one in which the key does not exist. A single dropped entry inside an
+otherwise well-formed array is dropped individually, with a named warning, rather than discarding
+the whole declared array.
 
 | Condition | Result |
 |-----------|--------|
@@ -1070,7 +1105,10 @@ discarding the whole declared array.
 | `jq` unavailable | nothing declared |
 | Key absent | nothing declared |
 | Key present, empty array | nothing declared |
-| An individual entry missing/empty `id` or `branch`, a non-string `remote`, or `mode` outside `pr`/`squash`/`stack` | that one entry is dropped, with a named warning; every other entry in the array survives |
+| An individual entry missing/empty `id` or `branch`, or a non-string `remote` | that one entry is dropped, with a named warning; every other entry in the array survives |
+| An individual entry whose `mode` is neither one of `pr`/`squash`/`stack` nor a non-empty array of them (an empty array, or an array with any other member) | that one entry is dropped, with a named warning |
+| An individual entry repeating an earlier surviving entry's `id`, or its `(remote, branch)` pair | that one entry is dropped, with a named warning; the earlier entry is the line |
+| An entry carrying `source`, of any type or value | the entry survives with `source` verbatim |
 
 ## The Landing-Mode Record (Not a Declaration)
 

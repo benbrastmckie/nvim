@@ -30,7 +30,7 @@ next_project_number: 940
 
 ### Agent System Git Surface
 
-938 [PLANNED] — Let /slice --pr open a request series from a stack line's own...
+938 [IMPLEMENTING] — Let /slice --pr open a request series from a stack line's own...
   └─ 939 [NOT STARTED] — Add /slice --config: prompt once for each mode's source and...
 
 ### Cloud Offload
@@ -47,7 +47,7 @@ next_project_number: 940
 
 ### 939. Add /slice --config: prompt once for each mode's source and target and save them as the declaration
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #938 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #938 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 938
@@ -77,7 +77,7 @@ Removes: prompt 1's per-cut target question and the hand-authored declaration. N
 ---
 
 ### 938. Let /slice --pr open a request series from a stack line's own landed commits
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None

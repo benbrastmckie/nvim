@@ -1,43 +1,18 @@
 {
-  "status": "planned",
-  "dispatch_seq": 2,
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/938_let_slice_pr_open_a_request_series_from_a_stack_lines_own_landed_commits/plans/01_slice-pr-promote-path.md",
-      "summary": "Six-phase plan for the declaration-triggered promote path in /slice --pr: reader, promote and adopt, ancestry-based status and reconcile, grant test, command and contracts, redeploy."
-    }
-  ],
-  "next_steps": "Run /orchestrate 938 to execute the plan",
-  "next": {
-    "verdict": "implement",
-    "rationale": "Every research question is settled, the plan names concrete file targets per phase, and every covering check was measured green at the starting tree.",
-    "evidence": [
-      "validate-artifact.sh --strict passes the plan with 0 warnings, including the Tier Justification measurement check for all five non-final phases",
-      "baselines measured from the source store: test-slice-series.sh 245/0, test-please-grant.sh 91/0, test-batch-admission-lib.sh 152/0; all 58 selector-resolved suites pass under the split the plan prescribes",
-      "two plan-time findings beyond the report are carried as explicit tasks: refusal 37's second ancestry test, and the content test's base for a squashed first slice (a Scope Hypothesis, not reproduced)",
-      "no user decision is required"
-    ]
+  "status": "in_progress",
+  "dispatch_seq": 3,
+  "started_at": "2026-12-29T18:58:39Z",
+  "artifacts": [],
+  "partial_progress": {
+    "stage": "initializing",
+    "details": "Agent started, parsing delegation context",
+    "phases_completed": 0,
+    "phases_total": 6
   },
   "metadata": {
-    "session_id": "sess_1798566211_97c8d2_938",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 6,
-    "estimated_hours": 11,
-    "dependency_waves": [[1], [2], [3], [4], [5], [6]]
-  },
-  "modified_files": [
-    "specs/938_let_slice_pr_open_a_request_series_from_a_stack_lines_own_landed_commits/plans/01_slice-pr-promote-path.md"
-  ],
-  "memory_candidates": [
-    {
-      "content": "A shell suite that resolves its subject deploy-tree-first exercises the stale deployed copy when run after a source-store edit and before a redeploy; CORE_TEST_SUBJECT_MODE=source-store is the override that gives a true read. Setting that override for a whole run-all.sh --only pass is not safe, though: test-deploy-orphans.sh and test-deploy-propagation.sh each perform a scratch deploy whose fast gates then fail at the source-store suite roster lint, so both fail with the override and pass without it (measured: 12/0 and 15/0 plain). A plan's pre-redeploy covering run should split in two: the override for everything else, and the scratch-deploy suites plain, which read the source store by construction. Also: test-update-task-status.sh's contamination guard fails if anything, including issue-record.sh, writes under specs/ while it runs.",
-      "category": "PATTERN",
-      "source_artifact": "specs/938_let_slice_pr_open_a_request_series_from_a_stack_lines_own_landed_commits/plans/01_slice-pr-promote-path.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["CORE_TEST_SUBJECT_MODE", "source-store", "pre-redeploy", "run-all", "test-deploy-orphans", "plan-authoring"]
-    }
-  ]
+    "session_id": "sess_1798566211_97c8d2",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

@@ -271,26 +271,43 @@ batch_admission_slice_plan_dir() {
   return 0
 }
 
-# batch_admission_landing_lines <root> -- the landing_lines repo-level declaration reader
-# (specs/931's Phase 2). Echoes the declared array as compact JSON on ONE line (each entry
-# `{ "id", "remote", "branch", "mode" }`, `mode` canonicalized "stack" -> "squash" the same way
-# ss_check_landing_mode already canonicalizes it on read) when at least one entry survives
+# batch_admission_landing_lines <root> -- the landing_lines repo-level declaration reader.
+# Echoes the declared array as compact JSON on ONE line when at least one entry survives
 # validation; echoes NOTHING for every absence shape -- no `landing_lines` key, no file, no
 # `jq`, an empty array -- and for a declaration that validates no entry at all. Every downstream
-# per-line conjunct this task adds (milestone-maturity-lib.sh's
-# milestone_landed_on_every_line) treats "nothing echoed" as SKIPPED, never as an empty set
-# evaluated vacuously true or false -- this is what keeps an undeclaring repository's
-# close/render behaviour byte-identical to before this task, matching
+# per-line conjunct (milestone-maturity-lib.sh's milestone_landed_on_every_line) treats "nothing
+# echoed" as SKIPPED, never as an empty set evaluated vacuously true or false -- this is what
+# keeps an undeclaring repository's close/render behaviour unaffected, matching
 # batch_admission_slice_plan_dir's own fail-open posture just above (default value, never a
 # refusal) and _bal_declared's own absence handling (missing file, missing jq, unparsable JSON
 # all fall through to empty) at the base of every reader in this file.
 #
-# A MALFORMED INDIVIDUAL ENTRY -- missing/empty `id` or `branch`, a non-string `remote`, or a
-# `mode` outside `pr`/`squash`/`stack` -- is dropped on its own with a named stderr warning,
-# never discarding the whole declared array for one bad entry (a repository with one good line
-# and one typo'd line keeps the good line working).
+# ENTRY SHAPE, as declared:
+#   { "id", "remote", "branch", "mode": <mode> | [<mode>, ...], "source"?: <another line's id> }
+# where <mode> is `pr`, `squash` or `stack`. A line is a BRANCH: `mode` lists every mode this
+# branch is the declared target of, so one branch serving both modes is ONE entry with ONE `id`,
+# and counts once in the closing quantifier.
+#
+# ENTRY SHAPE, as echoed: the declared entry with two keys normalized --
+#   `modes`  the canonical list: each member canonicalized "stack" -> "squash" (the same
+#            canonicalization ss_check_landing_mode applies on read), declared order kept,
+#            duplicates removed. A single-string `mode` yields a one-member list.
+#   `mode`   the first member of `modes` -- the mode a bare `/slice` resolves for this line, and
+#            the one key every consumer that predates `modes` reads.
+# Every other key, `source` included, is passed through VERBATIM. `source` is neither resolved
+# nor validated here: a mistyped source must not drop its line from the closing quantifier, and
+# must not silently read as "no source" either, so the refusal belongs to the one consumer that
+# acts on it (`/slice`'s target resolution).
+#
+# A DROPPED ENTRY -- missing/empty `id` or `branch`, a non-string `remote`, a `mode` that is
+# neither one of the three modes nor a non-empty list of them, or an entry repeating an earlier
+# surviving entry's `id` or its `(remote, branch)` pair -- is dropped on its own with a named
+# stderr warning, never discarding the whole declared array for one bad entry (a repository with
+# one good line and one typo'd line keeps the good line working). The repeat rule is what
+# enforces "one branch, one line": the FIRST entry naming an id or a branch is the line.
 batch_admission_landing_lines() {
-  local root="${1:-.}" raw count idx entry valid
+  local root="${1:-.}" raw count idx entry verdict
+  local kept='[]'
   raw="$(_bal_declared "$root" '
     if (type == "object") and has("landing_lines") and ((.landing_lines | type) == "array")
     then (.landing_lines | tojson) else empty end')"
@@ -302,27 +319,40 @@ batch_admission_landing_lines() {
   esac
   [ "$count" -gt 0 ] || return 0
 
-  local -a out=()
   idx=0
   while [ "$idx" -lt "$count" ]; do
     entry="$(printf '%s' "$raw" | jq -c ".[$idx]" 2>/dev/null)"
-    valid="$(printf '%s' "$entry" | jq -r '
-      if (type == "object")
-         and ((.id? // "") | type == "string") and ((.id? // "") != "")
-         and ((.remote? // "") | type == "string")
-         and ((.branch? // "") | type == "string") and ((.branch? // "") != "")
-         and ((.mode? // "") as $m | $m == "pr" or $m == "squash" or $m == "stack")
-      then "yes" else "no" end' 2>/dev/null)"
-    if [ "$valid" = "yes" ]; then
-      out+=("$(printf '%s' "$entry" | jq -c 'if .mode == "stack" then .mode = "squash" else . end')")
+    # One jq pass names the verdict: "ok", or the reason this entry is dropped.
+    verdict="$(printf '%s' "$entry" | jq -r --argjson kept "$kept" '
+      def is_mode: (type == "string") and (. == "pr" or . == "squash" or . == "stack");
+      if (type != "object") then "not an object"
+      elif (((.id? // "") | type) != "string") or ((.id? // "") == "") then "id missing or empty"
+      elif (((.remote? // "") | type) != "string") then "remote is not a string"
+      elif (((.branch? // "") | type) != "string") or ((.branch? // "") == "")
+      then "branch missing or empty"
+      elif ((.mode? | is_mode)
+            or (((.mode? | type) == "array") and ((.mode | length) > 0) and (.mode | all(is_mode)))
+            | not)
+      then "mode is neither pr/squash/stack nor a non-empty list of them"
+      elif (.id as $i | $kept | any(.id == $i)) then "repeats an earlier entry'"'"'s id"
+      elif ((.remote? // "") as $r | .branch as $b
+            | $kept | any((.remote // "") == $r and .branch == $b))
+      then "repeats an earlier entry'"'"'s (remote, branch)"
+      else "ok" end' 2>/dev/null)"
+    if [ "$verdict" = "ok" ]; then
+      kept="$(printf '%s' "$entry" | jq -c --argjson kept "$kept" '
+        ((if (.mode | type) == "array" then .mode else [.mode] end)
+         | map(if . == "stack" then "squash" else . end)
+         | reduce .[] as $m ([]; if index($m) == null then . + [$m] else . end)) as $modes
+        | $kept + [. + {mode: $modes[0], modes: $modes}]')"
     else
-      echo "WARNING: batch_admission_landing_lines: dropping malformed landing_lines[${idx}] entry (requires a non-empty string id and branch, a string remote, and mode in pr/squash/stack): ${entry}" >&2
+      echo "WARNING: batch_admission_landing_lines: dropping malformed landing_lines[${idx}] entry (${verdict:-unreadable}; an entry requires a non-empty string id and branch, a string remote, a mode that is pr/squash/stack or a non-empty list of them, and an id and (remote, branch) pair no earlier entry carries): ${entry}" >&2
     fi
     idx=$((idx + 1))
   done
 
-  [ "${#out[@]}" -gt 0 ] || return 0
-  printf '%s\n' "${out[@]}" | jq -s -c '.'
+  [ "$kept" != "[]" ] || return 0
+  printf '%s\n' "$kept"
   return 0
 }
 
