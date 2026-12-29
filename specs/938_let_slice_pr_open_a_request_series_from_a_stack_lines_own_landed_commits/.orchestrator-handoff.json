@@ -1,0 +1,26 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "dispatch_seq": 2,
+  "summary": "Wrote a six-phase plan for the promote path in /slice --pr: declaration reader, promote and adopt in slice-series.sh, ancestry-based status and reconcile, the grant test, the command and contracts, then a redeploy. Covering checks were measured green at the starting tree and the plan passes strict validation with no warnings. Nothing blocks implementation and no user decision is needed.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/938_let_slice_pr_open_a_request_series_from_a_stack_lines_own_landed_commits/plans/01_slice-pr-promote-path.md",
+      "summary": "Six-phase plan for the declaration-triggered promote path in /slice --pr: reader, promote and adopt, ancestry-based status and reconcile, grant test, command and contracts, redeploy."
+    }
+  ],
+  "phases_completed": 0,
+  "phases_total": 6,
+  "blockers": [],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Every research question is settled, the plan names concrete file targets per phase, and every covering check was measured green at the starting tree.",
+    "evidence": [
+      "validate-artifact.sh --strict passes the plan with 0 warnings, including the Tier Justification measurement check for all five non-final phases",
+      "baselines measured from the source store: test-slice-series.sh 245/0, test-please-grant.sh 91/0, test-batch-admission-lib.sh 152/0; all 58 selector-resolved suites pass under the split the plan prescribes",
+      "two plan-time findings beyond the report are carried as explicit tasks: refusal 37's second ancestry test, and the content test's base for a squashed first slice (a Scope Hypothesis, not reproduced)",
+      "no user decision is required"
+    ]
+  }
+}

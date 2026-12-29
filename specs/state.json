@@ -672,7 +672,7 @@
     {
       "project_number": 938,
       "project_name": "let_slice_pr_open_a_request_series_from_a_stack_lines_own_landed_commits",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "title": "Let /slice --pr open a request series from a stack line's own landed commits",
       "description": "Add a promote path to /slice: a `--pr` series whose slices ARE an upstream stack line's existing commits, so what was tested on dev is what is reviewed for release.\n\nMEASURED 2026-12-28 in a consumer repository (work ref integration/work, stack line integration/dev, pr line integration/release-line); re-measure before working.\n(1) STEP 1 refuses any checked-out branch but integration_branch, so dev cannot be the work ref.\n(2) `--pr` builds new commits from the work ref's first-parent walk; dev's commits reach it only as second parents of merge-up commits (release-line..dev: 16 commits; release-line..work: 405 first-parent, none dev's).\n(3) STEP 4 drafts only non-closed milestones; reconcile closed all 13 on their dev landing, so a release-line draft holds exactly the units NOT on dev.\n(4) No slice-series.sh subcommand takes an existing commit as a slice.\n\nOBJECTIVE. The repository's declaration gives each mode a target line and gives `--pr` a source: the work ref (the default) or another declared line. The declaration is the only trigger, never a flag, so the same two typed commands serve a repository with a dev line and one without. When the source is a declared line, `/slice --pr` proposes the first-parent commits of `<target>..<source line>`; build creates `slice/<series_id>/<id>` refs AT those commits by compare-and-swap, with no new commit object; pushes go under push_slice_series and opens through STEP 7.\n\nRESEARCH SETTLES: the field shape, such that one branch can be the target of both modes and still count as ONE line for milestone closing; what work_ref and the pinned commit mean for a promoted series, and how please-grant.sh's mint finds it; request bases (a dependent chain and its retarget cost, or every request on the target); the merge-method constraint (only a merge commit keeps promoted commits in the target's ancestry; a squash leaves the lines content-equal but divergent); reuse of the stack series' ids, titles and bodies.\n\nEDIT TARGETS: agent-system/extensions/git/ commands/slice.md, scripts/slice-series.sh, scripts/tests/test-slice-series.sh, hooks/please-grant.sh, context/contracts/slice-landing-modes.md, context/contracts/slice-pr-body-contract.md. If the design requires: agent-system/extensions/core/ scripts/lib/batch-admission-lib.sh, scripts/lib/push-grant-lib.sh.\n\nDONE WHEN\n- Fixture A, no source declared: `--stack` and `--pr` both cut from the work ref against one target, as before.\n- Fixture B, a stack line N commits ahead of the pr line naming it as source: `--pr` proposes N slices carrying that line's own SHAs; build creates N refs and no commit object.\n- The grant mints and matches with the work tree on the integration branch.\n- status/reconcile mark a promoted slice merged by ancestry, write the pr line's landed[] entry, and name the squash-merged case.\n- slice-series.sh's static no-push/checkout/merge/forge-write assertion still passes.\n\nRemoves: nothing; no existing path submits an existing commit. Net: +400.",
@@ -683,17 +683,27 @@
           "path": "specs/938_let_slice_pr_open_a_request_series_from_a_stack_lines_own_landed_commits/reports/01_slice-pr-promote-path.md",
           "type": "report",
           "summary": "Design for a declaration-triggered promote path in /slice --pr: field shape, series document, adopt-not-build, ancestry-based merge test, bases, merge-method constraint, id/title/body reuse, with fixture evidence."
+        },
+        {
+          "path": "specs/938_let_slice_pr_open_a_request_series_from_a_stack_lines_own_landed_commits/plans/01_slice-pr-promote-path.md",
+          "type": "plan",
+          "summary": "Six-phase plan for the declaration-triggered promote path in /slice --pr: reader, promote and adopt, ancestry-based status and reconcile, grant test, command and contracts, redeploy."
         }
       ],
       "file_scope": [
+        ".claude-extensions.json",
+        "__WHOLE_TREE__",
         "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+        "agent-system/extensions/core/index-entries.json",
         "agent-system/extensions/core/scripts/lib/batch-admission-lib.sh",
         "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
         "agent-system/extensions/core/scripts/tests/test-batch-admission-lib.sh",
+        "agent-system/extensions/git/README.md",
         "agent-system/extensions/git/commands/slice.md",
         "agent-system/extensions/git/context/contracts/slice-landing-modes.md",
         "agent-system/extensions/git/context/contracts/slice-pr-body-contract.md",
         "agent-system/extensions/git/hooks/please-grant.sh",
+        "agent-system/extensions/git/index-entries.json",
         "agent-system/extensions/git/scripts/slice-series.sh",
         "agent-system/extensions/git/scripts/tests/test-please-grant.sh",
         "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
@@ -721,17 +731,16 @@
         },
         "degradations_count": 48
       },
-      "last_updated": "2026-12-29T18:37:00Z",
-      "session_id": "sess_1798566211_97c8d2_938",
+      "last_updated": "2026-12-29T18:57:40Z",
+      "session_id": "sess_1798566211_97c8d2",
       "route_verdict": {
-        "verdict": "phased_plan",
-        "rationale": "Every research question is settled with fixture evidence, but the change spans two extensions with a strict order (declaration reader, then script, then command and contracts, then grant test) on a push-adjacent surface.",
+        "verdict": "implement",
+        "rationale": "Every research question is settled, the plan names concrete file targets per phase, and every covering check was measured green at the starting tree.",
         "evidence": [
-          "all four description premises re-measured and confirmed (one figure drifted 405 -> 439, conclusion unchanged)",
-          "about 10 files across the git and core extensions, including two core files the description does not list (repo-level-declarations.md, test-batch-admission-lib.sh)",
-          "natural dependency order: reader -> slice-series.sh validation and build -> status/reconcile -> command text and contracts -> grant test",
-          "risk: grant and push surface, plus a closing-semantics change in the consumer repository once lines are declared",
-          "not divisible: every piece shares slice-series.sh and the one series-document schema"
+          "validate-artifact.sh --strict passes the plan with 0 warnings, including the Tier Justification measurement check for all five non-final phases",
+          "baselines measured from the source store: test-slice-series.sh 245/0, test-please-grant.sh 91/0, test-batch-admission-lib.sh 152/0; all 58 selector-resolved suites pass under the split the plan prescribes",
+          "two plan-time findings beyond the report are carried as explicit tasks: refusal 37's second ancestry test, and the content test's base for a squashed first slice (a Scope Hypothesis, not reproduced)",
+          "no user decision is required"
         ]
       },
       "route_verdict_history": [
@@ -740,6 +749,13 @@
           "phase": "research",
           "dispatch_seq": 1,
           "timestamp": "2026-12-29T18:36:46Z",
+          "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 2,
+          "timestamp": "2026-12-29T18:57:40Z",
           "disposition": "accepted"
         }
       ],
