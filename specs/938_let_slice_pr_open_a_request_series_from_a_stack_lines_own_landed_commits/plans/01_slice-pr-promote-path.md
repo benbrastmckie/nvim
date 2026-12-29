@@ -321,42 +321,42 @@ before the edit.
 
 ---
 
-### Phase 3: `status`, `reconcile` and the body judge a promoted slice by ancestry [NOT STARTED]
+### Phase 3: `status`, `reconcile` and the body judge a promoted slice by ancestry [COMPLETED]
 
 **Goal**: A promoted slice is marked merged when its commit is in the target's ancestry and never
 otherwise; the squash case is named; the pr line's `landed[]` entry is written; the request body
 says what it carries.
 
 **Tasks**:
-- [ ] `status`, for a document with `source`: `merged` by
+- [x] `status`, for a document with `source`: `merged` by
       `git merge-base --is-ancestor <commit> <target>`; `rebuild_due=no` and `own_path_drift=no`
       always; one trailing field `landed=<ancestry|content|no>`. A document without `source`
-      prints its STATUS lines byte-identically to today.
-- [ ] The content half of `landed`: compare over the promoted commit's own change set, taken from
+      prints its STATUS lines byte-identically to today. *(completed)*
+- [x] The content half of `landed`: compare over the promoted commit's own change set, taken from
       its base on the source chain (the helper Phase 2 added for the bar), not from the live
-      target.
-- [ ] `reconcile`, for a document with `source`: the same ancestry test in place of both content
+      target. *(completed: the base helper landed in Phase 2; the squashed target's tree equals the first slice's own, asserted in the suite, so a target-based change set is empty as hypothesised)*
+- [x] `reconcile`, for a document with `source`: the same ancestry test in place of both content
       routes, reported `via=ancestry`; the squash case prints
       `SLICE <series> <id> content on <target>, commit not in its ancestry (squash or rebase merge)`
-      and writes nothing.
-- [ ] `reconcile`, where at least one line is declared: also write the `landed[]` entry for a
+      and writes nothing. *(completed)*
+- [x] `reconcile`, where at least one line is declared: also write the `landed[]` entry for a
       merged id whose milestone is already closed and whose `landed[]` has no entry for the
-      resolved line (PD5). The close transition stays gated on `progress.status`.
-- [ ] Idempotence, as its own item: a second `reconcile` after any of the writes above prints
-      `RECONCILE nothing stale` and writes nothing.
-- [ ] `ss_write_pr_body_if_absent`, promoted variant: replace the "No per-slice check ran" line
+      resolved line (PD5). The close transition stays gated on `progress.status`. *(completed: a landed[] entry is written only when it would change something, for open candidates too)*
+- [x] Idempotence, as its own item: a second `reconcile` after any of the writes above prints
+      `RECONCILE nothing stale` and writes nothing. *(completed)*
+- [x] `ss_write_pr_body_if_absent`, promoted variant: replace the "No per-slice check ran" line
       with `This request's head is <sha>, a commit already on <source branch>; nothing was rebuilt for it.`
       and add
-      `Merge with a merge commit. A squash or rebase merge lands this content but not this commit.`
-- [ ] `ss_write_pr_body_if_absent`, every series: skip a member whose title is empty (PD8).
-- [ ] Tests, merge-commit landing: `status` reports `merged=yes landed=ancestry`; `reconcile`
+      `Merge with a merge commit. A squash or rebase merge lands this content but not this commit.` *(completed: the stub body of a slice with no milestone carries the same two lines)*
+- [x] `ss_write_pr_body_if_absent`, every series: skip a member whose title is empty (PD8). *(completed: a milestone left with no titled member degrades to the stub)*
+- [x] Tests, merge-commit landing: `status` reports `merged=yes landed=ancestry`; `reconcile`
       marks the slice and writes the pr line's `landed[]` entry, for an open milestone and for a
-      closed one.
-- [ ] Tests, fast-forward landing: the same verdicts.
-- [ ] Tests, squash landing, first slice and a later slice separately: `merged=no landed=content`,
-      the named line, no document write and no `state.json` write.
-- [ ] Tests, body: the two promoted lines; a cut series' body unchanged; a member with an empty
-      title omitted.
+      closed one. *(completed)*
+- [x] Tests, fast-forward landing: the same verdicts. *(completed)*
+- [x] Tests, squash landing, first slice and a later slice separately: `merged=no landed=content`,
+      the named line, no document write and no `state.json` write. *(completed)*
+- [x] Tests, body: the two promoted lines; a cut series' body unchanged; a member with an empty
+      title omitted. *(completed)*
 
 **Timing**: 2.5 hours
 

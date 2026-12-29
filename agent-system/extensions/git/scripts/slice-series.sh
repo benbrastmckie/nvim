@@ -48,6 +48,18 @@
 #                               passes, setting both `progress.status` and `review.state` through
 #                               exactly one `state-write.sh --regen-todo` call (which chains the
 #                               roadmap regeneration through its own existing caller contract).
+#                               A milestone's `landed[]` entry is written only when it would
+#                               change something, so a second invocation writes nothing.
+#
+#                               A PROMOTED series (a document declaring `source`) is judged by
+#                               ancestry alone: a slice whose commit is in the target's history
+#                               is marked merged (`via=ancestry`); one whose content is on the
+#                               target under another commit prints `SLICE <series> <id> content
+#                               on <target>, commit not in its ancestry (squash or rebase merge)`
+#                               on every invocation and is written nowhere. Where the repository
+#                               declares landing lines, a merged id whose milestone is ALREADY
+#                               closed also gets the `landed[]` entry for this series' line when
+#                               it has none -- the entry only, never a second close.
 #
 #                               PLAN layer: degrades and skips (never refuses) a plan document
 #                               that fails to parse, is missing a required key, whose target/
@@ -180,6 +192,13 @@
 #                               that commit is a reported no-op.
 #   status <document-path|->   Reports, per slice, the local ref and the remote tracking ref
 #                               against the recorded commit, plus the content-based merged test.
+#                               For a PROMOTED series `merged` is an ANCESTRY test instead --
+#                               the slice's commit is in the target's history -- `rebuild_due`
+#                               and `own_path_drift` are always `no`, and each line ends with one
+#                               further field, `landed=<ancestry|content|no>`. `landed=content`
+#                               beside `merged=no` is the squash case: the slice's content is on
+#                               the target under a different commit. A document declaring no
+#                               `source` prints its lines without that field.
 #   abandon <document-path>    Deletes the series document and every local ref it records,
 #                               printing one line per removal (each ref name, then the document
 #                               path). Refuses (33) and deletes nothing at all if any slice has a
@@ -2725,8 +2744,35 @@ ss_write_pr_body_if_absent() {
     ' "$state_file" 2>/dev/null)
   fi
 
-  if [ -z "$m_title" ] || [ "${#member_titles[@]}" -eq 0 ]; then
-    printf '# %s\n\nSlice: %s\nSeries: %s\n' "$title" "$id" "$series_id" >"$path"
+  # A member whose title is empty is omitted: it would render as a bare dash. (An archived
+  # entry can carry no title at all.) A milestone left with no titled member degrades below,
+  # exactly as one with no resolvable member does.
+  local -a titled=()
+  local mt
+  for mt in "${member_titles[@]}"; do
+    [ -n "$mt" ] && titled+=("$mt")
+  done
+
+  # A PROMOTED slice's request carries an existing commit, and the two lines below say so. They
+  # replace the "no per-slice check ran" statement, which is false of a commit a source line
+  # already holds, and they state the one thing the merge must respect: only a merge commit
+  # keeps this commit in the target's ancestry.
+  local promoted_head="" promoted_merge=""
+  if [ "$SS_PROMOTED" -eq 1 ]; then
+    local p_commit p_branch
+    p_commit="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .cut_commit // ""')"
+    p_commit="$(git rev-parse -q --verify "${p_commit}^{commit}" 2>/dev/null || printf '%s' "$p_commit")"
+    p_branch="$(printf '%s' "$SS_DOC" | jq -r '.source.branch // ""')"
+    promoted_head="This request's head is ${p_commit}, a commit already on ${p_branch:-the source line}; nothing was rebuilt for it."
+    promoted_merge="Merge with a merge commit. A squash or rebase merge lands this content but not this commit."
+  fi
+
+  if [ -z "$m_title" ] || [ "${#titled[@]}" -eq 0 ]; then
+    if [ -n "$promoted_head" ]; then
+      printf '# %s\n\n%s\n%s\n\nSlice: %s\nSeries: %s\n' "$title" "$promoted_head" "$promoted_merge" "$id" "$series_id" >"$path"
+    else
+      printf '# %s\n\nSlice: %s\nSeries: %s\n' "$title" "$id" "$series_id" >"$path"
+    fi
     return 0
   fi
 
@@ -2751,8 +2797,7 @@ ss_write_pr_body_if_absent() {
     "## What this request carries"
     ""
   )
-  local mt
-  for mt in "${member_titles[@]}"; do
+  for mt in "${titled[@]}"; do
     lines+=("- ${mt}")
   done
   lines+=(
@@ -2760,7 +2805,13 @@ ss_write_pr_body_if_absent() {
     "## How to check it"
     ""
     "\`${gate_cmd}\` is what this repository's own close asserts over the merged result."
-    "No per-slice check ran: this request's commit was not built or tested in isolation."
+  )
+  if [ -n "$promoted_head" ]; then
+    lines+=("$promoted_head" "$promoted_merge")
+  else
+    lines+=("No per-slice check ran: this request's commit was not built or tested in isolation.")
+  fi
+  lines+=(
     ""
     "---"
     "Slice ${id} of series ${series_id}"
@@ -3316,16 +3367,49 @@ _ss_slice_content_pathspecs() {
   while IFS= read -r -d '' p; do
     [ -n "$p" ] || continue
     held=0
-    for g in "${not_landing_globs[@]}" "${SS_STANDING_NOT_LANDING[@]}"; do
-      [ -n "$g" ] || continue
-      if _ss_path_matches_glob "$p" "$g"; then
-        held=1
-        break
-      fi
-    done
+    # A promoted slice's commit landed whole, so its comparison set is its whole change set.
+    if [ "$SS_PROMOTED" -eq 0 ]; then
+      for g in "${not_landing_globs[@]}" "${SS_STANDING_NOT_LANDING[@]}"; do
+        [ -n "$g" ] || continue
+        if _ss_path_matches_glob "$p" "$g"; then
+          held=1
+          break
+        fi
+      done
+    fi
     [ "$held" -eq 1 ] && continue
     printf ':(literal)%s\0' "$p"
   done < <(git diff --name-only -z "$base" "$cc" 2>/dev/null)
+}
+
+# _ss_promoted_landed <id> -- how a PROMOTED slice stands against the target, echoed as one of:
+#
+#   ancestry   its commit is in the target's ancestry. This, and nothing else, is `merged` for a
+#              promoted slice: the path's whole claim is that the commit a source line tested is
+#              the commit the target holds.
+#   content    its commit is NOT in the target's ancestry, yet the paths its own change set
+#              touched are byte-identical at the commit and at the target. That is what a squash
+#              or a rebase merge leaves: the content landed under a different commit. Reported
+#              by name and never recorded as merged -- recording it would assert the one thing
+#              that did not happen.
+#   no         neither.
+#
+# The change set is taken from the slice's base on the SOURCE chain (_ss_cut_base_for), never
+# from the live target: a squashed target's tree equals the slice's own, so a diff from the
+# target would be empty and the content comparison would have nothing to compare.
+_ss_promoted_landed() {
+  local id="$1" cc full
+  cc="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .cut_commit // ""')"
+  full="$(git rev-parse -q --verify "${cc}^{commit}" 2>/dev/null || true)"
+  if [ -z "$full" ]; then
+    printf 'no'
+  elif git merge-base --is-ancestor "$full" "$SS_TARGET_COMMIT" 2>/dev/null; then
+    printf 'ancestry'
+  elif ss_slice_content_matches_target "$id" "$full"; then
+    printf 'content'
+  else
+    printf 'no'
+  fi
 }
 
 # ss_slice_content_matches_target <id> <content-commit> -- the content-based merged test: true
@@ -3430,8 +3514,14 @@ ss_cmd_status() {
       fi
     fi
 
-    local merged="no"
-    if [ -n "$local_commit" ] && ss_slice_content_matches_target "$id" "$local_commit"; then
+    # A promoted slice is judged by ANCESTRY, from its own cut_commit rather than a local ref
+    # (the commit exists whether or not the ref does). `landed` is its one extra field, printed
+    # last; a document declaring no source prints the line below without it.
+    local merged="no" landed=""
+    if [ "$SS_PROMOTED" -eq 1 ]; then
+      landed="$(_ss_promoted_landed "$id")"
+      [ "$landed" = "ancestry" ] && merged="yes"
+    elif [ -n "$local_commit" ] && ss_slice_content_matches_target "$id" "$local_commit"; then
       merged="yes"
     fi
 
@@ -3477,21 +3567,23 @@ ss_cmd_status() {
     # work ref since it was built, compared by content over the identical glob-to-pathspec
     # construction the builder itself uses -- never when merged (nothing left to re-derive) and
     # never when there is no local commit to diff from.
+    # Neither drift nor a rebuild can arise for a promoted slice: its commit is an existing
+    # object that no later commit on any line can change, and there is nothing to re-derive.
     local own_path_drift="no"
-    if [ "$merged" != "yes" ] && [ -n "$local_commit" ] \
+    if [ "$SS_PROMOTED" -eq 0 ] && [ "$merged" != "yes" ] && [ -n "$local_commit" ] \
       && ! ss_slice_content_matches_work_ref "$id" "$local_commit"; then
       own_path_drift="yes"
     fi
 
     local rebuild_due="no"
-    if [ "$merged" != "yes" ]; then
+    if [ "$SS_PROMOTED" -eq 0 ] && [ "$merged" != "yes" ]; then
       if { [ -n "$current_base" ] && [ -n "$rec_base" ] && [ "$current_base" != "$rec_base" ]; } \
         || [ "$own_path_drift" = "yes" ]; then
         rebuild_due="yes"
       fi
     fi
 
-    echo "STATUS ${id} state=${state} local_ref=${local_ref_state} local_commit=${local_commit:--} local_matches_recorded=${local_match} remote_ref=${remote_ref_state} remote_commit=${remote_commit:--} remote_matches_recorded=${remote_match} merged=${merged} rebuild_due=${rebuild_due} own_path_drift=${own_path_drift} base_slice=${base_slice} base_state=${base_state} open_deferred=${open_deferred} open_deferred_at=${open_deferred_at:--}"
+    echo "STATUS ${id} state=${state} local_ref=${local_ref_state} local_commit=${local_commit:--} local_matches_recorded=${local_match} remote_ref=${remote_ref_state} remote_commit=${remote_commit:--} remote_matches_recorded=${remote_match} merged=${merged} rebuild_due=${rebuild_due} own_path_drift=${own_path_drift} base_slice=${base_slice} base_state=${base_state} open_deferred=${open_deferred} open_deferred_at=${open_deferred_at:--}${landed:+ landed=${landed}}"
   done
 }
 
@@ -3797,6 +3889,15 @@ ss_cmd_reconcile() {
 
     SS_TARGET_COMMIT="$target_commit"
     SS_WORK_COMMIT="$work_commit"
+    # A promoted document belongs to this checkout by its work ref, tested just above, and
+    # reads content from its SOURCE line, resolved live. One that names an unresolvable source
+    # is skipped like any other document that fails to resolve.
+    SS_PROMOTED=0
+    if _ss_doc_declares_source; then
+      SS_PROMOTED=1
+      SS_WORK_COMMIT="$(ss_resolve_source_commit live)"
+      [ -n "$SS_WORK_COMMIT" ] || continue
+    fi
 
     local series_id="" doc_remote="" doc_branch=""
     series_id="$(printf '%s' "$SS_DOC" | jq -r '.series_id // ""')"
@@ -3829,8 +3930,22 @@ ss_cmd_reconcile() {
         #                      command path. The work ref carries the same declared content by
         #                      construction, which is why it is a sound stand-in here and not a
         #                      weaker test.
+        #
+        # A PROMOTED slice takes neither route. It is merged when its commit is in the target's
+        # ancestry (`via=ancestry`) and never otherwise; content on the target under another
+        # commit is the squash case, named on every run and written nowhere.
         local landed=0 via=""
-        if [ -n "$local_commit" ]; then
+        if [ "$SS_PROMOTED" -eq 1 ]; then
+          case "$(_ss_promoted_landed "$id")" in
+          ancestry)
+            landed=1
+            via="ancestry"
+            ;;
+          content)
+            report_lines+=("SLICE ${series_id} ${id} content on ${doc_remote:+${doc_remote}/}${doc_branch}, commit not in its ancestry (squash or rebase merge)")
+            ;;
+          esac
+        elif [ -n "$local_commit" ]; then
           if ss_slice_content_matches_target "$id" "$local_commit"; then
             landed=1
             via="ref"
@@ -3857,6 +3972,7 @@ ss_cmd_reconcile() {
 
     [ "$doc_changed" -eq 1 ] && printf '%s\n' "$SS_DOC" >"$f"
   done
+  SS_PROMOTED=0
 
   # Plan layer (D1): a plan document under plan_dir is a SEPARATE, TRACKED layer from the
   # gitignored series documents above -- see commands/slice.md's "Plan" vocabulary entry. Resolve
@@ -3916,15 +4032,22 @@ ss_cmd_reconcile() {
 
   # Milestone landing/closing: only reached when at least one merged slice id exists to test,
   # and only when a state.json is present at all -- a repository with neither has nothing to
-  # land or close. `candidate_ids` is the SAME full-membership-done predicate this subcommand
-  # has always used (unchanged); what changes is what happens to each candidate once found:
-  # EVERY candidate gets a landed[] entry recorded for the line its own series' target
-  # resolves to (D4: the declared line's own id, or the literal <remote>/<branch> for a
+  # land or close. `candidate_ids` is the full-membership-done predicate over milestones not
+  # yet closed. Every candidate gets a landed[] entry recorded for the line its own series'
+  # target resolves to (D4: the declared line's own id, or the literal <remote>/<branch> for a
   # free-entry target), and only the subset whose landed[] (after this write) covers EVERY
   # declared line actually closes (`milestone_landed_on_every_line`, skipped -- never vacuously
   # true or false -- when this repository declares no landing_lines at all, in which case every
-  # candidate closes exactly as today).
+  # candidate closes on its first landing).
   local -a candidate_ids=()
+  # landed_only_ids -- merged ids whose milestone is ALREADY closed. Such a milestone is no
+  # close candidate, but where lines are declared it may still be missing the landed[] entry
+  # for the line this series landed on: a milestone that closed before its repository declared
+  # a second line, now promoted onto that line. It gets the entry and nothing else. Populated
+  # only where at least one line is declared, so a repository declaring none writes exactly
+  # what it wrote without this set.
+  local -a landed_only_ids=()
+  local declared_lines_json="[]"
   if [ "${#merged_ids[@]}" -gt 0 ] && [ -f "specs/state.json" ]; then
     # shellcheck source=lib/milestone-maturity-lib.sh disable=SC1091
     source "${SCRIPT_DIR}/lib/milestone-maturity-lib.sh"
@@ -3961,23 +4084,39 @@ ss_cmd_reconcile() {
     if [ -n "$candidates_json" ] && [ "$candidates_json" != "null" ]; then
       mapfile -t candidate_ids < <(printf '%s' "$candidates_json" | jq -r '.[]' 2>/dev/null)
     fi
-  fi
 
-  if [ "${#candidate_ids[@]}" -gt 0 ]; then
-    local today="" session_id="" declared_lines_json=""
-    today="$(common_timestamp_date)"
-    session_id="$(common_session_id)"
     declared_lines_json="$(batch_admission_landing_lines .)"
     [ -n "$declared_lines_json" ] || declared_lines_json="[]"
+    if [ "$declared_lines_json" != "[]" ]; then
+      mapfile -t landed_only_ids < <(jq -r --argjson ids "$merged_ids_json" '
+        (.roadmap_milestones // [])[]
+        | select((.progress.status // "") == "closed")
+        | (.id | tostring) | select(. as $mid | $ids | index($mid) != null)' "specs/state.json" 2>/dev/null)
+    fi
+  fi
+
+  if [ "${#candidate_ids[@]}" -gt 0 ] || [ "${#landed_only_ids[@]}" -gt 0 ]; then
+    local today="" session_id=""
+    today="$(common_timestamp_date)"
+    session_id="$(common_session_id)"
 
     # upd_json -- {"<milestone id>": {"line", "target", "series", "at"}}, one entry per
-    # candidate, built from this invocation's own merged_id_series/_remote/_branch (populated
-    # inside the series-document loop above). D4: `line` is the declared landing_lines entry
-    # whose remote/branch match this target, or the literal "<remote>/<branch>" verbatim for a
-    # free-entry target the declaration does not name.
+    # milestone whose landed[] this invocation actually changes, built from this invocation's
+    # own merged_id_series/_remote/_branch (populated inside the series-document loop above).
+    # D4: `line` is the declared landing_lines entry whose remote/branch match this target, or
+    # the literal "<remote>/<branch>" verbatim for a free-entry target the declaration does not
+    # name.
+    #
+    # An entry is written only when it would CHANGE something, which is what makes a second
+    # invocation write nothing: a close candidate is skipped when its landed[] already carries
+    # this line for this same series (a different series landing on the line still updates the
+    # entry in place), and an already-closed milestone is skipped when its landed[] carries
+    # this line at all.
     local upd_json="{}"
-    local cid
-    for cid in "${candidate_ids[@]}"; do
+    local cid kind
+    for cid in "${candidate_ids[@]/#/open:}" "${landed_only_ids[@]/#/closed:}"; do
+      kind="${cid%%:*}"
+      cid="${cid#*:}"
       [ -n "$cid" ] || continue
       local c_series="${merged_id_series[$cid]:-}" c_remote="${merged_id_remote[$cid]:-}" c_branch="${merged_id_branch[$cid]:-}"
       [ -n "$c_branch" ] || continue
@@ -3986,6 +4125,12 @@ ss_cmd_reconcile() {
       c_line="$(printf '%s' "$declared_lines_json" | jq -r --arg r "$c_remote" --arg b "$c_branch" '
         (map(select(.remote == $r and .branch == $b)) | .[0].id) // empty' 2>/dev/null)"
       [ -n "$c_line" ] || c_line="$c_target"
+      local already=""
+      already="$(jq -r --arg id "$cid" --arg line "$c_line" --arg series "$c_series" --arg kind "$kind" '
+        [ (.roadmap_milestones // [])[] | select((.id | tostring) == $id) | (.landed // [])[]
+          | select(.line == $line) | select($kind == "closed" or (.series // "") == $series) ]
+        | length > 0' "specs/state.json" 2>/dev/null)"
+      [ "$already" = "true" ] && continue
       upd_json="$(printf '%s' "$upd_json" | jq -c --arg id "$cid" --arg line "$c_line" --arg target "$c_target" \
         --arg series "$c_series" --arg at "$today" \
         '.[$id] = {"line": $line, "target": $target, "series": $series, "at": $at}' 2>/dev/null)"
@@ -3995,7 +4140,8 @@ ss_cmd_reconcile() {
     # own update above is folded in, covers every declared line (or every candidate, when this
     # repository declares no landing_lines at all -- milestone_landed_on_every_line's own
     # "skipped" verdict is read as "the conjunct is omitted", never as vacuously true or false,
-    # so every candidate closes exactly as before this mechanism existed).
+    # so every candidate closes exactly as it does where no line is declared). An already-closed
+    # milestone is never in this set: only its landed[] is written.
     local -a covered_ids=()
     local probe_decl_ids=""
     probe_decl_ids="$(printf '%s' "$declared_lines_json" | jq -c '[.[].id]' 2>/dev/null)"
@@ -4020,13 +4166,16 @@ ss_cmd_reconcile() {
     upd_ids_json="$(printf '%s' "$upd_json" | jq -c 'keys')"
 
     # ONE state-write.sh call, per the task's own constraint: never a second write for the
-    # close transition. Every candidate's landed[] is appended-or-updated (by its own `line`
+    # close transition. Every changed landed[] is appended-or-updated (by its own `line`
     # key, so a repeat landing on the same line updates in place rather than accumulating
     # duplicates); the covered subset ALSO gets progress.status = "closed". No `review` write
     # at all -- reconcile stops writing review = {"state": "merged", ...}; the value stays in
     # the enum for a store already carrying it, read as the legacy compatibility case by
     # milestone_landed_on_line / milestone_landed_on_every_line (milestone-maturity-lib.sh).
-    if bash "${SCRIPT_DIR}/state-write.sh" \
+    # Skipped outright when nothing would change.
+    if [ "$upd_ids_json" = "[]" ] && [ "${#covered_ids[@]}" -eq 0 ]; then
+      :
+    elif bash "${SCRIPT_DIR}/state-write.sh" \
       '(.roadmap_milestones[] | select((.id|tostring) as $i | $upd_ids | index($i) != null)) |=
          ( . as $m
            | ($upd[($m.id|tostring)]) as $u
@@ -4037,12 +4186,13 @@ ss_cmd_reconcile() {
       --session-id "$session_id" \
       --argjson upd "$upd_json" --argjson upd_ids "$upd_ids_json" --argjson closed_ids "$covered_ids_json" \
       --regen-todo >/dev/null 2>&1; then
-      for cid in "${candidate_ids[@]}"; do
-        [ -n "$cid" ] || continue
+      local rid
+      while IFS= read -r rid; do
+        [ -n "$rid" ] || continue
         local reported_line=""
-        reported_line="$(printf '%s' "$upd_json" | jq -r --arg id "$cid" '.[$id].line // empty' 2>/dev/null)"
-        [ -n "$reported_line" ] && report_lines+=("MILESTONE ${cid} landed on ${reported_line}")
-      done
+        reported_line="$(printf '%s' "$upd_json" | jq -r --arg id "$rid" '.[$id].line // empty' 2>/dev/null)"
+        [ -n "$reported_line" ] && report_lines+=("MILESTONE ${rid} landed on ${reported_line}")
+      done < <(printf '%s' "$upd_json" | jq -r 'keys_unsorted[]' 2>/dev/null)
       local mid
       for mid in "${covered_ids[@]:-}"; do
         [ -n "$mid" ] || continue

@@ -5132,6 +5132,283 @@ else
 fi
 rm -rf "$repo"
 
+# =======================================================================
+# PROMOTED SERIES, after landing: `status` and `reconcile` judge a promoted slice by ANCESTRY.
+# A merge commit or a fast-forward keeps the slice's commit in the target's history and it is
+# merged; a squash lands the content under another commit, which is named and written nowhere.
+# =======================================================================
+
+# install_promote_state <repo> -- declares two landing lines (the source line `dev` and the
+# request line `release`, which names it as source) and seeds three milestones: ms1 and ms2
+# titled by the first two line commits' subjects, so `promote` gives those slices the milestone
+# ids; ms1 OPEN and ms2 already CLOSED, each carrying a landed[] entry for `dev` only. ms3 is
+# open and matches no commit.
+install_promote_state() {
+  local d="$1"
+  cat >"$d/.claude-extensions.json" <<EOF
+{"landing_lines": [
+  {"id": "dev", "remote": "", "branch": "${BRANCH_LINE}", "mode": "stack"},
+  {"id": "release", "remote": "", "branch": "${BRANCH_TARGET}", "mode": "pr", "source": "dev"}]}
+EOF
+  mkdir -p "$d/specs/archive" "$d/specs/.orchestration/slices"
+  echo '{"archived_projects": [{"project_number": 503}]}' >"$d/specs/archive/state.json"
+  cat >"$d/specs/state.json" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 501, "title": "Promote fixture member one", "status": "completed"},
+    {"project_number": 502, "title": "Promote fixture member two", "status": "completed"}
+  ],
+  "roadmap_milestones": [
+    {"id": "ms1", "title": "Line commit 1 subject", "aim": "Aim one.", "gate": "Gate one.",
+     "progress": {"status": "planned"}, "review": {"state": "none"},
+     "batches": [{"task_ids": [501, 503]}],
+     "landed": [{"line": "dev", "target": "/linework", "series": "work-to-dev", "at": "2026-01-01"}]},
+    {"id": "ms2", "title": "Line commit 2 subject", "aim": "Aim two.", "gate": "Gate two.",
+     "progress": {"status": "closed"}, "review": {"state": "none"},
+     "batches": [{"task_ids": [502]}],
+     "landed": [{"line": "dev", "target": "/linework", "series": "work-to-dev", "at": "2026-01-01"}]},
+    {"id": "ms3", "title": "A milestone no line commit is titled by", "aim": "Aim three.", "gate": "Gate three.",
+     "progress": {"status": "planned"}, "review": {"state": "none"},
+     "batches": [{"task_ids": [501]}]}
+  ]
+}
+EOF
+}
+
+# make_promoted_series -- make_promote_repo with install_promote_state applied and the promoted
+# series p1 proposed, written to its durable path and built. Prints the repo path and the three
+# line shas. Slice ids are ms1, ms2 and c<7 hex of the third commit>.
+PROMOTED_DOC="specs/.orchestration/slices/p1.json"
+make_promoted_series() {
+  local d s1 s2 s3
+  read -r d s1 s2 s3 <<<"$(make_promote_repo)"
+  install_promote_state "$d"
+  promoted_doc "$d" >/dev/null 2>&1
+  cp "$d/promoted.json" "$d/${PROMOTED_DOC}"
+  ( cd "$d" && bash .claude/scripts/slice-series.sh build "$PROMOTED_DOC" >/dev/null 2>&1 )
+  printf '%s %s %s %s' "$d" "$s1" "$s2" "$s3"
+}
+
+# status_line <id> -- the one STATUS line for <id> out of LAST_OUT.
+status_line() {
+  printf '%s\n' "$LAST_OUT" | grep "^STATUS $1 " || true
+}
+
+# --- Before anything lands: nothing merged, and no rebuild or drift can be due ---
+read -r repo PL1 PL2 PL3 <<<"$(make_promoted_series)"
+P3_ID="c${PL3:0:7}"
+run_ss "$repo" status "$PROMOTED_DOC"
+if [ "$LAST_CODE" -eq 0 ] \
+  && [ "$(jq -c '[.slices[].id]' "$repo/${PROMOTED_DOC}")" = "[\"ms1\",\"ms2\",\"${P3_ID}\"]" ] \
+  && [ "$(printf '%s\n' "$LAST_OUT" | grep -c ' merged=no rebuild_due=no own_path_drift=no .* landed=no$')" -eq 3 ]; then
+  common_test_pass "promoted status: before any landing every slice reports merged=no rebuild_due=no own_path_drift=no landed=no"
+else
+  common_test_fail "promoted status: before landing" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+
+# --- Merge-commit landing of the first slice: an OPEN milestone ---
+land_by_merge_commit "$repo" "$PL1"
+run_ss "$repo" status "$PROMOTED_DOC"
+if status_line ms1 | grep -q ' merged=yes rebuild_due=no own_path_drift=no .* landed=ancestry$' \
+  && status_line ms2 | grep -q ' merged=no .* landed=no$' \
+  && status_line "$P3_ID" | grep -q ' merged=no .* landed=no$'; then
+  common_test_pass "promoted status: after a merge-commit landing the landed slice reports merged=yes landed=ancestry and the rest landed=no"
+else
+  common_test_fail "promoted status: merge-commit landing" "out=${LAST_OUT}"
+fi
+run_ss "$repo" reconcile
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s\n' "$LAST_OUT" | grep -qx 'SLICE p1 ms1 marked merged via=ancestry' \
+  && printf '%s\n' "$LAST_OUT" | grep -qx 'MILESTONE ms1 landed on release' \
+  && printf '%s\n' "$LAST_OUT" | grep -qx 'MILESTONE ms1 closed' \
+  && [ "$(jq -r '.slices[0].state' "$repo/${PROMOTED_DOC}")" = "merged" ] \
+  && [ "$(jq -c '.roadmap_milestones[0].landed | map(.line)' "$repo/specs/state.json")" = '["dev","release"]' ] \
+  && [ "$(jq -c '.roadmap_milestones[0].landed[1] | [.target, .series]' "$repo/specs/state.json")" = "[\"/${BRANCH_TARGET}\",\"p1\"]" ] \
+  && [ "$(jq -r '.roadmap_milestones[0].progress.status' "$repo/specs/state.json")" = "closed" ]; then
+  common_test_pass "promoted reconcile: a merge-commit landing marks the slice merged by ancestry, writes the request line's landed[] entry for an OPEN milestone, and closes it once every declared line is covered"
+else
+  common_test_fail "promoted reconcile: merge-commit landing, open milestone" "exit=${LAST_CODE} out=${LAST_OUT} state=$(jq -c '.roadmap_milestones[0]' "$repo/specs/state.json")"
+fi
+
+# Idempotence: a second reconcile prints the one nothing-stale line and writes nothing.
+idem_state="$(cksum <"$repo/specs/state.json")"
+idem_doc="$(cksum <"$repo/${PROMOTED_DOC}")"
+run_ss "$repo" reconcile
+if [ "$LAST_OUT" = "RECONCILE nothing stale" ] \
+  && [ "$(cksum <"$repo/specs/state.json")" = "$idem_state" ] \
+  && [ "$(cksum <"$repo/${PROMOTED_DOC}")" = "$idem_doc" ]; then
+  common_test_pass "promoted reconcile: a second invocation after the landing write prints RECONCILE nothing stale and writes nothing"
+else
+  common_test_fail "promoted reconcile: idempotence after an open-milestone landing" "out=${LAST_OUT}"
+fi
+
+# --- Merge-commit landing of the second slice: a milestone that is ALREADY closed ---
+land_by_merge_commit "$repo" "$PL2"
+run_ss "$repo" reconcile
+if printf '%s\n' "$LAST_OUT" | grep -qx 'SLICE p1 ms2 marked merged via=ancestry' \
+  && printf '%s\n' "$LAST_OUT" | grep -qx 'MILESTONE ms2 landed on release' \
+  && ! printf '%s\n' "$LAST_OUT" | grep -q 'MILESTONE ms2 closed' \
+  && [ "$(jq -c '.roadmap_milestones[1].landed | map(.line)' "$repo/specs/state.json")" = '["dev","release"]' ] \
+  && [ "$(jq -r '.roadmap_milestones[1].progress.status' "$repo/specs/state.json")" = "closed" ]; then
+  common_test_pass "promoted reconcile: an already-CLOSED milestone gets the request line's missing landed[] entry, and no second close"
+else
+  common_test_fail "promoted reconcile: merge-commit landing, closed milestone" "out=${LAST_OUT} state=$(jq -c '.roadmap_milestones[1]' "$repo/specs/state.json")"
+fi
+idem_state="$(cksum <"$repo/specs/state.json")"
+run_ss "$repo" reconcile
+if [ "$LAST_OUT" = "RECONCILE nothing stale" ] && [ "$(cksum <"$repo/specs/state.json")" = "$idem_state" ]; then
+  common_test_pass "promoted reconcile: a second invocation after the closed-milestone landed[] write prints RECONCILE nothing stale and writes nothing"
+else
+  common_test_fail "promoted reconcile: idempotence after a closed-milestone landing" "out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# --- Fast-forward landing: the same verdicts ---
+read -r repo PL1 PL2 PL3 <<<"$(make_promoted_series)"
+git -C "$repo" update-ref "refs/heads/${BRANCH_TARGET}" "$PL2"
+run_ss "$repo" status "$PROMOTED_DOC"
+ff_status_ok=0
+if status_line ms1 | grep -q ' merged=yes .* landed=ancestry$' \
+  && status_line ms2 | grep -q ' merged=yes .* landed=ancestry$' \
+  && status_line "c${PL3:0:7}" | grep -q ' merged=no .* landed=no$'; then
+  ff_status_ok=1
+fi
+run_ss "$repo" reconcile
+if [ "$ff_status_ok" -eq 1 ] \
+  && printf '%s\n' "$LAST_OUT" | grep -qx 'SLICE p1 ms1 marked merged via=ancestry' \
+  && printf '%s\n' "$LAST_OUT" | grep -qx 'SLICE p1 ms2 marked merged via=ancestry' \
+  && printf '%s\n' "$LAST_OUT" | grep -qx 'MILESTONE ms1 landed on release' \
+  && printf '%s\n' "$LAST_OUT" | grep -qx 'MILESTONE ms2 landed on release' \
+  && [ "$(jq -c '[.slices[].state]' "$repo/${PROMOTED_DOC}")" = '["merged","merged","built"]' ]; then
+  common_test_pass "promoted: a fast-forward landing gives the same verdicts as a merge commit -- merged=yes landed=ancestry, marked via=ancestry, landed[] written"
+else
+  common_test_fail "promoted: fast-forward landing" "status_ok=${ff_status_ok} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# --- Squash landing of the FIRST slice ---
+# A squashed target's tree equals the slice's own, so a change set taken from the live target
+# would be empty and there would be nothing to compare. The change set is taken from the
+# slice's base on the source chain instead, which is what lets the squash be named.
+read -r repo PL1 PL2 PL3 <<<"$(make_promoted_series)"
+sq_tip="$(git -C "$repo" rev-parse "refs/heads/${BRANCH_TARGET}")"
+sq1="$(git -C "$repo" commit-tree "$(git -C "$repo" rev-parse "${PL1}^{tree}")" -p "$sq_tip" -m "squash of the first slice")"
+git -C "$repo" update-ref "refs/heads/${BRANCH_TARGET}" "$sq1" "$sq_tip"
+sq_state="$(cksum <"$repo/specs/state.json")"
+sq_doc="$(cksum <"$repo/${PROMOTED_DOC}")"
+run_ss "$repo" status "$PROMOTED_DOC"
+sq_status_ok=0
+if status_line ms1 | grep -q ' merged=no rebuild_due=no own_path_drift=no .* landed=content$' \
+  && status_line ms2 | grep -q ' merged=no .* landed=no$' \
+  && [ -z "$(git -C "$repo" diff --name-only "$sq1" "$PL1")" ] \
+  && ! git -C "$repo" merge-base --is-ancestor "$PL1" "$sq1"; then
+  sq_status_ok=1
+fi
+run_ss "$repo" reconcile
+if [ "$sq_status_ok" -eq 1 ] \
+  && printf '%s\n' "$LAST_OUT" | grep -qxF "SLICE p1 ms1 content on ${BRANCH_TARGET}, commit not in its ancestry (squash or rebase merge)" \
+  && ! printf '%s' "$LAST_OUT" | grep -q 'marked merged' \
+  && ! printf '%s' "$LAST_OUT" | grep -q '^MILESTONE ' \
+  && [ "$(cksum <"$repo/specs/state.json")" = "$sq_state" ] \
+  && [ "$(cksum <"$repo/${PROMOTED_DOC}")" = "$sq_doc" ]; then
+  common_test_pass "promoted: a squash landing of the FIRST slice reports merged=no landed=content, prints the named line, and writes neither the document nor state.json"
+else
+  common_test_fail "promoted: squash landing, first slice" "status_ok=${sq_status_ok} out=${LAST_OUT}"
+fi
+# The squash is re-proposed by the next promote: the lines never reconverged.
+LAST_OUT="$(cd "$repo" && bash .claude/scripts/slice-series.sh promote skeleton.json 2>/dev/null)"
+if [ "$(printf '%s' "$LAST_OUT" | jq -c '.report.counts')" = '{"commits":3,"target_only":1,"promoted_merges":0,"other":1}' ]; then
+  common_test_pass "promoted: after a squash the next promote proposes the same commits again and counts the squash under other"
+else
+  common_test_fail "promoted: promote after a squash" "out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# --- Squash landing of a LATER slice, and its remedy ---
+read -r repo PL1 PL2 PL3 <<<"$(make_promoted_series)"
+P3_ID="c${PL3:0:7}"
+land_by_merge_commit "$repo" "$PL1"
+run_ss "$repo" reconcile
+sq_tip="$(git -C "$repo" rev-parse "refs/heads/${BRANCH_TARGET}")"
+sq2="$(git -C "$repo" commit-tree "$(git -C "$repo" rev-parse "${PL2}^{tree}")" -p "$sq_tip" -m "squash of the second slice")"
+git -C "$repo" update-ref "refs/heads/${BRANCH_TARGET}" "$sq2" "$sq_tip"
+sq_state="$(cksum <"$repo/specs/state.json")"
+sq_doc="$(cksum <"$repo/${PROMOTED_DOC}")"
+run_ss "$repo" status "$PROMOTED_DOC"
+sq_status_ok=0
+if status_line ms1 | grep -q ' merged=yes .* landed=ancestry$' \
+  && status_line ms2 | grep -q ' merged=no rebuild_due=no own_path_drift=no .* landed=content$' \
+  && status_line "$P3_ID" | grep -q ' merged=no .* landed=no$'; then
+  sq_status_ok=1
+fi
+run_ss "$repo" reconcile
+if [ "$sq_status_ok" -eq 1 ] \
+  && [ "$LAST_OUT" = "SLICE p1 ms2 content on ${BRANCH_TARGET}, commit not in its ancestry (squash or rebase merge)" ] \
+  && [ "$(cksum <"$repo/specs/state.json")" = "$sq_state" ] \
+  && [ "$(cksum <"$repo/${PROMOTED_DOC}")" = "$sq_doc" ]; then
+  common_test_pass "promoted: a squash landing of a LATER slice reports merged=no landed=content, prints only the named line, and writes neither the document nor state.json"
+else
+  common_test_fail "promoted: squash landing, later slice" "status_ok=${sq_status_ok} out=${LAST_OUT}"
+fi
+# The remedy: merging any later slice with a merge commit puts the earlier commit back in the
+# target's ancestry, after which both mark merged.
+land_by_merge_commit "$repo" "$PL3"
+run_ss "$repo" reconcile
+if printf '%s\n' "$LAST_OUT" | grep -qx 'SLICE p1 ms2 marked merged via=ancestry' \
+  && printf '%s\n' "$LAST_OUT" | grep -qx "SLICE p1 ${P3_ID} marked merged via=ancestry" \
+  && ! printf '%s' "$LAST_OUT" | grep -q 'content on' \
+  && [ "$(jq -c '[.slices[].state] | unique' "$repo/${PROMOTED_DOC}")" = '["merged"]' ]; then
+  common_test_pass "promoted: merging a later slice with a merge commit puts a squashed earlier commit back in ancestry, and both mark merged"
+else
+  common_test_fail "promoted: the squash remedy" "out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# --- The request body ---
+# A promoted body states what its head is and how it must be merged, in place of the "no
+# per-slice check ran" line, in both shapes: the milestone-derived body and the stub a slice
+# with no milestone gets. A member with no title is omitted rather than rendered as a bare dash
+# (ms1 lists member 503, whose archived entry carries no title).
+read -r repo PL1 PL2 PL3 <<<"$(make_promoted_series)"
+pb_ms="$repo/specs/.orchestration/slices/p1/ms1.md"
+pb_stub="$repo/specs/.orchestration/slices/p1/c${PL3:0:7}.md"
+pb_head="This request's head is ${PL1}, a commit already on ${BRANCH_LINE}; nothing was rebuilt for it."
+pb_merge="Merge with a merge commit. A squash or rebase merge lands this content but not this commit."
+if grep -qxF "$pb_head" "$pb_ms" && grep -qxF "$pb_merge" "$pb_ms" \
+  && ! grep -q 'No per-slice check ran' "$pb_ms" \
+  && grep -qxF '# Line commit 1 subject' "$pb_ms" \
+  && grep -qxF "This request's head is ${PL3}, a commit already on ${BRANCH_LINE}; nothing was rebuilt for it." "$pb_stub" \
+  && grep -qxF "$pb_merge" "$pb_stub" && grep -qxF "Slice: c${PL3:0:7}" "$pb_stub"; then
+  common_test_pass "promoted body: both the milestone-derived body and the stub carry the head line and the merge-method line, and not the no-per-slice-check line"
+else
+  common_test_fail "promoted body: the two promoted lines" "ms=$(cat "$pb_ms" 2>/dev/null) stub=$(cat "$pb_stub" 2>/dev/null)"
+fi
+if grep -qxF -- '- Promote fixture member one' "$pb_ms" \
+  && [ "$(grep -c '^- ' "$pb_ms")" -eq 1 ] && ! grep -qE '^-[[:space:]]*$' "$pb_ms"; then
+  common_test_pass "body: a member whose title is empty is omitted, never rendered as a bare dash"
+else
+  common_test_fail "body: empty-title member" "ms=$(cat "$pb_ms" 2>/dev/null)"
+fi
+rm -rf "$repo"
+
+# A cut series' body is what it is everywhere above: the no-per-slice-check line, and neither
+# promoted line. And its STATUS lines carry no `landed=` field.
+repo="$(make_repo)"
+install_milestone_fixture "$repo"
+milestone_doc >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+cut_body="$repo/specs/.orchestration/slices/s1/bodytest.md"
+run_ss "$repo" status candidate.json
+if grep -qxF 'No per-slice check ran: this request'"'"'s commit was not built or tested in isolation.' "$cut_body" \
+  && ! grep -q 'Merge with a merge commit' "$cut_body" && ! grep -q "This request's head is" "$cut_body" \
+  && [ "$(grep -c '^- ' "$cut_body")" -eq 2 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^STATUS bodytest ' && ! printf '%s' "$LAST_OUT" | grep -q 'landed='; then
+  common_test_pass "cut series: the request body and the STATUS line are unchanged by the promoted arms (no promoted line, no landed= field)"
+else
+  common_test_fail "cut series: body and status unchanged" "body=$(cat "$cut_body" 2>/dev/null) status=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
 # The static forbidden-verb assertion, a third time, over the script as it now stands: the
 # promote, adopt and ancestry arms use rev-list, merge-base, diff, log and update-ref only.
 forbidden_hits_promoted="$(grep -nE '\bgit[[:space:]]+(push|checkout|switch|rebase)\b|\bgit[[:space:]]+merge([[:space:]]|$)|git-replay|\bgh[[:space:]]+(pr[[:space:]]+(create|close|edit|merge|review|comment)|api)\b|\bglab[[:space:]]+mr[[:space:]]+(create|close|edit|update|merge|approve)\b' "$SS" | grep -v '^[0-9]*:#' | grep -v "NEVER CALLS" || true)"
