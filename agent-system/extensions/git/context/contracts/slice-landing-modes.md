@@ -46,13 +46,17 @@ was last used here", not the work ref alone:
   and written only by the `--work-ref <ref> --target <remote>/<branch>`-qualified forms.
 
 `landing-mode get --work-ref <ref> --target <remote>/<branch>` resolves in this order, printing
-`mode=<pr|squash> source=<last-used|declared|last-used-legacy|default>`:
+`mode=<pr|squash> source=<declared|last-used|last-used-legacy|default>`:
 
-1. `.lines["<ref>|<remote>/<branch>"]` — `source=last-used`.
-2. The matching `landing_lines` repo-level declaration entry's own `mode`
+1. The matching `landing_lines` repo-level declaration entry's own `mode`
    (`../../../core/context/standards/repo-level-declarations.md`) — `source=declared`.
+2. `.lines["<ref>|<remote>/<branch>"]` — `source=last-used`.
 3. The legacy top-level `.mode` key — `source=last-used-legacy`.
 4. `pr` — `source=default`.
+
+A declared line outranks a last-used record for the same line: the declaration is the
+repository's stated answer, the record only what was typed last. A stale record therefore
+cannot override a configured line; it still decides for a target no line declares.
 
 `landing-mode set --work-ref <ref> --target <remote>/<branch> <mode>` writes ONLY that one
 `.lines` entry, read-modify-write, leaving the legacy `.mode` key and every other `.lines` entry
@@ -61,12 +65,98 @@ another coexist from the same work ref: each landing line's remembered mode is i
 neither the lookup (`series-find --work-ref <ref> --target <remote>/<branch>`) nor the
 remembered-mode record binds the other line's series.
 
+## Configured Lines
+
+Where each mode draws from and lands is a declared pair, read on every flagged invocation and
+asked for once.
+
+| Mode | Draws from | Lands on |
+|---|---|---|
+| `--stack` | The declared `integration_branch`, the only branch `/slice` admits. Printed, never asked. | The one declared line listing `stack`. |
+| `--pr` | The work ref, or the `--stack` line when the request line's entry names it as `source`. | The one declared line listing `pr`. |
+
+**`/slice --config` asks three questions in one pass**: the line `--stack` lands on, where
+`--pr` takes its commits from, and the line `--pr` submits to. Each target question offers `not
+used here`, which leaves that mode undeclared. With nothing to change it prints the current
+pairs. A `/slice --pr` or `/slice --stack` whose mode is undeclared runs the same step before
+its target is resolved, asking only the questions not yet answered, then saves and continues.
+Once a mode is declared its target is printed, never asked. A description naming another branch
+beside the flag is that invocation's target only: neither the declaration nor the per-line
+record is written for it. An invocation naming neither flag names no mode, so it keeps the
+candidate question.
+
+**What is written.** `slice-series.sh config set` writes the answers into the `landing_lines`
+member of `.claude-extensions.json`, the store `reconcile` and the target resolution read.
+There is no second store. One branch serving both modes is one entry; a stack line feeding a
+request line is two:
+
+```json
+"landing_lines": [
+  { "id": "origin/integration/dev", "remote": "origin", "branch": "integration/dev", "mode": ["stack", "pr"] }
+]
+```
+
+```json
+"landing_lines": [
+  { "id": "origin/integration/dev", "remote": "origin", "branch": "integration/dev", "mode": "stack" },
+  { "id": "origin/integration/release-line", "remote": "origin", "branch": "integration/release-line", "mode": "pr", "source": "origin/integration/dev" }
+]
+```
+
+A line the step creates takes the literal `<remote>/<branch>` as its `id`, the value `reconcile`
+records in `landed[]` for a target no line declares, so declaring a line this way orphans no
+existing entry. An entry that already exists keeps its `id` and every key the step does not set,
+which is how a hand-authored declaration stays valid. The write is a text splice over that one
+member: the member's span is located by a JSON tokenizer, and nothing is renamed over the file
+unless the result parses, equals the original with only that member reassigned, and is echoed
+entry for entry by `batch_admission_landing_lines` with no warning. Every other byte of the file
+is left as it was. The command then commits the file alone, by path, when it is tracked and was
+clean before the write, and says so in one line when it leaves it uncommitted. Nothing is
+pushed.
+
+**Three refusals, each writing nothing.**
+
+- `46 stack_target_is_integration_branch` — the `--stack` answer names the declared
+  `integration_branch`. Stack mode moves the local ref of its target, which `build` refuses
+  (`42`) while that branch is checked out.
+- `47 pr_target_is_its_source` — `--pr` would take its commits from the line it submits to: its
+  source is the `--stack` line and both answers name the same line.
+- `48 declaration_unwritable` — no declaration file, a file that is not a JSON object, a failed
+  check of the spliced result, or a file that changed while the write was prepared.
+
+**The candidates are marked, and the marks are advisory.** The command reads the forge once —
+the operator's permission on the repository and each branch's protection — and hands the raw
+answer to `slice-series.sh config candidates`, which makes no forge call of its own. A branch is
+withheld as the `--stack` target for one of three reasons: `integration-branch`,
+`no-push-permission`, `no-direct-push`. When the forge cannot be asked, one line says so and
+every branch is selectable, the integration branch excepted. `config set` consults none of this.
+
+**A series in flight keeps its recorded target and mode.** No series document is rewritten when
+a pair changes. `config get` and `config set` name each unfinished series that does not sit on
+its mode's declared pair, as `SERIES <series_id> mode=<m> target=<remote>/<branch>
+left_behind=yes`, and the command prints the typed line that continues it: `/slice --<mode>
+<remote>/<branch>`. One series per mode per work ref can push at a time, since each mint
+requires exactly one in-flight document of its mode.
+
+**With a flag named, an unfinished series on the resolved line continues without a question.**
+The target is resolved first — declared, just configured, or named in the description — then
+`series-find` runs on that exact line, and a result with fewer merged than total goes straight
+to the continue step. The second typed line of either workflow is therefore the same line as the
+first. The series-lock refusal still fires when the flag disagrees with that series' mode.
+Re-cutting an unfinished series is reached through `/slice` with neither flag.
+
+**`--config` beside `--pr` or `--stack` is refused, and the refusal cannot un-mint.**
+`hooks/please-grant.sh` runs when the line is typed and mints on the `--pr` or `--stack` word
+before the command reads its arguments. `/slice --config` alone matches no mint prefix. The
+refused combination may leave a grant behind; the command never spends it and it expires.
+
 ## Finding "The" In-Flight Series Before a Target Is Chosen
 
 `/slice` is multi-landing-line-aware: a repository can declare more than one landing line (the
 `landing_lines` repo-level declaration, `../../../core/context/standards/repo-level-declarations.md`),
-and the in-flight-series candidate set offered at STEP 2's target prompt is built by PROBING
-every declared line, never by a single work-ref-only glob:
+and the in-flight-series candidate set offered at STEP 2's target prompt — the prompt an
+invocation naming neither flag reaches — is built by PROBING every declared line, never by a
+single work-ref-only glob:
 
 1. Enumerate `batch_admission_landing_lines .` — the declared array, one entry per branch:
    `{id, remote, branch, mode, modes}` and, on a request line that takes another line's
@@ -86,7 +176,7 @@ every declared line, never by a single work-ref-only glob:
 alone.** Once a fresh target is chosen (not a `continue` candidate), the mode is resolved in
 order — the invocation's own named flag; else that exact target's own `series-find` result's
 `mode=` field, when a series is in flight on it; else `landing-mode get --work-ref <ref> --target
-<remote>/<branch>`'s four-step order (`last-used` -> `declared` -> `last-used-legacy` ->
+<remote>/<branch>`'s four-step order (`declared` -> `last-used` -> `last-used-legacy` ->
 `default`) — and the refusal fires only when a flag disagrees with the in-flight series found AT
 THAT EXACT TARGET. This is what makes a `pr` series on one line and a `--stack` cut against
 another coexist: a series locked to a mode on landing line A never refuses a flag choice made
@@ -341,3 +431,5 @@ commit is promoted and merged there.
   against the then-current base.
 - Neither performs the target/work-ref reconciliation beyond the one tree-preserving merge-up
   above.
+- `--config` is neither mode: it builds nothing, pushes nothing, opens nothing and mints no
+  grant. Its one write is the `landing_lines` member, and its one commit is that file.

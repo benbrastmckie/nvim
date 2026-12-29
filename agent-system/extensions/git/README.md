@@ -28,8 +28,10 @@ rewritten.
 `/slice` names its landing mode with `--pr` (push every ready slice's branch, open its request)
 or `--stack` (build every ready slice as a local branch chained on its predecessor, fast-forward
 the LOCAL target onto the last of them, push no slice branch, and name one further typed line —
-`/slice --stack` — which performs the one push this mode ever makes, for the target itself),
-remembered per landing line — the `(work ref, target)` pair — when neither is named: the
+`/slice --stack` — which performs the one push this mode ever makes, for the target itself).
+With neither named, the mode is resolved per landing line — the `(work ref, target)` pair — from
+an in-flight series on that line, then the line's declared mode, then the remembered record,
+then `pr`: the
 in-flight-series candidate set is built by probing every declared `landing_lines` entry with
 `slice-series.sh series-find --work-ref <ref> --target <remote>/<branch>`, and the remembered
 mode itself is read and written through the keyed `landing-mode get/set --work-ref <ref> --target
@@ -40,6 +42,13 @@ they differ only in what is pushed. The flag spells `--stack` while the STORED v
 durable stores stays `"squash"` — a flag-only rename, so no series document or preference record
 written before it becomes unloadable. See `context/contracts/slice-landing-modes.md` for the full
 model: what each mode pushes, under what grant, and what marks a slice merged.
+
+`/slice --config` sets where each mode draws from and lands: it asks, in one pass, the line
+`--stack` lands on, where `--pr` takes its commits from and the line `--pr` submits to, and
+`slice-series.sh config set` writes the answers into the repository's `landing_lines`
+declaration, leaving the rest of `.claude-extensions.json` untouched. A flagged `/slice` whose
+mode is undeclared asks the same questions once; after that its target is printed, never asked.
+`--config` builds nothing, pushes nothing and mints no grant.
 
 A `--pr` series can also be *promoted*. When the target's declared `landing_lines` entry names
 another declared line as its `source`, the series' slices are that line's own first-parent

@@ -18,7 +18,8 @@ repository treats as its long-lived integration branch, whose declaration arms t
 orchestration admission gate; `worktree_isolation`, the per-repository isolation mode that same
 gate reads; `slice_plan_dir`, the tracked directory a durable slice-division plan lives
 under; and `landing_lines`, the repository's own declared landing lines -- the branches `/slice`
-lands on, each with the modes it is the target of. `integration_branch`, `worktree_isolation`,
+lands on, each with the modes it is the target of, written by `/slice --config` or by hand.
+`integration_branch`, `worktree_isolation`,
 `slice_plan_dir`, and `landing_lines` are read by `scripts/lib/batch-admission-lib.sh` and
 described in their own sections below.
 
@@ -37,7 +38,7 @@ whole file:
 | `integration_branch` | The repository's long-lived integration branch; arms orchestration admission |
 | `worktree_isolation` | Per-repository isolation mode read by the same admission gate |
 | `slice_plan_dir` | Tracked directory a durable, hand-authored `slice-series.sh` plan document lives under (`/slice` itself no longer writes one) |
-| `landing_lines` | Repo-declared landing lines -- the branches `/slice` lands on, each with its modes and, for a request line, an optional source line |
+| `landing_lines` | Repo-declared landing lines -- the branches `/slice` lands on, each with its modes and, for a request line, an optional source line; written by `/slice --config` or by hand |
 
 ## Why `.claude-extensions.json` Survives a Hand-Authored Sibling Key
 
@@ -1057,6 +1058,16 @@ it; the second declares one branch serving both modes. Each entry:
 | `mode` | The mode, or the list of modes, this line is the declared target of: `"pr"`, `"squash"`, or `"stack"`, or a non-empty array of them. `"stack"` is canonicalized to `"squash"` on read, the same canonicalization `ss_check_landing_mode` applies to a series document's own `landing_mode`. The first member is the mode a bare `/slice` resolves for this line, so a single string means exactly what a one-member list means. |
 | `source` | Optional. The `id` of another declared line a `--pr` series against this line takes its commits from. Read only when the resolved mode is `pr`; absent, a `--pr` series cuts from the work ref. |
 
+**Written by `/slice --config`, or by hand.** `/slice --config` asks which line each mode lands
+on and where `--pr` takes its commits from, and `scripts/slice-series.sh config set` writes the
+answers into this key: a text splice over the member's own span, verified against this reader
+before it replaces the file, leaving every other key and the file's formatting as they were. A
+hand-authored declaration stays valid and is read the same way; `config set` keeps an existing
+entry's `id` and every key it does not set. A line it creates takes the literal
+`<remote>/<branch>` as its `id`, the value a `landed[]` entry already carries for a target no
+line declares. See the git extension's `context/contracts/slice-landing-modes.md`, "Configured
+Lines".
+
 **One branch, one line.** A branch that both modes target is one entry with a list `mode`, never
 two entries. The `id` is what a milestone's `landed[]` names, so one entry counts once in the
 closing quantifier; two entries for one branch would leave the second waiting for a `landed[]`
@@ -1076,9 +1087,11 @@ echoes the surviving entries as compact JSON on one line, or nothing at all. Eac
 the declared entry with two keys normalized: `modes`, the canonical list (declared order kept,
 duplicates removed), and `mode`, that list's first member. Every other key is passed through.
 
-**Consumers.** `commands/slice.md` reads `modes` to find the one declared target of a named mode,
-and `source` to decide whether a `--pr` series is cut from the work ref or promoted from another
-line (see the git extension's `context/contracts/slice-landing-modes.md`). `slice-series.sh
+**Consumers.** `commands/slice.md` reads the one declared target of a named mode through
+`slice-series.sh config get`, and `source` to decide whether a `--pr` series is cut from the
+work ref or promoted from another line (see the git extension's
+`context/contracts/slice-landing-modes.md`). The keyed `slice-series.sh landing-mode get` reads
+the declared line's `mode` ahead of any last-used record. `slice-series.sh
 series-find` enumerates the declared `(remote, branch)` pairs. `ss_cmd_reconcile` resolves a
 series' target against the declared `remote`/`branch` pair to find the `id` a `landed[]` entry
 should name, falling back to the literal `<remote>/<branch>` for a target this declaration does
@@ -1143,12 +1156,13 @@ key to declare.
 
 **`landing_lines` (above) is the first key sited beside this record that *is* a declaration,
 where this record deliberately is not.** The two are read together by the keyed `landing-mode
-get`'s four-step resolution order — `.lines["<ref>|<remote>/<branch>"]` first (this record,
-`source=last-used`), then the matching `landing_lines` entry's own `mode`
-(`source=declared`) — but they remain two different things for the same reason `slice_plan_dir`
-and this record already differ: one is a repository's own stated intent (hand-authored, versioned
-with the repo), the other is whatever a prior invocation happened to resolve (machine-written,
-gitignored, per-checkout). Declaring `landing_lines` does not retroactively make this record a
+get`'s four-step resolution order — the matching `landing_lines` entry's own `mode` first
+(`source=declared`), then `.lines["<ref>|<remote>/<branch>"]` (this record,
+`source=last-used`), then the legacy top-level `.mode`, then `pr`. A declared line outranks this
+record for the same line, so a stale record cannot override a configured line. They remain two
+different things for the same reason `slice_plan_dir` and this record already differ: one is a
+repository's own stated intent (declared, versioned with the repo), the other is whatever a
+prior invocation happened to resolve (machine-written, gitignored, per-checkout). Declaring `landing_lines` does not retroactively make this record a
 declaration, and this record staying undeclared does not block `landing_lines` from existing.
 
 ## Fail-Open-on-Absence Guarantee

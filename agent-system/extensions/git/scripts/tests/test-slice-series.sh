@@ -3783,8 +3783,13 @@ fi
 # -----------------------------------------------------------------------
 step1_start_line="$(grep -n '^### STEP 1:' "$CMD" | head -1 | cut -d: -f1 || true)"
 step2_start_line="$(grep -n '^### STEP 2:' "$CMD" | head -1 | cut -d: -f1 || true)"
-if [ -n "$step1_start_line" ] && [ -n "$step2_start_line" ]; then
-  step1_body="$(sed -n "${step1_start_line},$((step2_start_line - 1))p" "$CMD")"
+# STEP 1's own body ends at the NEXT third-level heading, which is the configuration step's
+# (a named section between STEP 1 and STEP 2), not at STEP 2's.
+step1_end_line=""
+[ -n "$step1_start_line" ] && step1_end_line="$(awk -v s="$step1_start_line" 'NR > s && /^### / {print NR; exit}' "$CMD")"
+if [ -n "$step1_start_line" ] && [ -n "$step2_start_line" ] && [ -n "$step1_end_line" ] \
+  && [ "$step1_end_line" -le "$step2_start_line" ]; then
+  step1_body="$(sed -n "${step1_start_line},$((step1_end_line - 1))p" "$CMD")"
   reconcile_call_line="$(printf '%s\n' "$step1_body" | grep -n 'bash .claude/scripts/slice-series.sh reconcile' | head -1 | cut -d: -f1 || true)"
   admission_source_line="$(printf '%s\n' "$step1_body" | grep -n 'source .claude/scripts/lib/batch-admission-lib.sh' | head -1 | cut -d: -f1 || true)"
   # Native bash substring test, not a piped grep, on the "git-commit-scoped.sh" branch
@@ -5907,7 +5912,7 @@ fi
 # =======================================================================
 # PROMOTED SERIES, in commands/slice.md: the command reaches the promote path from the
 # repository's declaration alone. Static assertions over the command text, step by step. No
-# flag is added, so the argument hint and the usage line carry exactly the two mode flags.
+# flag selects it: the argument hint and the usage line carry the two mode flags and --config.
 # =======================================================================
 
 # cmd_step_body <n> -- the text of STEP <n> of commands/slice.md: from its own heading to the
@@ -5931,25 +5936,25 @@ else
   common_test_fail "promoted, static: Vocabulary" "source_line=${pc_source_line} landing_line=${pc_landing_line}"
 fi
 
-pc_hint='argument-hint: "[--review] [--local-greenness] [--pr | --stack] [free-text description of what to slice]"'
-pc_usage='/slice [--review] [--local-greenness] [--pr | --stack] [free-text description of what to slice]'
+pc_hint='argument-hint: "[--review] [--local-greenness] [--pr | --stack | --config] [free-text description of what to slice]"'
+pc_usage='/slice [--review] [--local-greenness] [--pr | --stack | --config] [free-text description of what to slice]'
 if [ "$(grep -c '^argument-hint:' "$CMD")" -eq 1 ] && grep -qxF "$pc_hint" "$CMD" && grep -qxF "$pc_usage" "$CMD" \
   && ! grep -qE -- '--(from|source|promote)([^-[:alnum:]]|$)' "$CMD"; then
-  common_test_pass "promoted, static: the argument hint and usage line carry exactly the two mode flags -- no flag selects the promote path"
+  common_test_pass "promoted, static: the argument hint and usage line carry the two mode flags and --config -- no flag selects the promote path"
 else
   common_test_fail "promoted, static: argument hint / usage line" "hint=$(grep '^argument-hint:' "$CMD")"
 fi
 
 pc_step2="$(cmd_step_body 2)"
-if printf '%s\n' "$pc_step2" | grep -qF 'EXACTLY ONE declared line lists that mode' \
-  && printf '%s\n' "$pc_step2" | grep -qF 'select(.modes | index($m))' \
+if printf '%s\n' "$pc_step2" | grep -qF 'bash .claude/scripts/slice-series.sh config get --mode <pr|stack>' \
+  && printf '%s\n' "$pc_step2" | grep -qF "the line's \`target=\` is the target. Print it and ask nothing." \
   && printf '%s\n' "$pc_step2" | grep -qF 'which is not the id of any declared landing line.' \
   && printf '%s\n' "$pc_step2" | grep -qF 'declares itself as its own' \
   && printf '%s\n' "$pc_step2" | grep -qF 'declares a source that is not a' \
   && printf '%s\n' "$pc_step2" | grep -qF 'it never falls back to cutting' \
   && printf '%s\n' "$pc_step2" | grep -qF 'source     <line id> (<remote>/<branch>) at <sha>   (or: source     the work ref)' \
   && printf '%s\n' "$pc_step2" | grep -qF 'git rev-list --first-parent --count'; then
-  common_test_pass "promoted, static: STEP 2 carries the declared-target rule, the three source refusals with no fall-back, the source print line, and the measurement against the source"
+  common_test_pass "promoted, static: STEP 2 reads the declared target through config get --mode, and carries the three source refusals with no fall-back, the source print line, and the measurement against the source"
 else
   common_test_fail "promoted, static: STEP 2" ""
 fi
@@ -5996,13 +6001,117 @@ else
 fi
 
 # The only forge WRITE verbs in the command are still STEP 7's. The promoted arms add one
-# read-only forge call and no write anywhere upstream of it.
+# read-only forge call and no write anywhere upstream of it. One line upstream of STEP 7 does
+# carry the `api` subcommand: the configuration step's GraphQL read. It is dropped from this
+# scan by its exact opening form and pinned read-only by the configuration-step case below --
+# one occurrence in the whole command, a `query` operation, no method flag, no input file.
 pc_upstream="$(sed -n "1,$(($(grep -n '^### STEP 7:' "$CMD" | head -n1 | cut -d: -f1) - 1))p" "$CMD")"
-pc_write_hits="$(printf '%s\n' "$pc_upstream" | grep -nE '\bgh[[:space:]]+(pr[[:space:]]+(create|close|edit|merge|review|comment)|api)\b|\bglab[[:space:]]+mr[[:space:]]+(create|close|edit|update|merge|approve)\b' || true)"
+pc_write_hits="$(printf '%s\n' "$pc_upstream" | grep -vE '^[[:space:]]*facts="\$\(gh api graphql -f owner="<owner>" -f name="<name>" -f query='"'"'$' | grep -nE '\bgh[[:space:]]+(pr[[:space:]]+(create|close|edit|merge|review|comment)|api)\b|\bglab[[:space:]]+mr[[:space:]]+(create|close|edit|update|merge|approve)\b' || true)"
 if [ -z "$pc_write_hits" ]; then
   common_test_pass "promoted, static: no forge write verb appears upstream of STEP 7"
 else
   common_test_fail "promoted, static: forge write upstream of STEP 7" "$pc_write_hits"
+fi
+
+# =======================================================================
+# CONFIG, in commands/slice.md: `--config` and the configuration step. Static assertions over
+# the command text.
+# =======================================================================
+
+# The refusal beside --pr or --stack names both words and the unspent grant, ahead of STEP 1.
+cc_refusal_line="$(grep -n 'Refused: --config and --<pr|stack>$' "$CMD" | head -n1 | cut -d: -f1 || true)"
+cc_step1_line="$(grep -n '^### STEP 1:' "$CMD" | head -n1 | cut -d: -f1 || true)"
+cc_parse="$(sed -n '/^\*\*Argument parsing (before STEP 1)\*\*/,/^### STEP 1:/p' "$CMD" | tr '\n' ' ')"
+if [ -n "$cc_refusal_line" ] && [ -n "$cc_step1_line" ] && [ "$cc_refusal_line" -lt "$cc_step1_line" ] \
+  && printf '%s' "$cc_parse" | grep -qF '`--config` the same way, noting which were present' \
+  && printf '%s' "$cc_parse" | grep -qF 'cannot be combined: --config only sets where each mode draws from and lands.' \
+  && printf '%s' "$cc_parse" | grep -qF 'A push grant the typed line may have minted expires unspent.'; then
+  common_test_pass "config, static: --config is stripped with the other flags, and its refusal beside --pr or --stack sits ahead of STEP 1, naming both words and the grant that expires unspent"
+else
+  common_test_fail "config, static: the --config refusal" "refusal_line=${cc_refusal_line} step1_line=${cc_step1_line}"
+fi
+
+# cc_step -- the configuration step's own text: from its heading to the next third-level one.
+cc_start="$(grep -n '^### The configuration step' "$CMD" | head -n1 | cut -d: -f1 || true)"
+cc_step=""
+if [ -n "$cc_start" ]; then
+  cc_end="$(awk -v s="$cc_start" 'NR > s && /^### / {print NR; exit}' "$CMD")"
+  [ -n "$cc_end" ] && cc_step="$(sed -n "${cc_start},$((cc_end - 1))p" "$CMD")"
+fi
+cc_step2_line="$(grep -n '^### STEP 2:' "$CMD" | head -n1 | cut -d: -f1 || true)"
+if [ -n "$cc_step" ] && [ "$cc_start" -gt "$cc_step1_line" ] && [ "$cc_start" -lt "$cc_step2_line" ] \
+  && [ "$(grep -c '^### STEP [0-9]*:' "$CMD")" -eq 7 ] \
+  && printf '%s\n' "$cc_step" | grep -qF 'bash .claude/scripts/slice-series.sh config get' \
+  && printf '%s\n' "$cc_step" | grep -qF 'bash .claude/scripts/slice-series.sh config candidates' \
+  && printf '%s\n' "$cc_step" | grep -qF 'bash .claude/scripts/slice-series.sh config set' \
+  && printf '%s\n' "$cc_step" | grep -qF 'the declared `integration_branch`' \
+  && printf '%s\n' "$cc_step" | grep -qF 'is never offered as the `--stack` target' \
+  && printf '%s\n' "$cc_step" | grep -qF '"slice: declare landing lines"'; then
+  common_test_pass "config, static: the configuration step is a named section between STEP 1 and STEP 2 (seven numbered steps still), calls config get, candidates and set, prints the --stack source unasked, withholds a stack=no branch, and commits the declaration by its own subject"
+else
+  common_test_fail "config, static: the configuration step's wiring" "start=${cc_start} step1=${cc_step1_line} step2=${cc_step2_line}"
+fi
+
+# One question call, three questions, at most four options each.
+cc_json_blocks="$(printf '%s\n' "$cc_step" | grep -c '^[[:space:]]*```json$' || true)"
+cc_questions_keys="$(printf '%s\n' "$cc_step" | grep -c '"questions": \[' || true)"
+cc_question_count="$(printf '%s\n' "$cc_step" | grep -c '"question": ' || true)"
+cc_max_options="$(printf '%s\n' "$cc_step" | awk '
+  /"options": \[/ {n = 0; inside = 1; next}
+  inside && /\{"label":/ {n++}
+  inside && /^[[:space:]]*\]/ {if (n > max) max = n; inside = 0}
+  END {print max + 0}')"
+if [ "$cc_json_blocks" -eq 1 ] && [ "$cc_questions_keys" -eq 1 ] && [ "$cc_question_count" -eq 3 ] \
+  && [ "$cc_max_options" -ge 2 ] && [ "$cc_max_options" -le 4 ] \
+  && printf '%s\n' "$cc_step" | grep -qF 'in ONE `AskUserQuestion` call' \
+  && [ "$(printf '%s\n' "$cc_step" | grep -c '"label": "not used here"')" -eq 2 ]; then
+  common_test_pass "config, static: the configuration step carries exactly one AskUserQuestion block holding the three questions, none with more than four options, and each target question offers 'not used here'"
+else
+  common_test_fail "config, static: the configuration step's question" "json_blocks=${cc_json_blocks} questions_keys=${cc_questions_keys} questions=${cc_question_count} max_options=${cc_max_options}"
+fi
+
+# It builds nothing, pushes nothing and opens nothing: no build call, no granted push, no forge
+# create verb, no plain push. Its one GitHub read is the only `api` call in the whole command,
+# and it is a GraphQL `query` with no method flag and no input file.
+cc_out_hits="$(printf '%s\n' "$cc_step" | grep -nE '\bbuild\b|git-push-granted\.sh|\bgit[[:space:]]+push\b|\bgh[[:space:]]+pr[[:space:]]+(create|close|edit|merge|review|comment)\b|\bglab[[:space:]]+mr[[:space:]]+(create|close|edit|update|merge|approve)\b' || true)"
+cc_api_all="$(grep -cE '\bgh[[:space:]]+api\b' "$CMD" || true)"
+cc_api_here="$(printf '%s\n' "$cc_step" | grep -cE '^[[:space:]]*facts="\$\(gh api graphql -f owner="<owner>" -f name="<name>" -f query='"'"'$' || true)"
+cc_api_unsafe="$(printf '%s\n' "$cc_step" | grep -nE '\bmutation\b|(^|[[:space:]])(-X|--method|--input)([[:space:]=]|$)|\bglab[[:space:]]+api[[:space:]]+(-X|--method)' || true)"
+if [ -z "$cc_out_hits" ] && [ "$cc_api_all" -eq 1 ] && [ "$cc_api_here" -eq 1 ] && [ -z "$cc_api_unsafe" ] \
+  && printf '%s\n' "$cc_step" | grep -qE '^[[:space:]]*query\(\$owner: String!, \$name: String!\) \{$' \
+  && printf '%s\n' "$cc_step" | grep -qF 'viewerCanPush requiredApprovingReviewCount requiredStatusCheckContexts' \
+  && printf '%s\n' "$cc_step" | grep -qF -- '--forge <github|gitlab> --facts -'; then
+  common_test_pass "config, static: the configuration step names no build, no granted push and no forge write; the command's single api call is its read-only GraphQL query, handed to config candidates as --facts"
+else
+  common_test_fail "config, static: the configuration step's outward surface" "out_hits=[${cc_out_hits}] api_all=${cc_api_all} api_here=${cc_api_here} unsafe=[${cc_api_unsafe}]"
+fi
+
+# STEP 2: with a flag named the target is read; the target question is the mode-less path's.
+cc_step2="$(cmd_step_body 2)"
+cc_s2_get="$(printf '%s\n' "$cc_step2" | grep -n 'slice-series.sh config get --mode <pr|stack>' | head -n1 | cut -d: -f1 || true)"
+cc_s2_bare="$(printf '%s\n' "$cc_step2" | grep -n '^\*\*With neither flag named, build the candidate set\*\*' | head -n1 | cut -d: -f1 || true)"
+cc_s2_only="$(printf '%s\n' "$cc_step2" | grep -n "^or the named mode's declaration is ambiguous\.$" | head -n1 | cut -d: -f1 || true)"
+cc_s2_question="$(printf '%s\n' "$cc_step2" | grep -n '"header": "Choose Target"' | head -n1 | cut -d: -f1 || true)"
+cc_step2_flat="$(printf '%s\n' "$cc_step2" | tr '\n' ' ' | tr -s ' ')"
+if [ -n "$cc_s2_get" ] && [ -n "$cc_s2_bare" ] && [ -n "$cc_s2_only" ] && [ -n "$cc_s2_question" ] \
+  && [ "$cc_s2_get" -lt "$cc_s2_bare" ] && [ "$cc_s2_bare" -lt "$cc_s2_only" ] && [ "$cc_s2_only" -lt "$cc_s2_question" ] \
+  && [ "$(printf '%s\n' "$cc_step2" | grep -c '"header": "Choose Target"')" -eq 1 ] \
+  && printf '%s' "$cc_step2_flat" | grep -qF 'This question is reached only when neither flag was named, or the named mode'"'"'s declaration is ambiguous.' \
+  && printf '%s' "$cc_step2_flat" | grep -qF 'run the configuration step above, then read `config get --mode` again' \
+  && printf '%s' "$cc_step2_flat" | grep -qF 'neither the declaration nor the per-line record below is written for it' \
+  && printf '%s' "$cc_step2_flat" | grep -qF '**IMMEDIATELY CONTINUE** to STEP 6 — no question'; then
+  common_test_pass "config, static: STEP 2 reads a named mode's target through config get --mode -- a description override that saves nothing, a first run through the configuration step, an in-flight series continued without a question -- and its one target question is reached only with neither flag named or an ambiguous declaration"
+else
+  common_test_fail "config, static: STEP 2 with a flag named" "get=${cc_s2_get} bare=${cc_s2_bare} only=${cc_s2_only} question=${cc_s2_question}"
+fi
+
+# The resolution order, as STEP 2 gives it to the reader twice.
+if printf '%s\n' "$cc_step2" | grep -qF 'source=<declared|last-used|last-used-legacy|default>' \
+  && printf '%s\n' "$cc_step2" | grep -qF '(from flag | from series | from declared line | from last used | default, no record yet)' \
+  && ! grep -qF 'source=<last-used|declared|last-used-legacy|default>' "$CMD"; then
+  common_test_pass "config, static: STEP 2's source list reads declared, last-used, last-used-legacy, default, and the printed landing line names them in that order"
+else
+  common_test_fail "config, static: the resolution order in STEP 2" ""
 fi
 
 # The static forbidden-verb assertion, a third time, over the script as it now stands: the

@@ -1,7 +1,7 @@
 ---
 description: Propose, build, and track a stack of reviewable slices cut from the current work ref against a chosen target (user-only)
 allowed-tools: Bash(git:*), Bash(gh:*), Bash(glab:*), Bash(.claude/scripts/slice-series.sh:*), Bash(.claude/scripts/slice-gate-forecast.sh:*), Bash(.claude/scripts/slice-greenness.sh:*), Bash(.claude/scripts/slice-ci-tracker.sh:*), Bash(.claude/scripts/git-commit-scoped.sh:*), Bash(.claude/scripts/git-push-granted.sh:*), AskUserQuestion, Read, Edit, Glob
-argument-hint: "[--review] [--local-greenness] [--pr | --stack] [free-text description of what to slice]"
+argument-hint: "[--review] [--local-greenness] [--pr | --stack | --config] [free-text description of what to slice]"
 model: sonnet
 ---
 
@@ -46,12 +46,23 @@ forge CLI for the one call that opens a pull request.
 ## Usage
 
 ```
-/slice [--review] [--local-greenness] [--pr | --stack] [free-text description of what to slice]
+/slice [--review] [--local-greenness] [--pr | --stack | --config] [free-text description of what to slice]
 ```
 
 A description is optional. When given, and it names exactly one candidate target unambiguously,
 it answers prompt 1 (printed, not asked); it never answers prompt 2 — the division is always
-shown and always needs an explicit approval.
+shown and always needs an explicit approval. Beside `--pr` or `--stack`, a description naming
+another target overrides the declared one for that invocation only and saves nothing.
+
+**Where each mode draws from and lands is declared, not typed per cut.** `--config` asks, in one
+pass, the line `--stack` lands on, where `--pr` takes its commits from, and the line `--pr`
+submits to, and has `scripts/slice-series.sh` write the answers into the repository's own
+`landing_lines` declaration. It prints the `--stack` source and never asks for it: the declared
+`integration_branch`, the only branch this command admits. With nothing to change it prints the
+current pairs. It builds nothing, pushes nothing and opens nothing, and it is refused beside
+`--pr` or `--stack`. A `/slice --pr` or `/slice --stack` whose mode is not yet declared asks the
+same questions once, before prompt 1, saves the answers and continues; from then on the target
+is printed, never asked.
 
 `--review` turns on the review-and-revise pass (STEP 3), default OFF. It composes with
 `--local-greenness` and with a free-text description exactly as each composes with the others.
@@ -63,9 +74,9 @@ branch chained on its predecessor, the LOCAL target is fast-forwarded onto the l
 compare-and-swap, and the invocation ends naming ONE further typed line — `/slice --stack` —
 which performs the ONE push this mode ever makes, for the target itself, never for any slice,
 opening no request. With neither flag named, the mode is resolved per landing line
-(STEP 2): from an in-flight series on that exact line, then from that line's own remembered
-preference, then `pr`. A series already in flight keeps the mode it was started in; naming the
-other flag against it is refused with the reason.
+(STEP 2): from an in-flight series on that exact line, then from that line's declared mode, then
+from its own remembered preference, then `pr`. A series already in flight keeps the mode it was
+started in; naming the other flag against it is refused with the reason.
 
 **Where a `--pr` series takes its commits from is declared, never typed.** A repository's
 `landing_lines` declaration may give a request line a `source`: another declared line. `/slice
@@ -91,14 +102,24 @@ model.
 actually perform each step.
 
 **Argument parsing (before STEP 1)**: strip `--review`, `--local-greenness`, `--pr`, and
-`--stack` tokens (each as its own word) from the invocation's argument text, in that order,
-noting which were present. Whatever free text remains is the optional description that steers
-STEP 2's prompt 1.
+`--stack` tokens (each as its own word) from the invocation's argument text, in that order, then
+`--config` the same way, noting which were present. Whatever free text remains is the optional
+description that steers STEP 2's prompt 1 — or, beside `--config`, the configuration step's
+questions.
 
 **Mutual-exclusion refusal** (checked immediately after the strips, before STEP 1 proper runs):
 when both `--pr` and `--stack` were present, print one line naming both — `Refused: --pr and
 --stack are mutually exclusive; name exactly one, or neither to use the remembered mode.` — and
 **STOP**. Write nothing and resolve nothing.
+
+**`--config` refusal** (checked next, still before STEP 1): when `--config` was present beside
+`--pr` or `--stack`, print one line naming both words — `Refused: --config and --<pr|stack>
+cannot be combined: --config only sets where each mode draws from and lands. A push grant the
+typed line may have minted expires unspent.` — and **STOP**. The grant sentence is there because
+`hooks/please-grant.sh` runs when the line is typed, before this command reads its arguments,
+and mints on the `--pr` or `--stack` word alone; this command cannot un-mint it and never spends
+it. When `--review` or `--local-greenness` stands beside `--config`, print one line —
+`--<flag> has nothing to act on beside --config; ignored.` — and go on.
 
 ### STEP 1: Resolution (printed, no question)
 
@@ -191,31 +212,205 @@ work ref   <work_ref> at <work_sha>
 remote     <remote>
 fetched    <remote> just now   (or: fetch failed, figures are against the last fetch)
 tree       <dirty_paths> uncommitted paths are not sliced   (only when dirty_paths > 0)
-flag       --pr | --stack | none   (none means the landing line's own remembered mode resolves in STEP 2)
+flag       --pr | --stack | --config | none   (none means the landing line's own mode resolves in STEP 2)
 ```
 
-**IMMEDIATELY CONTINUE** to STEP 2.
+**Under `--config`**: **IMMEDIATELY CONTINUE** to the configuration step below, asking all three
+of its questions, and **STOP** when it ends — STEP 2 and everything after it is not reached.
+Otherwise **IMMEDIATELY CONTINUE** to STEP 2.
+
+---
+
+### The configuration step (`--config`, and a first run from STEP 2)
+
+**EXECUTE NOW** when reached from STEP 1 under `--config`, or from STEP 2 when the named mode is
+not yet declared. This step asks where each mode draws from and lands, and has the script save
+the answers. It builds nothing, pushes nothing, opens nothing and mints nothing.
+
+1. **Print the current pairs.**
+   ```bash
+   bash .claude/scripts/slice-series.sh config get
+   ```
+   Print each `CONFIG` line as one row, and each `SERIES ... left_behind=yes` line as item 6
+   renders it:
+   ```
+   stack      <integration branch> -> <remote>/<branch>   (line <id>)   |   not declared   |   ambiguous: <id>, <id>
+   pr         <the work ref | line <id>> -> <remote>/<branch>   (line <id>)   |   not declared   |   ambiguous: <id>, <id>
+   ```
+   The `--stack` source is printed and never asked: it is the declared `integration_branch`, the
+   only branch STEP 1 admits. When none is declared, print `the work ref` in its place.
+
+2. **Read the forge once and mark the candidates.** Detect the forge as STEP 2's item 3 does.
+   The read is advisory: any failure — no CLI, no authentication, no network, an error body —
+   passes no facts, and `config candidates` then says so in one line and marks every branch
+   selectable.
+   - **GitHub** — one read-only GraphQL query, `<owner>` and `<name>` taken from the chosen
+     remote's URL:
+     ```bash
+     facts="$(gh api graphql -f owner="<owner>" -f name="<name>" -f query='
+       query($owner: String!, $name: String!) {
+         repository(owner: $owner, name: $name) {
+           viewerPermission
+           refs(refPrefix: "refs/heads/", first: 100) {
+             nodes { name refUpdateRule { viewerCanPush requiredApprovingReviewCount requiredStatusCheckContexts } }
+           }
+         }
+       }' 2>/dev/null)" || facts=""
+     ```
+   - **GitLab** — two reads joined into one object:
+     ```bash
+     project="$(glab api "projects/:fullpath" 2>/dev/null)" \
+       && branches="$(glab api "projects/:fullpath/repository/branches?per_page=100" 2>/dev/null)" \
+       && facts="$(jq -c -n --argjson project "$project" --argjson branches "$branches" \
+            '{project: $project, branches: $branches}' 2>/dev/null)" || facts=""
+     ```
+   ```bash
+   printf '%s' "$facts" | bash .claude/scripts/slice-series.sh config candidates \
+     --remote "$remote" --forge <github|gitlab> --facts -
+   ```
+   Print the result as a table: the `FORGE` line as it stands (the operator's permission on the
+   repository, or the one `FORGE unreachable: ...` line), then one row per `BRANCH` line with
+   its protection, whether it can be the `--stack` target, and what it already serves.
+
+3. **Ask, in ONE `AskUserQuestion` call.** Under `--config`, ask all three questions, each with
+   its current answer offered first. On a first run from STEP 2, ask only the questions whose
+   answer `config get` reported as not declared — so a repository is asked once — and leave the
+   declared ones out of the call. Free text beside `--config` that answers a question
+   unambiguously answers it: print the answer and leave that question out too. Each question
+   offers at most four options: the current answer when there is one, then branches from the
+   table (the remote's default branch first), then `not used here` for a target question, then
+   `another branch`.
+   ```json
+   {
+     "questions": [
+       {
+         "question": "Which line does --stack land on?",
+         "header": "Stack Target",
+         "multiSelect": false,
+         "options": [
+           {"label": "<remote>/<branch>", "description": "current | protection <none|protected|unknown>"},
+           {"label": "not used here", "description": "leave --stack undeclared in this repository"},
+           {"label": "another branch", "description": "type its name"}
+         ]
+       },
+       {
+         "question": "Where does --pr take its commits from?",
+         "header": "PR Source",
+         "multiSelect": false,
+         "options": [
+           {"label": "the work ref", "description": "each request is cut from <work_ref>"},
+           {"label": "the --stack line", "description": "each request adopts a commit the --stack line already holds"}
+         ]
+       },
+       {
+         "question": "Which line does --pr submit requests to?",
+         "header": "PR Target",
+         "multiSelect": false,
+         "options": [
+           {"label": "<remote>/<branch>", "description": "current | protection <none|protected|unknown>"},
+           {"label": "not used here", "description": "leave --pr undeclared in this repository"},
+           {"label": "another branch", "description": "type its name"}
+         ]
+       }
+     ]
+   }
+   ```
+   **A branch marked `stack=no:<reason>` is never offered as the `--stack` target**, and one
+   typed for it is refused — `Refused: <remote>/<branch> cannot be the --stack target:
+   <reason>.` — and the command **STOPS**, writing nothing. The three reasons are
+   `integration-branch`, `no-push-permission` and `no-direct-push`. The marks decide what this
+   question offers and nothing else.
+
+4. **Save the answers.** Note first whether the declaration is tracked and clean:
+   ```bash
+   decl_tracked="$(git ls-files --error-unmatch .claude-extensions.json >/dev/null 2>&1 && echo yes || echo no)"
+   decl_dirty="$(git status --porcelain -- .claude-extensions.json)"
+   ```
+   Then pass each ANSWERED question as its flag and leave an unasked one out: a branch as
+   `<remote>/<branch>`, `not used here` as `none`, the source as `work-ref` or `stack`. Pass no
+   `--pr-source` when `--pr` was answered `not used here`.
+   ```bash
+   bash .claude/scripts/slice-series.sh config set \
+     --stack-target <remote>/<branch>|none --pr-target <remote>/<branch>|none --pr-source <work-ref|stack>
+   ```
+   A refusal is printed verbatim and the command **STOPS** with nothing written: `46
+   stack_target_is_integration_branch`, `47 pr_target_is_its_source`, `48
+   declaration_unwritable`, or `2 usage_error` for answers that do not fit together (the
+   `--stack` line named as the source with no `--stack` line).
+
+5. **Commit the declaration, alone, when that is safe.** On `CONFIG written`, when
+   `decl_tracked` is `yes` and `decl_dirty` was empty:
+   ```bash
+   bash .claude/scripts/git-commit-scoped.sh \
+     --message "slice: declare landing lines" --session "sess_slice_config" \
+     -- .claude-extensions.json
+   ```
+   Otherwise print one line and commit nothing — `declaration  written, left uncommitted:
+   .claude-extensions.json <is not tracked | had uncommitted changes before this write>`. On
+   `CONFIG unchanged` there is nothing to commit. Nothing is pushed on any branch of this item.
+   On a first run, recompute `work_sha="$(git rev-parse --short HEAD)"` after the commit and
+   print `work ref   <work_ref> at <work_sha>` again, so the cut reads the commit this output
+   names.
+
+6. **Print the result**: the pairs `config set` printed, in item 1's two-row form, then one
+   block per `SERIES <series_id> mode=<m> target=<remote>/<branch> left_behind=yes` line:
+   ```
+   left       series <series_id> stays on <remote>/<branch> (<mode>); continue it with: /slice --<mode> <remote>/<branch>
+   ```
+   and, when at least one such line printed, `           one series per mode per work ref can
+   push at a time.` An in-flight series keeps its recorded target and mode whatever is declared;
+   nothing here rewrites a series document.
+
+Under `--config`, **STOP** here. On a first run, return to STEP 2.
 
 ---
 
 ### STEP 2: Prompt 1 — the target and landing line
 
-**EXECUTE NOW**: build the candidate set from live sources and free entry. The repository's
-`landing_lines` declaration contributes three things here and nothing else: the lines probed for
-an in-flight series (item 1), the declared target of a named mode, and a request line's source.
+**EXECUTE NOW**: resolve the target. The repository's `landing_lines` declaration contributes
+three things here and nothing else: the declared target of a named mode, the lines probed for an
+in-flight series (item 1), and a request line's source.
 
 ```bash
 declared_lines="$(batch_admission_landing_lines .)"   # compact JSON, or empty when nothing is declared
 ```
 
-**The declared target of a named mode.** When this invocation named a flag, item 1 below finds no
-`continue` candidate, and EXACTLY ONE declared line lists that mode — `pr` for `--pr`, the stored
-value `squash` for `--stack` — in its `modes`, that line is the target: print it and ask nothing.
+**With a flag named, the target is read, not asked.**
 ```bash
-printf '%s' "${declared_lines:-[]}" | jq -c --arg m "<pr|squash>" '[.[] | select(.modes | index($m))]'
+bash .claude/scripts/slice-series.sh config get --mode <pr|stack>
 ```
-Zero such lines, or two or more, fall through to the candidate set below with nothing decided. A
-repository declaring nothing always falls through.
+Then, in order:
+
+- **(a) A description naming exactly one other branch is this invocation's target.** Print it
+  with the declared line named as unchanged — `target     <remote>/<branch>   (from the
+  description; declared <remote>/<declared branch> unchanged)` — and save nothing: neither the
+  declaration nor the per-line record below is written for it.
+- **(b) Otherwise the mode's `state=` decides.**
+  - `declared`: the line's `target=` is the target. Print it and ask nothing.
+  - `undeclared`: run the configuration step above, then read `config get --mode` again. Still
+    undeclared means the mode was answered `not used here`: print `Stopped: --<mode> is not used
+    in this repository. Run /slice --config to give it a line.` and **STOP**.
+  - `ambiguous`: two or more declared lines list the mode. Ask the question below among those
+    lines only, and save nothing.
+
+  Print every `SERIES ... left_behind=yes` line `config get --mode` returned, rendered as the
+  configuration step's item 6 renders it.
+- **(c) With the target known, a series already in flight on that exact line continues.**
+  ```bash
+  bash .claude/scripts/slice-series.sh series-find --work-ref "$work_ref" --target "<remote>/<branch>"
+  ```
+  When it reports fewer merged than total: apply the series lock refusal below, print
+  `continuing <series_id> (<remote>/<branch>): <n> of <m> merged`, and **IMMEDIATELY CONTINUE**
+  to STEP 6 — no question. Otherwise (`series=none`, or every slice merged) this is a fresh cut:
+  measure the target as a candidate is measured below, print the figures, and go on to "a fresh
+  target is now known". A target the candidate rules below call not selectable prints its `needs
+  a merge-up first` line and **STOPS**.
+
+  A typed flag names the line, so the second typed line of either workflow is the same line as
+  the first and asks nothing. To re-cut an unfinished series, or to reach any other candidate,
+  type `/slice` with neither flag.
+
+**With neither flag named, build the candidate set** from live sources and free entry:
 
 1. **In-flight series, probed per declared landing line** (Decision D5). Enumerate
    `batch_admission_landing_lines .`. For each declared `(remote, branch)` pair, run
@@ -256,7 +451,8 @@ line's `refs/remotes/<remote>/<branch>` when that resolves, else its local `<bra
 If a free-text description names exactly one candidate unambiguously, print the resolved target
 line and skip the question. Likewise when no description was given but the selectable set (never
 counting free entry, and only when no `continue` candidate exists) holds exactly one member.
-Otherwise ask via `AskUserQuestion`:
+Otherwise ask via `AskUserQuestion`. This question is reached only when neither flag was named,
+or the named mode's declaration is ambiguous.
 ```json
 {
   "question": "Slice <work_ref> for review against which branch?",
@@ -280,8 +476,9 @@ Otherwise ask via `AskUserQuestion`:
   against this exact target: its `mode=` field, when the result is not `series=none`, source
   `series`.
 - Else, `slice-series.sh landing-mode get --work-ref "$work_ref" --target "<remote>/<branch>"`:
-  its printed `mode=<pr|squash> source=<last-used|declared|last-used-legacy|default>` supplies
-  both the resolved mode and the source.
+  its printed `mode=<pr|squash> source=<declared|last-used|last-used-legacy|default>` supplies
+  both the resolved mode and the source. The sources are tried in that order, so a declared line
+  outranks whatever was typed last on it.
 
 **Series lock refusal**: when the `series-find` probe above (the second bullet) matched an
 in-flight series **and** this invocation named a flag that differs from that series' own mode,
@@ -290,7 +487,8 @@ print one line naming the series id, its locked mode, and the flag named — `Re
 started in. --<named flag> was given. To change mode, abandon this series (STEP 6) and start a
 fresh one.` — and **STOP**.
 
-Write the per-line record **only when the mode was resolved from a flag**:
+Write the per-line record **only when the mode was resolved from a flag** and the target was not
+named by the description under (a):
 ```bash
 bash .claude/scripts/slice-series.sh landing-mode set --work-ref "$work_ref" --target "<remote>/<branch>" <resolved mode>
 ```
@@ -320,7 +518,7 @@ printf '%s' "${declared_lines:-[]}" | jq -c --arg r "<remote>" --arg b "<branch>
 
 Print:
 ```
-landing    <work_ref> -> <remote>/<branch>   mode=<pr|stack>   (from flag | from series | from last used | from declared line | default, no record yet)
+landing    <work_ref> -> <remote>/<branch>   mode=<pr|stack>   (from flag | from series | from declared line | from last used | default, no record yet)
 source     <line id> (<remote>/<branch>) at <sha>   (or: source     the work ref)
 ```
 
@@ -960,7 +1158,9 @@ or retargeting, from STEP 6 item 10 — never automatically):
 
 This is the **only** step in this command, the script, or anywhere else in this record that calls
 a forge CLI to WRITE anything — covering both of this step's forge actions, open and retarget.
-Several READ-ONLY forge calls exist elsewhere in this record and mutate nothing: STEP 5's
+Several READ-ONLY forge calls exist elsewhere in this record and mutate nothing: the
+configuration step's one advisory read of the operator's permission and each branch's protection
+(a GraphQL query on GitHub, two `glab api` GETs on GitLab), STEP 5's
 advisory merge-settings read for a promoted series (`gh repo view --json`), STEP 6's
 tracked-CI-reconciliation bullet (`scripts/slice-ci-tracker.sh check`, itself calling `gh pr
 checks`, `gh run view`, `glab mr view`), STEP 6 item 6's own landing-run report (`gh run list` /

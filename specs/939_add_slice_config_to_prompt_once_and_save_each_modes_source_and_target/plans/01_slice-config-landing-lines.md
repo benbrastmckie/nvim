@@ -337,25 +337,25 @@ from the suite's sandbox through the ordinary `PATH` that `run_ss` inherits; con
 
 ---
 
-### Phase 2: The command and the documents carry `--config` [NOT STARTED]
+### Phase 2: The command and the documents carry `--config` [COMPLETED]
 
 **Goal**: `/slice --config` exists as typed; a flagged `/slice` asks no target question once its
 mode is declared; the contract, the declaration standard and the two extension documents state
 the model once.
 
 **Tasks**:
-- [ ] `commands/slice.md`, frontmatter and Usage: the argument hint and the usage line read
+- [x] `commands/slice.md`, frontmatter and Usage: the argument hint and the usage line read
       `[--pr | --stack | --config]`; one Usage paragraph says what `--config` does and that
       where each mode draws from and lands is declared, not typed per cut. Update the sentence
-      giving the mode order for an invocation naming neither flag.
-- [ ] Argument parsing: strip `--config` with the other flags. Immediately after the existing
+      giving the mode order for an invocation naming neither flag. *(completed)*
+- [x] Argument parsing: strip `--config` with the other flags. Immediately after the existing
       mutual-exclusion refusal, refuse `--config` beside `--pr` or `--stack` in one line that
       names both words and adds that any grant the typed line minted expires unspent (PD10);
       STOP before STEP 1. `--review` and `--local-greenness` beside `--config` have nothing to
-      act on: print one line saying so and go on.
-- [ ] STEP 1 under `--config`: run it as written (reconcile, admission, remote, fetch), then the
-      configuration step, then STOP. Nothing is built, pushed or opened on this path.
-- [ ] A new section, "The configuration step", after STEP 1: a named section, not a numbered
+      act on: print one line saying so and go on. *(completed)*
+- [x] STEP 1 under `--config`: run it as written (reconcile, admission, remote, fetch), then the
+      configuration step, then STOP. Nothing is built, pushed or opened on this path. *(completed)*
+- [x] A new section, "The configuration step", after STEP 1: a named section, not a numbered
       step, so the STEP numbering and every assertion keyed on it stay put. Reached by
       `--config`, and from STEP 2 when the named mode is undeclared. It prints the current pairs from `config get`; prints the `--stack`
       source as the declared `integration_branch` and asks nothing about it; performs the one
@@ -364,21 +364,21 @@ the model once.
       `stack=no:` branch as the `--stack` target and refusing one that is typed for it; calls
       `config set`; prints a named refusal verbatim and STOPS. Free text beside `--config`
       that answers a question unambiguously answers it, printed and not asked, as a
-      description already does for prompt 1.
-- [ ] The forge read inside that step, in the shape Phase 1 confirmed: detect the forge as
+      description already does for prompt 1. *(completed)*
+- [x] The forge read inside that step, in the shape Phase 1 confirmed: detect the forge as
       STEP 2's open-request item already does. GitHub: one `gh api graphql` read of the
       repository's `viewerPermission` and each branch's `refUpdateRule`. GitLab: `glab api`
       reads of the project and its branches, joined into one object. Any failure passes no
-      facts, which `candidates` reports in one line.
-- [ ] The commit (PD9): note before `config set` whether `.claude-extensions.json` is tracked
+      facts, which `candidates` reports in one line. *(completed)*
+- [x] The commit (PD9): note before `config set` whether `.claude-extensions.json` is tracked
       and clean; after `CONFIG written`, commit that one path by `git-commit-scoped.sh` with
       subject `slice: declare landing lines` when both held, else print one line saying it was
       left uncommitted and why. On a first run, re-read the work ref's commit after this commit
-      and print the work ref line again, so the cut reads the commit the output names.
-- [ ] `--config` output: the resulting pairs and every `SERIES ... left_behind=yes` line,
+      and print the work ref line again, so the cut reads the commit the output names. *(completed)*
+- [x] `--config` output: the resulting pairs and every `SERIES ... left_behind=yes` line,
       rendered with the typed line that continues it (`/slice --<mode> <remote>/<branch>`) and
-      the note that one series per mode per work ref can push at a time.
-- [ ] STEP 2 with a flag named (PD7), replacing the inline declared-target filter with
+      the note that one series per mode per work ref can push at a time. *(completed)*
+- [x] STEP 2 with a flag named (PD7), replacing the inline declared-target filter with
       `config get --mode`: (a) a description naming exactly one other branch is this
       invocation's target, printed with the declared line named as unchanged, writing neither
       the declaration nor the per-line record; (b) else `state=declared` prints the target;
@@ -388,37 +388,37 @@ the model once.
       `series-find` on that exact line: fewer merged than total continues at STEP 6, printed,
       subject to the existing series-lock refusal; otherwise a fresh cut goes on. Print
       `config get`'s left-behind lines for the named mode. The source resolution and its four
-      refusals, and everything for an invocation naming neither flag, stay as they are.
-- [ ] STEP 2's mode resolution and printed landing line: the `landing-mode get` source list in
-      its new order.
-- [ ] `slice-landing-modes.md`: a "Configured Lines" section (the three questions, what is
+      refusals, and everything for an invocation naming neither flag, stay as they are. *(completed)*
+- [x] STEP 2's mode resolution and printed landing line: the `landing-mode get` source list in
+      its new order. *(completed)*
+- [x] `slice-landing-modes.md`: a "Configured Lines" section (the three questions, what is
       printed and not asked, the entry shapes written for each topology, the two refusals, the
       advisory forge marks and their one-line fail-open, the left-behind rule, PD7's continue
       rule, PD10); the resolution order in "The Keyed Record" and in "Finding "The" In-Flight
       Series"; one sentence in "What Neither Mode Does" that `--config` builds and pushes
-      nothing. State the current design only.
-- [ ] `repo-level-declarations.md`: in "The `landing_lines` Declaration", say that `/slice
+      nothing. State the current design only. *(completed)*
+- [x] `repo-level-declarations.md`: in "The `landing_lines` Declaration", say that `/slice
       --config` writes the key and that a hand-authored one stays valid, with the `id` it
       gives a new line; in "The Landing-Mode Record", the new order and that a declared line
       outranks the record; the Overview's and the Sibling-Key Index's one-line descriptions
-      where they call the key hand-authored only.
-- [ ] `git/README.md`, "Landing Modes": `--config` in two or three sentences and the corrected
-      mode order. `git/EXTENSION.md`: edit the `/slice` row's Usage cell in place; add no row.
-- [ ] Registration descriptions: read `git/index-entries.json`'s `summary` for
+      where they call the key hand-authored only. *(completed)*
+- [x] `git/README.md`, "Landing Modes": `--config` in two or three sentences and the corrected
+      mode order. `git/EXTENSION.md`: edit the `/slice` row's Usage cell in place; add no row. *(completed)*
+- [x] Registration descriptions: read `git/index-entries.json`'s `summary` for
       `contracts/slice-landing-modes.md` (it enumerates that file's sections) and
       `core/index-entries.json`'s `summary` for `standards/repo-level-declarations.md` against
       the rewritten text and correct each, or record that it still holds after reading it.
       `git/README.md` names the contract in its Membership list with no description, and
       `core/README.md` has no row for the standard; confirm both at HEAD. Then
-      `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/git/context/contracts/slice-landing-modes.md,agent-system/extensions/core/context/standards/repo-level-declarations.md`.
-- [ ] `test-slice-series.sh`, static assertions over `commands/slice.md`: the argument hint
+      `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/git/context/contracts/slice-landing-modes.md,agent-system/extensions/core/context/standards/repo-level-declarations.md`. *(completed: both summaries corrected; git/README.md names the contract with no description and core/README.md has no row for the standard, confirmed at HEAD)*
+- [x] `test-slice-series.sh`, static assertions over `commands/slice.md`: the argument hint
       names `--config`; the `--config` refusal sits ahead of STEP 1; the configuration step
       calls `config get`, `config candidates` and `config set`, carries exactly one
       `AskUserQuestion` block, and its text between its heading and the next names no `build`,
       no `git-push-granted.sh` and no forge create verb; STEP 2 calls `config get --mode`; the
       "Choose Target" question is reached only with neither flag named or an ambiguous
       declaration; the source list reads `declared`, `last-used`, `last-used-legacy`,
-      `default`. Re-synchronize any existing STEP 2 assertion the rewrite moves text under.
+      `default`. Re-synchronize any existing STEP 2 assertion the rewrite moves text under. *(deviation: altered — five existing assertions had to move with the text, not none: STEP 1 body now ends at the configuration step heading, the upstream-of-STEP-7 scan drops the one GraphQL query line by its exact form and a new assertion pins it read-only, and the promoted hint and declared-target assertions follow the new text; the parsing paragraph was worded so test-slice-greenness.sh needs no edit)*
 
 **Timing**: 3.25 hours
 
