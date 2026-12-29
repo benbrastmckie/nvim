@@ -920,7 +920,11 @@
         "M2",
         "M33",
         "M20"
-      ]
+      ],
+      "review": {
+        "state": "prepared",
+        "updated": "2026-12-29"
+      }
     }
   ],
   "roadmap_context": {},
@@ -1352,7 +1356,8 @@
         "note": "Both ready and in disjoint extension trees; the Logos Manual is the first live consumer of the logos rules."
       },
       "review": {
-        "state": "none"
+        "state": "prepared",
+        "updated": "2026-12-29"
       },
       "batches": [
         {
