@@ -36,13 +36,13 @@
   - M26: A cloud-built proof is witnessed locally, not reported by the remote machine -- completed, ready to slice -- gate not met
   - M27: One warm machine solves many targets, and a plan declares what it pays for -- active -- 1/4 tasks done
   - M24: The solver extension disposes what it rents, and owns no diverged copy -- completed, ready to slice
-  - M7: The plan contract, Lean compliance checks and the build guard's refusals -- active -- 4/6 tasks done
+  - M7: The plan contract, Lean compliance checks and the build guard's refusals -- active -- 5/6 tasks done
 
 - **Each domain lives in its own loadable extension**: Domain knowledge, rules, agents and scripts belong to the extension that owns them, never to core: loading one turns the domain on, unloading turns it off, and what an extension reports about its own work -- what it retrieved, converted, saved or deployed -- is true. A convention a consumer has had to ask for by hand twice belongs in an extension instead of in the asking.
   - M19: The extension loader trusts its project root -- completed, ready to slice
   - M21: The port off Bash: a translation extension that emits its work as tasks -- completed, ready to slice -- gate not met
   - M32: The translation extension is built, loaded and verified end to end -- completed, ready to slice -- 2/2 tasks done -- gate not met
-  - M29: An extension carries the house rules its consumers keep asking for by hand -- planned -- 1/2 tasks done
+  - M29: An extension carries the house rules its consumers keep asking for by hand -- completed, ready to slice -- 2/2 tasks done -- gate not met
   - M2: Sapience linked projects, capture activation and collaborator access -- completed, ready to slice -- 2/2 tasks done -- gate not met
   - M33: No Sapience note is lost to a vault outage -- completed, ready to slice -- 1/1 tasks done -- gate not met
   - M20: The literature pipeline reports what it retrieved and what it ingested -- completed, ready to slice -- 3/3 tasks done -- gate not met
@@ -51,42 +51,6 @@
   - M13: The local email stack moves from Himalaya to notmuch -- planned -- 0/1 tasks done
 
 ## Available now
-
-**M12 batch 5** -- The verification battery means what it says: a ledger that records an obligation no close can discharge is the battery not meaning what it says.
-
-```
-/orchestrate 934
-```
-
-**M12 batch 6** -- A V4 intactness refusal with no real regression behind it: one shared snapshot slot every task overwrites
-
-```
-/orchestrate 936
-```
-
-**M7 batch 2** -- Behind the guard repair: memory-starved starts, the measured facts, the snapshot's gaps
-
-```
-/orchestrate 815
-```
-
-**M7 batch 4** -- The plan contract, Lean compliance checks and the build guard: this is a Lean compliance check whose verdict is wrong by construction on a recurring, legitimate term.
-
-```
-/orchestrate 935
-```
-
-**M27 batch 1** -- Alone and attended: it rents a real machine, so rebuild the stale warm image under watch
-
-```
-/orchestrate 887
-```
-
-**M29 batch 1** -- Two extension-owned conventions: Logos Typst house rules, a clean tree before a rebuild
-
-```
-/orchestrate 813
-```
 
 **M13 batch 1** -- The himalaya-to-notmuch port as one record: audit through deletion
 
@@ -101,16 +65,18 @@ Make a green battery informative: clear the standing verify-deploy reds, settle 
 
 **Batch 5** -- The verification battery means what it says: a ledger that records an obligation no close can discharge is the battery not meaning what it says.
 
+No command: blocked -- 934
+
 ```
-/orchestrate 934
-934 ready           Give the owed-verification ledger a resolver for the eight non-Lean path classes
+934 BLOCKED         Give the owed-verification ledger a resolver for the eight non-Lean path classes
 ```
 
 **Batch 6** -- A V4 intactness refusal with no real regression behind it: one shared snapshot slot every task overwrites
 
+No command: blocked -- 936
+
 ```
-/orchestrate 936
-936 ready           Give each task its own challenge snapshot slot
+936 BLOCKED         Give each task its own challenge snapshot slot
 ```
 
 <a id="milestone-m7"></a>
@@ -120,16 +86,10 @@ Stop the compliance check failing on end-state deliverables it cannot yet see, m
 
 **Batch 2** -- Behind the guard repair: memory-starved starts, the measured facts, the snapshot's gaps (1/2 done)
 
-```
-/orchestrate 815
-815 ready           Local build safety: refuse to start under a memory threshold, and never resum...
-```
-
-**Batch 4** -- The plan contract, Lean compliance checks and the build guard: this is a Lean compliance check whose verdict is wrong by construction on a recurring, legitimate term.
+No command: blocked -- 815
 
 ```
-/orchestrate 935
-935 ready           Make the vacuous-definition check distinguish a load-bearing trivial proof fr...
+815 BLOCKED         Local build safety: refuse to start under a memory threshold, and never resum...
 ```
 
 <a id="milestone-m27"></a>
@@ -139,9 +99,10 @@ Make remote solving economical rather than one rental per target: one warm machi
 
 **Batch 1** -- Alone and attended: it rents a real machine, so rebuild the stale warm image under watch
 
+No command: blocked -- 887
+
 ```
-/orchestrate 887
-887 ready           Rebuild the stale warm image that blocks every offload build, and detect stal...
+887 BLOCKED         Rebuild the stale warm image that blocks every offload build, and detect stal...
 ```
 
 **Batch 2** -- One whole-tree record: restate the per-target cost from the three runs already in hand
@@ -160,18 +121,6 @@ No command: waiting on 887 outside this batch
 883 blocked:887     Offload run mechanics: replay gate follows the batch list, image retention, a...
 ```
 
-<a id="milestone-m29"></a>
-## M29: An extension carries the house rules its consumers keep asking for by hand
-
-Put a convention a consumer asks for repeatedly into the extension that owns it: Logos Typst manual house rules in a new logos extension over typst, and a clean-tree recommendation before a NixOS rebuild in the nix extension.
-
-**Batch 1** -- Two extension-owned conventions: Logos Typst house rules, a clean tree before a rebuild
-
-```
-/orchestrate 813
-813 ready           Recommend a clean git tree before a NixOS rebuild in the nix extension
-```
-
 <a id="milestone-m13"></a>
 ## M13: The local email stack moves from Himalaya to notmuch
 
@@ -183,3 +132,7 @@ Replace the Himalaya-CLI-backed email plugin with a notmuch.nvim data layer unde
 /orchestrate 718
 718 ready           Move local email from the Himalaya CLI to notmuch.nvim: audit, adapter, UI po...
 ```
+
+## Open tasks in no batch
+
+938, 939
