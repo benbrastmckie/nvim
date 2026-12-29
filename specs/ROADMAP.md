@@ -64,12 +64,6 @@
 /orchestrate 936
 ```
 
-**M35 batch 3** -- The third gate: the push grant a typed /slice --stack mints becomes spendable by the sanctioned wrapper
-
-```
-/orchestrate 937
-```
-
 **M7 batch 2** -- Behind the guard repair: memory-starved starts, the measured facts, the snapshot's gaps
 
 ```
@@ -126,9 +120,10 @@ Close the two consent gates that today need a terminal to clear: a completion-co
 
 **Batch 3** -- The third gate: the push grant a typed /slice --stack mints becomes spendable by the sanctioned wrapper
 
+No command: in flight -- 937
+
 ```
-/orchestrate 937
-937 ready           Give git-push-granted.sh the push_slice_stack fallback arm the push guard alr...
+937 IN FLIGHT       Give git-push-granted.sh the push_slice_stack fallback arm the push guard alr...
 ```
 
 <a id="milestone-m7"></a>

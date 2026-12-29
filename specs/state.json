@@ -1718,6 +1718,7 @@
         }
       ],
       "file_scope": [
+        ".claude-extensions.json",
         "__WHOLE_TREE__",
         "agent-system/extensions/core/scripts/git-push-granted.sh",
         "agent-system/extensions/core/scripts/tests/test-guard-git-push.sh"
