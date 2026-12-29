@@ -1,0 +1,70 @@
+{
+  "status": "researched",
+  "dispatch_seq": 1,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/938_let_slice_pr_open_a_request_series_from_a_stack_lines_own_landed_commits/reports/01_slice-pr-promote-path.md",
+      "summary": "Design for a declaration-triggered promote path in /slice --pr: field shape, series document, adopt-not-build, ancestry-based merge test, bases, merge-method constraint, id/title/body reuse, with fixture evidence."
+    }
+  ],
+  "next_steps": "Run /orchestrate 938 to create implementation plan",
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "Every research question is settled with fixture evidence, but the change spans two extensions with a strict order (declaration reader, then script, then command and contracts, then grant test) on a push-adjacent surface.",
+    "evidence": [
+      "all four description premises re-measured and confirmed (one figure drifted 405 -> 439, conclusion unchanged)",
+      "about 10 files across the git and core extensions, including two core files the description does not list (repo-level-declarations.md, test-batch-admission-lib.sh)",
+      "natural dependency order: reader -> slice-series.sh validation and build -> status/reconcile -> command text and contracts -> grant test",
+      "risk: grant and push surface, plus a closing-semantics change in the consumer repository once lines are declared",
+      "not divisible: every piece shares slice-series.sh and the one series-document schema"
+    ]
+  },
+  "metadata": {
+    "session_id": "sess_1798566211_97c8d2_938",
+    "agent_type": "general-research-agent",
+    "duration_seconds": 1140,
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 14
+  },
+  "proposed_file_scope": [
+    "agent-system/extensions/git/commands/slice.md",
+    "agent-system/extensions/git/scripts/slice-series.sh",
+    "agent-system/extensions/git/scripts/tests/test-slice-series.sh",
+    "agent-system/extensions/git/hooks/please-grant.sh",
+    "agent-system/extensions/git/context/contracts/slice-landing-modes.md",
+    "agent-system/extensions/git/context/contracts/slice-pr-body-contract.md",
+    "agent-system/extensions/core/scripts/lib/batch-admission-lib.sh",
+    "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-batch-admission-lib.sh",
+    "agent-system/extensions/git/scripts/tests/test-please-grant.sh",
+    "agent-system/extensions/core/context/standards/repo-level-declarations.md"
+  ],
+  "modified_files": [
+    "specs/938_let_slice_pr_open_a_request_series_from_a_stack_lines_own_landed_commits/reports/01_slice-pr-promote-path.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "git rev-list --first-parent A..B restricts only the INCLUDED side to first parents; the excluded side (^A) still follows every parent (verified on git 2.54; --exclude-first-parent-only is the opt-in for the other behaviour). So after B's commits reach A through a merge commit's second parent, they are correctly dropped from the walk, while after a squash they are listed again. This makes the walk a sound 'what has not been promoted yet' query between two long-lived lines, and makes a squash landing detectable as commits that reappear with content already identical on A.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/938_let_slice_pr_open_a_request_series_from_a_stack_lines_own_landed_commits/reports/01_slice-pr-promote-path.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["git", "rev-list", "first-parent", "merge-commit", "squash", "promotion"]
+    },
+    {
+      "content": "/slice series documents (specs/.orchestration/slices/<id>.json) do not outlive their series: in a live consumer repository the stack series documents and their local slice refs were gone while the per-slice body directories and state.json's milestone landed[] entries (which name the series id) remained. The only durable carrier of a stack slice's identity is the landed commit itself, whose subject is the slice title by construction (build pipes the title to commit-tree). Any design that recovers slice ids from a prior series must key on the commit subject or the milestone, never on a commit-keyed lookup in old series documents.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/938_let_slice_pr_open_a_request_series_from_a_stack_lines_own_landed_commits/reports/01_slice-pr-promote-path.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["slice", "series-document", "landed", "milestone", "commit-subject", "durability"]
+    },
+    {
+      "content": "Project PreToolUse git guards (over-staging, commit-subject shape, forced checkout) scan the Bash command TEXT and fire regardless of which repository the command targets, so a throwaway fixture repository under the scratchpad trips them. A fixture built purely from object plumbing (hash-object, update-index against a private GIT_INDEX_FILE, write-tree, commit-tree, update-ref) with no working-tree operation passes cleanly and is also the idiom slice-series.sh itself uses, so the fixture exercises the same primitives as the code under study.",
+      "category": "WORKFLOW",
+      "source_artifact": "specs/938_let_slice_pr_open_a_request_series_from_a_stack_lines_own_landed_commits/reports/01_slice-pr-promote-path.md",
+      "confidence": 0.7,
+      "suggested_keywords": ["fixture", "scratch-repo", "guard", "plumbing", "commit-tree", "hooks"]
+    }
+  ]
+}

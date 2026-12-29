@@ -30,7 +30,7 @@ next_project_number: 940
 
 ### Agent System Git Surface
 
-938 [NOT STARTED] — Let /slice --pr open a request series from a stack line's own...
+938 [RESEARCHED] — Let /slice --pr open a request series from a stack line's own...
   └─ 939 [NOT STARTED] — Add /slice --config: prompt once for each mode's source and...
 
 ### Cloud Offload
@@ -47,7 +47,7 @@ next_project_number: 940
 
 ### 939. Add /slice --config: prompt once for each mode's source and target and save them as the declaration
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #938 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #938 (researched)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 938
@@ -77,10 +77,11 @@ Removes: prompt 1's per-cut target question and the hand-authored declaration. N
 ---
 
 ### 938. Let /slice --pr open a request series from a stack line's own landed commits
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None
+- **Research**: [938_let_slice_pr_open_a_request_series_from_a_stack_lines_own_landed_commits/reports/01_slice-pr-promote-path.md]
 
 **Description**: Add a promote path to /slice: a `--pr` series whose slices ARE an upstream stack line's existing commits, so what was tested on dev is what is reviewed for release.
 
