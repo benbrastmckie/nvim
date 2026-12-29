@@ -661,7 +661,9 @@ series exists and resolution found it unambiguous):
      bash .claude/scripts/git-push-granted.sh --remote <remote> --ref <target-branch>
      ```
      and report the result inline:
-     - **Success**: `target  <target-branch>  pushed <old sha> -> <new remote sha>`.
+     - **Success**: `target  <target-branch>  pushed <old sha> -> <new remote sha>`. Then, and
+       only on this success branch, report the CI run the push just triggered — see "The landing
+       run is reported, never waited on" below.
      - **Guard refusal** (no live/matching grant, an expired grant, or a categorical exclusion):
        print the guard's own stderr verbatim and **STOP** — never retry, never append a force
        flag.
@@ -739,7 +741,11 @@ series exists and resolution found it unambiguous):
      the sole authority for these slices' greenness`.
 9. **Tracked CI reconciliation** (unconditional, independent of `--local-greenness`): run ONE
    `slice-ci-tracker.sh check specs/.orchestration/slices/<series_id>.json` over the whole series
-   and print each returned line verbatim — read-only, never waits, polls, or retries.
+   and print each returned line verbatim — read-only, never waits, polls, or retries. In a
+   stack-mode series this sweep reports nothing, and that is not a degrade: the tracker keys off
+   a `request_url` no stack-mode slice ever carries, so the landing line's own run is reported on
+   the push's success branch instead (item 6, and "The landing run is reported, never waited on"
+   below).
 10. **A base retarget due** (`pr` mode only — a stack-mode slice never carries a `request_url`):
     for each slice that has a `request_url` and whose derived base has changed (its dependency has
     since merged), print the old and new base and offer to retarget; "yes" runs STEP 7's retarget
@@ -796,9 +802,11 @@ This is the **only** step in this command, the script, or anywhere else in this 
 a forge CLI to WRITE anything — covering both of this step's forge actions, open and retarget.
 Several READ-ONLY forge calls exist elsewhere in this record and mutate nothing: STEP 6's
 tracked-CI-reconciliation bullet (`scripts/slice-ci-tracker.sh check`, itself calling `gh pr
-checks`, `gh run view`, `glab mr view`), and `scripts/slice-series.sh`'s own
-`ss_forge_request_reconciled` (`gh pr view`, `glab mr view`, confined to `abandon`'s
-reconciliation branch). Nothing upstream of here ever calls a forge WRITE.
+checks`, `gh run view`, `glab mr view`), STEP 6 item 6's own landing-run report (`gh run list` /
+`glab ci list`, on the push's success branch only — see "The landing run is reported, never
+waited on"), and `scripts/slice-series.sh`'s own `ss_forge_request_reconciled` (`gh pr view`,
+`glab mr view`, confined to `abandon`'s reconciliation branch). Nothing upstream of here ever
+calls a forge WRITE.
 
 ---
 
@@ -870,6 +878,49 @@ result is unambiguously `CLOSED` or `MERGED`. Every other outcome fails closed t
 refusal, unchanged. This performs no forge write of any kind; a slice known only by a stale
 local-to-remote tracking ref (no `request_url` recorded at all) is not queried this way at all —
 its refusal names `git fetch --prune <remote>` as the operator's own read-only remedy.
+
+## The landing run is reported, never waited on
+
+A `--stack` landing push triggers a CI run on the target branch itself. STEP 6 item 6's success
+branch reports that run and stops there; it does not wait for it, and this invocation never
+learns the run's verdict.
+
+**This is the sibling scripts' own decision, honoured here rather than re-litigated.**
+`scripts/slice-ci-tracker.sh`'s header carries a named section — `RECORD NOW, RECONCILE LATER —
+THERE IS NO BLOCKING WAIT ANYWHERE IN THIS SCRIPT` — which states that neither of its
+subcommands "polls, waits, retries, listens for an event, or starts a background process", and
+names `gh pr checks --watch`, `gh run watch`, `gh event listen` and `glab ci status --live` as
+blocking waiters "deliberately never used". This command adds no waiter of its own on the stack
+path for the same reason: the operator's next invocation is the reconciliation trigger.
+
+**Why the tracker cannot serve this path at all.** `slice-ci-tracker.sh record` keys every
+tracker file off an opened request's `request_url`, and a stack-mode slice never carries one
+(STEP 6 item 10 states this directly). So STEP 6 item 9's tracker sweep has nothing to reconcile
+for a stack series, and the landing run is reachable only as a BRANCH run — a different lookup
+than the tracker's own request-scoped one.
+
+**What the success branch prints**, immediately after the `pushed` line, via one read-only call
+(`gh run list --branch <target-branch> --limit 1 --json databaseId,headSha,status,url`, or
+`glab ci list --branch <target-branch>` on a GitLab remote):
+
+```
+run     <run id>  queued|in_progress  <url>
+                  head <short sha> — not waited on; a later /slice reports its verdict
+```
+
+Report the run ONLY when its `headSha` equals the sha just pushed. CI commonly has not
+registered the run yet at this moment, and a run whose head is the PREVIOUS commit is a
+different commit's answer — the same staleness reasoning `slice-ci-tracker.sh check` applies
+locally before it will spend a forge round-trip. When no run matches, print one line and
+continue:
+
+```
+run     none registered for <short sha> yet; a later /slice reports it
+```
+
+A failure or non-zero exit from this lookup is never fatal and never retried: the push has
+already landed and the grant is already spent, so print the error and stop reporting — exactly
+the posture `git-push-granted.sh` takes for its own post-push tracking step.
 
 ## One invocation, one target
 
