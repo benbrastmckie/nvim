@@ -26,7 +26,7 @@ next_project_number: 940
 ### Orchestrator
 
 815 [RESEARCHING] — Local build safety: make the memory refusal the default and...
-934 [PLANNING] — Give the owed-verification ledger a resolver for the eight...
+934 [PLANNING] — Give the owed-verification ledger a resolver for the non-Lean...
 
 ### Agent System Git Surface
 
@@ -139,19 +139,25 @@ Done when: a load-bearing trivial proof can reach implemented status with its ju
 
 ---
 
-### 934. Give the owed-verification ledger a resolver for the eight non-Lean path classes
+### 934. Give the owed-verification ledger a resolver for the non-Lean path classes a repository actually carries
 - **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
 
-**Description**: Give verify-touched.sh a real coverage answer for the non-Lean path classes, so a task touching documentation, certificates, Typst, TSV, shell, Python or YAML stops leaving a standing owed obligation. This is the same gap verify_touched_lean_path_coverage closed for Lean paths, for the classes that work did not cover, and it should follow that task's own settled pattern rather than re-deciding it.
+**Description**: Give verify-touched.sh a real coverage answer for the non-Lean path classes, so a task touching documentation, shell, Lua, JSON, JSONL, Python, log or JavaScript paths stops leaving a standing owed obligation. This is the same gap verify_touched_lean_path_coverage closed for Lean paths, for the classes that work did not cover, and it should follow that task's own settled pattern rather than re-deciding it. That pattern is concretely visible as the `*.lean` row carrying the `__COVERED_BY_PROJECT_GATE__` sentinel in agent-system/extensions/core/scripts/tests/suite-selection-noclass.data.
 
-MEASURED, 2026-12-28, two repositories. A consumer repository carries 260 rows across 28 task directories in records/full-sweep-owed.jsonl with a null discharged_ts, and the source store itself carries 325. Across both, the number of rows ever discharged is ZERO. Zero of the 260 name a .lean path, which is the positive evidence that the Lean resolver works; the residual is 126 .md, 89 .json, 15 .typ, 13 .tsv, 10 .sh, 3 .py, 2 .yml, 1 .txt and one directory path. Every one of the 260 carries the identical reason string: 'no map row and no class row; ran the --cost-class free fallback set'.
+MEASURED, 2026-12-29, in this repository (/home/benjamin/.config/nvim, which holds the source store at agent-system/extensions/core/). records/full-sweep-owed.jsonl exists in 141 task directories and carries 329 rows in total. The number of rows ever discharged is ZERO of 329. Zero of the 329 name a .lean path, which is the positive evidence that the Lean resolver works. Every one of the 329 carries the identical reason string: 'no map row and no class row; ran the --cost-class free fallback set'. Those three facts together are the spine of this task: they show the discharge path is broken on its own terms, independently of any narrowing.
+
+THE CLASSES ARE REPOSITORY-SPECIFIC AND MUST NOT BE HARD-CODED FROM ONE MEASUREMENT. This repository's 329-row residual is 191 .md, 81 .sh, 37 .lua, 12 .json, 3 .jsonl, 2 .py, 2 .log and 1 .js. A consumer repository's distribution differs: classes such as .typ, .tsv, .yml and .txt carry rows there and carry zero rows here, while .lua, .jsonl, .log and .js carry rows here and none there. .lua is not an edge case in this repository -- this is a Neovim configuration repository, so .lua is a first-class path class alongside .md and .sh. The resolver must therefore be driven by the classes a repository actually carries, discovered from its own ledger and tree, rather than by a fixed list copied from either measurement. Both repositories must work.
 
 THE NARROWING IS NOT THE CAUSE, AND MUST NOT BE RE-OPENED HERE. orchestrate-batch-gate.sh narrows to --only-gate 10 when no task touched agent-system/** or .claude/**, and that predicate was built deliberately by narrow_batch_gate_stage_verify_deploy_invocation and made honest in a deploy consumer by the task titled 'Make the core gate suite and the batch-gate narrowing honest in a deploy consumer'. The source store is where narrowing cannot fire, and it discharges nothing either, so the discharge path is broken independently of narrowing. Treat the narrowing as settled and out of scope; the subject here is the resolver and the discharge write.
 
-WHAT TO SETTLE. For each of the eight classes above, either a resolver that maps the path to a gate the repository already declares (verification_scope in .claude-extensions.json is the existing declaration point) and discharges the row when that gate passes, or an explicit no-suite-by-class row so the path never enters the owed ledger in the first place. A path that genuinely has no gate should be recorded as having none, not as owed forever.
+WHERE THE DECLARATION ACTUALLY LIVES. `verification_scope` is ABSENT from .claude-extensions.json at every depth in this repository -- it is not an existing declaration point and must not be assumed to be one. The two declaration points that do exist are both checked-in TAB-separated data files under agent-system/extensions/core/scripts/tests/: suite-selection-map.data (per-path rows, `path_glob TAB suites TAB reason`, consulted via SUITE_RESOLVER_MAP_DATA) and suite-selection-noclass.data (per-class rows, `path_glob TAB lints TAB reason`, consulted via UNMAPPED_FALLBACK_NOCLASS_DATA, and the file that carries the reserved `__COVERED_BY_PROJECT_GATE__` sentinel defined in scripts/lib/unmapped-fallback-lib.sh). verify-touched.sh preflights both files before any resolution. Settle whether the per-class gate declaration belongs in suite-selection-noclass.data alongside the Lean precedent, or whether a new declaration surface is warranted; if the answer is a manifest key, that key has to be created, not referenced.
+
+WHAT TO SETTLE. For each class the repository actually carries, either a resolver that maps the path to a gate the repository already declares and discharges the row when that gate passes, or an explicit no-suite-by-class row so the path never enters the owed ledger in the first place. A path that genuinely has no gate should be recorded as having none, not as owed forever.
+
+EDIT TARGETS. All edits belong under the source store at agent-system/extensions/core/ -- principally scripts/verify-touched.sh, scripts/lib/unmapped-fallback-lib.sh, scripts/lib/suite-resolver-lib.sh, scripts/orchestrate-batch-gate.sh's discharge block, and the two .data files named above. Never hand-author under .claude/**, which is a disposable deploy artifact regenerated from that store.
 
 Done when: a task touching only non-Lean paths either discharges its owed rows against a gate that genuinely inspects them, or records per class that no gate exists and leaves no owed row; at least one row somewhere in the tree carries a non-null discharged_ts, demonstrating the write path works end to end; the identical-reason-string fallback no longer fires for a class that has a declared gate; and a test pins both the discharge path and the no-gate path. Never close the gap by writing discharged_ts without running a gate.
 

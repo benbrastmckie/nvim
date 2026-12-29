@@ -91,7 +91,7 @@ Make a green battery informative: clear the standing verify-deploy reds, settle 
 
 ```
 /orchestrate 934
-934 ready           Give the owed-verification ledger a resolver for the eight non-Lean path classes
+934 ready           Give the owed-verification ledger a resolver for the non-Lean path classes a ...
 ```
 
 **Batch 6** -- A V4 intactness refusal with no real regression behind it: one shared snapshot slot every task overwrites
