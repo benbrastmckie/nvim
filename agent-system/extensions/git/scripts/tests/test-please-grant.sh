@@ -1080,7 +1080,7 @@ fi
 
 # Every other /slice invocation mints NOTHING -- the fourth prefix's recognition is conditional
 # on the `--pr` token as its own word, and `--stack` pushes no slice branch at all.
-for prompt in "/slice" "/slice --stack" "/slice --plan" "/slice --preposterous" "/slice land the --prefix work"; do
+for prompt in "/slice" "/slice --stack" "/slice --plan" "/slice --config" "/slice --preposterous" "/slice land the --prefix work"; do
   repo="$(make_series_fixture s1)"
   run_mint_series_in "$repo" "$prompt" >/dev/null
   n="$(grant_count_in "$repo")"

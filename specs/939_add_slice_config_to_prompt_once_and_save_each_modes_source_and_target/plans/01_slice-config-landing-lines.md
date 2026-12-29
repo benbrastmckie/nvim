@@ -1,7 +1,7 @@
 # Implementation Plan: Task #939
 
 - **Task**: 939 - Add /slice --config: prompt once for each mode's source and target and save them as the declaration
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 8 hours
 - **Dependencies**: 938 (completed; it landed the declared per-mode entry shape and its reader)
 - **Research Inputs**: None
@@ -189,21 +189,21 @@ otherwise:
 Gate 5's content-hash equality passed at the same commit, so the deployed copies of every suite
 subject were byte-identical to the source store when these were measured.
 
-### Phase 1: `slice-series.sh` reads, classifies and writes the declared pairs [NOT STARTED]
+### Phase 1: `slice-series.sh` reads, classifies and writes the declared pairs [COMPLETED]
 
 **Goal**: The script answers "what is declared for each mode", writes a changed answer into
 `.claude-extensions.json` without disturbing anything else, marks candidate branches from a
 forge answer it is handed, and resolves a declared line ahead of a last-used record.
 
 **Tasks**:
-- [ ] Header, usage and dispatch: add `config get | candidates | set` to SUBCOMMANDS, codes 46
+- [x] Header, usage and dispatch: add `config get | candidates | set` to SUBCOMMANDS, codes 46
       to 48 to EXIT CODES, the usage lines to `ss_usage`, and `config` to both "expected one of"
       lists in `ss_main`; restate the keyed `landing-mode get` order wherever the header gives
       it. State the current design only. Two static assertions in this file's own suite bind the
       text written here: no literal default remote or branch name anywhere in the script,
       comments included, and no forge API invocation on a non-comment line. Use placeholder
-      names in every example.
-- [ ] `config get [--mode <pr|stack>]`, the read direction. Read-only, exit 0. From
+      names in every example. *(completed)*
+- [x] `config get [--mode <pr|stack>]`, the read direction. Read-only, exit 0. From
       `batch_admission_landing_lines .` and `batch_admission_integration_branch .`, print one
       line per mode in this grammar, then the left-behind lines of the next task:
       ```
@@ -212,15 +212,15 @@ forge answer it is handed, and resolves a declared line ahead of a last-used rec
       CONFIG mode=<pr|stack> state=undeclared
       CONFIG mode=<pr|stack> state=ambiguous lines=<id>,<id>
       ```
-      `declared` means exactly one declared line lists the mode; `ambiguous` means two or more.
-- [ ] The left-behind report, one function shared by `get` and `set`: for every series document
+      `declared` means exactly one declared line lists the mode; `ambiguous` means two or more. *(completed)*
+- [x] The left-behind report, one function shared by `get` and `set`: for every series document
       under `specs/.orchestration/slices/` with fewer merged slices than total, print
       `SERIES <series_id> mode=<pr|stack> target=<remote>/<branch> left_behind=yes` when its
       own mode is `state=declared` and its target is not that mode's declared target, or when
       it records a `source` the declared pr line no longer names. A mode that is undeclared or
       ambiguous leaves nothing behind. Degrade and skip an unreadable document, as
-      `series-find` does.
-- [ ] `config set [--stack-target <remote>/<branch>|none] [--pr-target <remote>/<branch>|none]
+      `series-find` does. *(deviation: altered — the pr half is symmetric: a work-ref-cut series on a line that now names a source is named too, since the description speaks of a changed pair)*
+- [x] `config set [--stack-target <remote>/<branch>|none] [--pr-target <remote>/<branch>|none]
       [--pr-source <work-ref|stack>]`, the write direction. An omitted flag keeps what is
       declared. Build the new array from the file's own raw entries (never the reader's
       normalized echo, so no `modes` key is written back): for each answered mode, remove it from
@@ -230,15 +230,15 @@ forge answer it is handed, and resolves a declared line ahead of a last-used rec
       list `["stack", "pr"]` when one branch serves both. `--pr-source stack` sets the pr entry's
       `source` to the stack line's `id`; `work-ref` removes it; omitted, a `source` equal to the
       stack line's previous `id` follows the stack line and any other value is kept verbatim.
-      `<remote>/<branch>` splits on the first `/`, as `series-find` splits it.
-- [ ] The refusals of `set`, each by name and each writing nothing: `46
+      `<remote>/<branch>` splits on the first `/`, as `series-find` splits it. *(completed)*
+- [x] The refusals of `set`, each by name and each writing nothing: `46
       stack_target_is_integration_branch` (the answered `--stack` branch equals the declared
       `integration_branch`; stack mode moves the local target ref, which `build` refuses while
       that branch is checked out); `47 pr_target_is_its_source` (the pr source is the stack line
       and both targets are the same line); `48 declaration_unwritable` (no file, not a JSON
       object, `python3` absent, a failed verification, or the file changed during the write);
-      `2 usage_error` for `--pr-source stack` with no stack line declared or answered.
-- [ ] The write itself (PD4): read the file's bytes; when the new array equals the declared one,
+      `2 usage_error` for `--pr-source stack` with no stack line declared or answered. *(completed)*
+- [x] The write itself (PD4): read the file's bytes; when the new array equals the declared one,
       print `CONFIG unchanged` and touch nothing. Otherwise splice the new value over the
       existing `landing_lines` span, or insert the member first in the top-level object using
       the file's own member indentation, one entry per line as the declaration standard's
@@ -246,13 +246,13 @@ forge answer it is handed, and resolves a declared line ahead of a last-used rec
       `jq '.landing_lines = $new'` of the original bytes under `jq -S`; and
       `batch_admission_landing_lines` over a scratch copy echoes every entry with empty stderr.
       Then re-read the file, require the original bytes, and rename a temp file in the same
-      directory over it. Print `CONFIG written path=<path>`, then `config get`'s output.
-- [ ] Before writing the classifier, confirm the forge fields of the Scope Hypothesis with one
+      directory over it. Print `CONFIG written path=<path>`, then `config get`'s output. *(completed)*
+- [x] Before writing the classifier, confirm the forge fields of the Scope Hypothesis with one
       read against this repository's own remote, and record the answer's shape in the
       classifier's comment. If the read cannot be made from this dispatch, write the classifier
       to the hypothesised shape, keep every absent field mapping to `unknown`, and name the
-      unconfirmed fields in the summary.
-- [ ] `config candidates --remote <remote> [--forge <github|gitlab>] [--facts <path|->]`.
+      unconfirmed fields in the summary. *(completed: GitHub shape confirmed by one read-only GraphQL query against this repository; GitLab fields unconfirmed, no GitLab remote here)*
+- [x] `config candidates --remote <remote> [--forge <github|gitlab>] [--facts <path|->]`.
       Read-only. List the remote-tracking branches of `<remote>` (not `HEAD`, not `slice/*`),
       one `BRANCH <name> protection=<none|protected|unknown> stack=<ok|no:<reason>>
       serves=<stack|pr|stack,pr|->` line each, after one `FORGE <forge> permission=<word>`
@@ -261,36 +261,36 @@ forge answer it is handed, and resolves a declared line ahead of a last-used rec
       expected shape, print exactly one `FORGE unreachable: permission and protection are
       unknown; every branch is selectable` line and mark every branch `protection=unknown
       stack=ok`, the integration-branch rule excepted. A branch the answer does not mention is
-      `unknown` and selectable.
-- [ ] Keyed `landing-mode get` order (PD5): source `lib/batch-admission-lib.sh` as `reconcile`
+      `unknown` and selectable. *(completed)*
+- [x] Keyed `landing-mode get` order (PD5): source `lib/batch-admission-lib.sh` as `reconcile`
       does, find the declared entry whose `remote` and `branch` equal the `--target` halves, and
       resolve `declared` (its `mode`), then `.lines[key]` (`last-used`), then the legacy `.mode`
       (`last-used-legacy`), then `pr` (`default`). The bare form and both `set` forms are
       unchanged. Replace the function comment's account of an unwired step with the order as it
-      stands.
-- [ ] Suite, round trip in both topologies, from a fixture declaring nothing: one target for
+      stands. *(completed)*
+- [x] Suite, round trip in both topologies, from a fixture declaring nothing: one target for
       both modes, and a stack line feeding a pr line. After each `set`, the reader echoes every
       entry with empty stderr, `config get` prints the pairs back, and a second identical `set`
-      prints `CONFIG unchanged` and leaves the file byte-identical.
-- [ ] Suite, byte identity: a fixture file whose other keys are laid out irregularly (a compact
+      prints `CONFIG unchanged` and leaves the file byte-identical. *(completed)*
+- [x] Suite, byte identity: a fixture file whose other keys are laid out irregularly (a compact
       object, an expanded array, a key order `jq -S` would change), and a one-line compact file.
       After an insert, deleting the inserted member restores the original bytes; after a second
       `set` with different answers, every byte outside the member is unchanged. A hand-authored
-      entry with its own `id` and an extra key survives a `set` that keeps its branch.
-- [ ] Suite, refusals and forge: 46 and 47 each leave the file byte-identical; 48 for a missing
+      entry with its own `id` and an extra key survives a `set` that keeps its branch. *(completed)*
+- [x] Suite, refusals and forge: 46 and 47 each leave the file byte-identical; 48 for a missing
       file; `state=ambiguous` for two lines listing one mode. `candidates` over a canned answer
       per forge (an open branch, a protected one, the integration branch), and over the three
       unreachable shapes, each printing the one line with every branch but the integration
-      branch selectable.
-- [ ] Suite, precedence and left-behind: a declared stack-only line with a `.lines` record
+      branch selectable. *(completed)*
+- [x] Suite, precedence and left-behind: a declared stack-only line with a `.lines` record
       saying `pr` resolves `mode=squash source=declared`; the existing keyed cases over an
       undeclaring fixture pass unedited. A series document on the old target is named
       `left_behind=yes` after a `set` that moves the pair, by `get` as well, and a fully merged
-      document is not named.
-- [ ] `test-please-grant.sh`: add `/slice --config` to the existing loop of prompts that mint
-      nothing (PD11).
-- [ ] Re-run the suite's static assertions over the script: the forbidden-verb check in both
-      positions, and the no-default-name check.
+      document is not named. *(completed)*
+- [x] `test-please-grant.sh`: add `/slice --config` to the existing loop of prompts that mint
+      nothing (PD11). *(completed)*
+- [x] Re-run the suite's static assertions over the script: the forbidden-verb check in both
+      positions, and the no-default-name check. *(completed: all three forbidden-verb positions and the no-default-name check pass over the extended script)*
 
 **Timing**: 4 hours
 

@@ -231,12 +231,13 @@
 #                               uses for series documents. An unrecognised value refuses with the
 #                               existing exit `2 usage_error`.
 #   landing-mode get --work-ref <ref> --target <remote>/<branch>   The landing-line-keyed form:
-#                               resolves the SAME record's `.lines["<ref>|<remote>/<branch>"]`
-#                               key first, falling through to the declared line's own mode, then
-#                               the legacy top-level `.mode`, then `pr` -- see
-#                               `ss_cmd_landing_mode`'s own header comment for the full four-step
-#                               order. The bare form above is untouched: it reads only the legacy
-#                               key and never this one.
+#                               resolves the declared line's own mode first (the `landing_lines`
+#                               entry on this target), falling through to the SAME record's
+#                               `.lines["<ref>|<remote>/<branch>"]` key, then the legacy
+#                               top-level `.mode`, then `pr` -- see `ss_cmd_landing_mode`'s own
+#                               header comment for the full four-step order. A declared line
+#                               outranks a last-used record for the same line. The bare form
+#                               above is untouched: it reads only the legacy key.
 #   landing-mode set --work-ref <ref> --target <remote>/<branch> <pr|squash>   Writes ONLY that
 #                               one `.lines` key, read-modify-write, leaving the legacy `.mode`
 #                               and every other `.lines` entry untouched.
@@ -250,8 +251,41 @@
 #                               This is the lookup that keys the series lock on the landing line
 #                               rather than the work ref alone, letting two series from one work
 #                               ref against two different targets coexist.
+#   config get [--mode <pr|stack>]   Read-only: where each landing mode draws from and lands, as
+#                               the repository's `landing_lines` declaration states it. Prints
+#                               one line per mode, stack first --
+#                               `CONFIG mode=<pr|stack> state=declared target=<remote>/<branch>
+#                               line=<id> source=<...>`, `CONFIG mode=<m> state=undeclared`, or
+#                               `CONFIG mode=<m> state=ambiguous lines=<id>,<id>` -- where
+#                               `declared` means exactly one declared line lists the mode. A
+#                               stack line's `source=` is the declared integration_branch (or
+#                               `undeclared`); a pr line's is `work-ref` or `line:<id>`. Then
+#                               one `SERIES <series_id> mode=<m> target=<remote>/<branch>
+#                               left_behind=yes` line per unfinished series that does not sit on
+#                               its mode's declared pair. `--mode` narrows both halves to one
+#                               mode.
+#   config candidates --remote <remote> [--forge <github|gitlab>] [--facts <path|->]   Read-only:
+#                               the remote's branches, each marked from a forge answer the
+#                               CALLER read and hands over as `--facts` -- this script makes no
+#                               forge call for it. Prints `FORGE <forge> permission=<word>`, then
+#                               `BRANCH <name> protection=<none|protected|unknown>
+#                               stack=<ok|no:<reason>> serves=<stack|pr|stack,pr|->` per branch.
+#                               Advisory and fail-open: with no usable answer it prints one
+#                               `FORGE unreachable: ...` line and marks every branch selectable,
+#                               the integration branch excepted. See _ss_config_candidates' own
+#                               comment for the two facts shapes.
+#   config set [--stack-target <remote>/<branch>|none] [--pr-target <remote>/<branch>|none]
+#              [--pr-source <work-ref|stack>]   Writes changed answers into the top-level
+#                               `landing_lines` member of .claude-extensions.json at the project
+#                               root -- the store `reconcile` and the command's target resolution
+#                               read -- as a verified text splice that changes no other byte of
+#                               the file. An omitted flag keeps what is declared; `none` leaves
+#                               that mode undeclared. Prints `CONFIG written path=<path>` or
+#                               `CONFIG unchanged`, then `config get`'s output. Refuses 46, 47,
+#                               48 and 2 by name, each writing nothing. Commits nothing: the
+#                               caller commits the file by path.
 #
-# Every subcommand except `reconcile`, `landing-mode` and `series-find` takes a CANDIDATE-DOCUMENT input: a positional path, or
+# Every subcommand except `reconcile`, `landing-mode`, `series-find` and `config` takes a CANDIDATE-DOCUMENT input: a positional path, or
 # `-` to read the series document from stdin. `reconcile` alone takes no document argument at
 # all -- it globs every durable document itself (see its own entry above). This is deliberately
 # NOT the durable series path
@@ -492,6 +526,8 @@
 # at specs/.orchestration/slices/<series id>/<id>.md -- this script never writes outside that
 # directory and the durable series-document path a caller gives it, and the only deletion it
 # ever performs (abandon) is confined to that same document path plus the local refs it records.
+# `config set` is the one write to a file this script does not own: it replaces the
+# `landing_lines` member of .claude-extensions.json and leaves every other byte as it was.
 #
 # USAGE
 # -----
@@ -502,12 +538,21 @@
 #   slice-series.sh status <document-path|->
 #   slice-series.sh defer <document-path> <id> [--clear]
 #   slice-series.sh abandon <document-path>
+#   slice-series.sh reconcile
+#   slice-series.sh merge-up <document-path>
+#   slice-series.sh landing-mode {get|set} [pr|squash] [--work-ref <ref> --target <remote>/<branch>]
+#   slice-series.sh series-find --work-ref <ref> --target <remote>/<branch>
+#   slice-series.sh config get [--mode <pr|stack>]
+#   slice-series.sh config candidates --remote <remote> [--forge <github|gitlab>] [--facts <path|->]
+#   slice-series.sh config set [--stack-target <remote>/<branch>|none]
+#                              [--pr-target <remote>/<branch>|none] [--pr-source <work-ref|stack>]
 #
 # EXIT CODES
 # ----------
 #   0   success
-#   2   usage_error                no subcommand, an unknown subcommand, or a missing document
-#                                   argument
+#   2   usage_error                no subcommand, an unknown subcommand, a missing document
+#                                   argument, or a `landing-mode`/`config` argument that is not
+#                                   one of the accepted values
 #  10   document_invalid            the candidate document is not a JSON object, or is missing
 #                                   a required top-level key
 #  11   document_unreadable         the candidate document path does not exist (or stdin could
@@ -613,6 +658,20 @@
 #                                   source.remote/source.branch/source.commit resolve to no
 #                                   commit. The promoted counterpart of 21: for such a document
 #                                   the source, not the work ref, is where content is read.
+#  46   stack_target_is_integration_branch   `config set --stack-target` named the declared
+#                                   integration_branch. Stack mode moves the local ref of its
+#                                   target, which `build` refuses (42) while that branch is
+#                                   checked out -- and the integration branch is the only
+#                                   checkout /slice admits. Writes nothing.
+#  47   pr_target_is_its_source    `config set` would leave the pr line taking its commits from
+#                                   itself: its source is the stack line and both modes name the
+#                                   same line. Writes nothing.
+#  48   declaration_unwritable     `config set` cannot write the declaration: no
+#                                   .claude-extensions.json at the project root, it is not a JSON
+#                                   object, it is a symbolic link, python3 or the declaration
+#                                   reader is absent, a check of the spliced result failed, or
+#                                   the file changed while the write was prepared. Writes
+#                                   nothing.
 #
 # REFUSAL CONVENTION (decision: one named reason, one exit code, per class above)
 # -----------------------------------------------------------------------------------
@@ -656,6 +715,9 @@ ss_usage() {
   echo "       $0 merge-up <document-path>" >&2
   echo "       $0 landing-mode {get|set} [pr|squash] [--work-ref <ref> --target <remote>/<branch>]" >&2
   echo "       $0 series-find --work-ref <ref> --target <remote>/<branch>" >&2
+  echo "       $0 config get [--mode <pr|stack>]" >&2
+  echo "       $0 config candidates --remote <remote> [--forge <github|gitlab>] [--facts <path|->]" >&2
+  echo "       $0 config set [--stack-target <remote>/<branch>|none] [--pr-target <remote>/<branch>|none] [--pr-source <work-ref|stack>]" >&2
   exit 2
 }
 
@@ -4319,13 +4381,12 @@ SS_LANDING_MODE_RECORD="specs/.orchestration/slice-landing-mode.json"
 # touching `.lines`, so no existing record bricks and no migration pass is required.
 #
 # `get --work-ref <ref> --target <remote>/<branch>` resolves in this order, printing one line
-# `mode=<pr|squash> source=<last-used|declared|last-used-legacy|default>`:
-#   1. `.lines["<ref>|<remote>/<branch>"]` in SS_LANDING_MODE_RECORD -- `source=last-used`.
-#   2. The declared line's own `mode` from the `landing_lines` repo-level declaration (Phase 2's
-#      `batch_admission_landing_lines`) -- `source=declared`. Phase 1 wires this step as a
-#      documented hole only: the declaration reader does not exist yet, so this branch never
-#      fires here and falls through to step 3; Phase 4's `ss_cmd_reconcile` is the first actual
-#      caller of the full four-step order.
+# `mode=<pr|squash> source=<declared|last-used|last-used-legacy|default>`:
+#   1. The declared line's own `mode` -- the `landing_lines` entry whose `remote` and `branch`
+#      equal the target's halves, read through `batch_admission_landing_lines` --
+#      `source=declared`. A declared line outranks every record below it: the declaration is
+#      the repository's stated answer, the record only what was typed last.
+#   2. `.lines["<ref>|<remote>/<branch>"]` in SS_LANDING_MODE_RECORD -- `source=last-used`.
 #   3. The legacy top-level `.mode` key -- `source=last-used-legacy`.
 #   4. `pr` -- `source=default`.
 # Never refuses and never writes, degrading to `mode=pr source=default` on any absent/unreadable/
@@ -4387,21 +4448,32 @@ ss_cmd_landing_mode() {
       line_key="${work_ref}|${target}"
       local doc="" resolved="" source=""
       doc="$(ss_lm_read_doc)"
-      resolved="$(printf '%s' "$doc" | jq -r --arg k "$line_key" '.lines[$k] // empty' 2>/dev/null)"
-      case "$resolved" in
-      pr) source="last-used" ;;
-      squash | stack)
-        resolved="squash"
-        source="last-used"
-        ;;
-      *)
-        resolved=""
-        ;;
-      esac
+      # Step 1: the declared line whose remote and branch are this target's own halves, split
+      # on the FIRST `/` as `series-find` splits them. The reader's `mode` is the first member
+      # of the line's declared list, already canonical.
+      if _ss_config_load_lib; then
+        local declared_lines=""
+        declared_lines="$(batch_admission_landing_lines . 2>/dev/null)"
+        resolved="$(printf '%s' "${declared_lines:-[]}" | jq -r --arg r "${target%%/*}" --arg b "${target#*/}" '
+          (map(select((.remote // "") == $r and .branch == $b)) | .[0].mode) // empty' 2>/dev/null)"
+        case "$resolved" in
+        pr | squash) source="declared" ;;
+        *) resolved="" ;;
+        esac
+      fi
+      # Step 2: this line's own last-used record.
       if [ -z "$resolved" ]; then
-        # Step 2 (source=declared) is a documented hole in this phase -- see this function's own
-        # header comment. Phase 4 wires the actual `landing_lines` declaration lookup here.
-        :
+        resolved="$(printf '%s' "$doc" | jq -r --arg k "$line_key" '.lines[$k] // empty' 2>/dev/null)"
+        case "$resolved" in
+        pr) source="last-used" ;;
+        squash | stack)
+          resolved="squash"
+          source="last-used"
+          ;;
+        *)
+          resolved=""
+          ;;
+        esac
       fi
       if [ -z "$resolved" ]; then
         local legacy=""
@@ -4486,6 +4558,681 @@ ss_cmd_landing_mode() {
   esac
 }
 
+# SS_DECLARATION_FILE -- the repository's own declaration file, CWD-relative (the project root
+# this script already changed into). `config set` rewrites exactly one member of it,
+# `landing_lines`, and no other byte; every other subcommand only reads it, through the readers
+# in lib/batch-admission-lib.sh.
+SS_DECLARATION_FILE=".claude-extensions.json"
+
+# _ss_config_load_lib -- sources the declaration readers `reconcile` already uses. Returns
+# non-zero when the library or its landing-line reader is unavailable, which every reading
+# caller treats as "nothing declared".
+_ss_config_load_lib() {
+  # shellcheck source=lib/batch-admission-lib.sh disable=SC1091
+  source "${SCRIPT_DIR}/lib/batch-admission-lib.sh" 2>/dev/null || return 1
+  declare -F batch_admission_landing_lines >/dev/null 2>&1 || return 1
+  declare -F batch_admission_integration_branch >/dev/null 2>&1 || return 1
+  return 0
+}
+
+# _ss_config_mode_line <lines_json> <pr|stack> <integration_branch> -- prints the one CONFIG
+# line for a mode, read from the reader's normalized echo (`modes` carries the stored value
+# `squash` for the stack mode):
+#   CONFIG mode=stack state=declared target=<remote>/<branch> line=<id> source=<integration branch|undeclared>
+#   CONFIG mode=pr state=declared target=<remote>/<branch> line=<id> source=<work-ref|line:<id>>
+#   CONFIG mode=<pr|stack> state=undeclared
+#   CONFIG mode=<pr|stack> state=ambiguous lines=<id>,<id>
+# `declared` means exactly one declared line lists the mode; `ambiguous`, two or more. A stack
+# line's source is never declared per line: it is the repository's integration branch, the only
+# branch /slice admits. A pr line's `source` is reported as declared and is not resolved here
+# (`source=invalid` for a value that is not a string); the command's own target resolution owns
+# the refusals for a source naming no line.
+_ss_config_mode_line() {
+  local cfg_lines="$1" mode="$2" integ="$3" stored="$2"
+  [ "$mode" = "stack" ] && stored="squash"
+  printf '%s' "$cfg_lines" | jq -r --arg m "$mode" --arg s "$stored" --arg ib "$integ" '
+    [.[] | select(.modes | index($s))] as $hit
+    | if ($hit | length) == 0 then "CONFIG mode=\($m) state=undeclared"
+      elif ($hit | length) > 1
+      then "CONFIG mode=\($m) state=ambiguous lines=\($hit | map(.id) | join(","))"
+      else $hit[0] as $e
+        | (if $m == "stack" then (if $ib == "" then "undeclared" else $ib end)
+           elif ($e | has("source") | not) then "work-ref"
+           elif ($e.source | type) == "string" then "line:" + $e.source
+           else "invalid" end) as $src
+        | "CONFIG mode=\($m) state=declared target=\($e.remote // "")/\($e.branch) line=\($e.id) source=\($src)"
+      end' 2>/dev/null
+}
+
+# _ss_config_left_behind <lines_json> <only_mode|""> -- the left-behind report shared by
+# `config get` and `config set`. For every series document under specs/.orchestration/slices/
+# with fewer merged slices than total, prints
+#   SERIES <series_id> mode=<pr|stack> target=<remote>/<branch> left_behind=yes
+# when that series' own mode is declared on exactly one line and the series does not sit on the
+# declared pair: its target is not the mode's declared target, or (pr only) the line it takes
+# its commits from is not the one the declared pr line names -- a series recording a source the
+# line does not name, or one cut from the work ref against a line that names a source. A
+# mode that is undeclared or ambiguous leaves nothing behind. An unreadable or malformed
+# document is skipped, never refused, as `series-find` skips it. A series keeps its recorded
+# target and mode whatever is declared: this report names it and changes nothing.
+_ss_config_left_behind() {
+  local cfg_lines="$1" only="$2"
+  local -a doc_files=()
+  shopt -s nullglob
+  doc_files=(specs/.orchestration/slices/*.json)
+  shopt -u nullglob
+  local f
+  for f in "${doc_files[@]}"; do
+    [ -f "$f" ] || continue
+    jq -r --argjson lines "$cfg_lines" --arg only "$only" '
+      if type != "object" then empty
+      else
+        (.landing_mode // "pr") as $lm
+        | (if $lm == "squash" or $lm == "stack" then "stack" else "pr" end) as $m
+        | (if $m == "stack" then "squash" else "pr" end) as $s
+        | ((.slices // []) | length) as $total
+        | ([(.slices // [])[] | select(.state == "merged")] | length) as $merged
+        | [$lines[] | select(.modes | index($s))] as $hit
+        | "\(.target.remote // "")/\(.target.branch // "")" as $t
+        | (if (.source | type) == "object" then (.source.line // "") else null end) as $ds
+        | if ($only != "" and $only != $m) or ($merged >= $total) or (($hit | length) != 1)
+          then empty
+          else $hit[0] as $e
+            | (if ($e.source | type) == "string" then $e.source else null end) as $es
+            | (($m == "pr")
+               and ((($ds == null) != ($es == null))
+                    or ($ds != null and $es != null and $ds != "" and $ds != $es))) as $moved
+            | if ($t != "\($e.remote // "")/\($e.branch)") or $moved
+              then "SERIES \(.series_id // "") mode=\($m) target=\($t) left_behind=yes"
+              else empty end
+          end
+      end' "$f" 2>/dev/null || true
+  done
+}
+
+# _ss_config_report <only_mode|""> -- the read direction's whole output: one CONFIG line per
+# mode (stack first, then pr), then the left-behind lines.
+_ss_config_report() {
+  local only="$1" cfg_lines="" integ=""
+  if _ss_config_load_lib; then
+    cfg_lines="$(batch_admission_landing_lines .)"
+    integ="$(batch_admission_integration_branch .)"
+  fi
+  [ -n "$cfg_lines" ] || cfg_lines="[]"
+  local m
+  for m in stack pr; do
+    [ -z "$only" ] || [ "$only" = "$m" ] || continue
+    _ss_config_mode_line "$cfg_lines" "$m" "$integ"
+  done
+  _ss_config_left_behind "$cfg_lines" "$only"
+}
+
+# _ss_config_get [--mode <pr|stack>] -- read-only, exit 0.
+_ss_config_get() {
+  local only=""
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+    --mode)
+      shift
+      [ "$#" -ge 1 ] || ss_usage
+      only="$1"
+      shift
+      ;;
+    *)
+      ss_usage
+      ;;
+    esac
+  done
+  case "$only" in
+  "" | pr | stack) ;;
+  *) ss_refuse 2 usage_error "config get --mode requires pr or stack; got: ${only}" ;;
+  esac
+  _ss_config_report "$only"
+}
+
+# _ss_config_candidates --remote <remote> [--forge <github|gitlab>] [--facts <path|->] --
+# read-only. Lists the remote-tracking branches of <remote> (the local branches when <remote>
+# is the empty string; never `HEAD`, never `slice/*`), each marked from a forge answer this
+# script is HANDED: it performs no forge call of its own, so the caller makes the one read and
+# passes the raw body as --facts. Prints one FORGE line, then one line per branch:
+#   FORGE <github|gitlab> permission=<word>
+#   BRANCH <name> protection=<none|protected|unknown> stack=<ok|no:<reason>> serves=<stack|pr|stack,pr|->
+# `stack=` says whether the branch can be offered as the --stack target; the reasons, in the
+# order they are tested, are `integration-branch` (the declared integration_branch: stack mode
+# moves the local ref of its target, which `build` refuses while that branch is checked out),
+# `no-push-permission` (the operator's permission on the repository does not include pushing)
+# and `no-direct-push` (the branch's protection does not let the operator push to it directly).
+# `serves=` is what the declared lines already assign to the branch.
+#
+# THE FACTS SHAPES, one per forge:
+#   github  The body of one GraphQL read, confirmed against a live repository:
+#             {"data": {"repository": {"viewerPermission": "<ADMIN|MAINTAIN|WRITE|TRIAGE|READ>",
+#               "refs": {"nodes": [{"name": "<branch>", "refUpdateRule": null | {
+#                 "viewerCanPush": <bool>, "requiredApprovingReviewCount": <int|null>,
+#                 "requiredStatusCheckContexts": [<string>...]}}]}}}}
+#           A null `refUpdateRule` is an unprotected branch. A present rule is "no direct push"
+#           when `viewerCanPush` is false, `requiredApprovingReviewCount` is not null, or
+#           `requiredStatusCheckContexts` is non-empty. READ and TRIAGE cannot push.
+#   gitlab  One object the caller joins from two reads: {"project": <the project object>,
+#           "branches": [<a branch object>...]}. Read from it: the larger of
+#           `permissions.project_access.access_level` and `permissions.group_access.access_level`
+#           (below 30 cannot push), and per branch `protected` and `can_push`. These field names
+#           follow the forge's published API and were not confirmed against a live instance.
+# FAIL-OPEN: no facts, empty facts, facts that do not parse, or an answer lacking its forge's
+# shape (an error body included) print exactly one line in place of the FORGE line --
+#   FORGE unreachable: permission and protection are unknown; every branch is selectable
+# -- and every branch is `protection=unknown stack=ok`, the integration-branch rule excepted. A
+# branch the answer does not mention is `protection=unknown`, and any field absent from an
+# answer of the right shape reads as unknown, which never withholds a branch. The marks decide
+# what a question offers and nothing else: `config set` consults none of this.
+_ss_config_candidates() {
+  local remote="" remote_given="" forge="" facts_arg=""
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+    --remote)
+      shift
+      [ "$#" -ge 1 ] || ss_usage
+      remote="$1"
+      remote_given="1"
+      shift
+      ;;
+    --forge)
+      shift
+      [ "$#" -ge 1 ] || ss_usage
+      forge="$1"
+      shift
+      ;;
+    --facts)
+      shift
+      [ "$#" -ge 1 ] || ss_usage
+      facts_arg="$1"
+      shift
+      ;;
+    *)
+      ss_usage
+      ;;
+    esac
+  done
+  [ -n "$remote_given" ] || ss_usage
+  case "$forge" in
+  "" | github | gitlab) ;;
+  *) ss_refuse 2 usage_error "config candidates --forge requires github or gitlab; got: ${forge}" ;;
+  esac
+
+  local facts=""
+  if [ "$facts_arg" = "-" ]; then
+    facts="$(cat 2>/dev/null || true)"
+  elif [ -n "$facts_arg" ] && [ -f "$facts_arg" ]; then
+    facts="$(cat "$facts_arg" 2>/dev/null || true)"
+  fi
+
+  # verdict -- {forge, permission, pushes, branches: {<name>: {protection, direct}}}, or empty
+  # for every unreachable shape (jq prints nothing for input that does not parse).
+  local verdict=""
+  verdict="$(printf '%s' "$facts" | jq -c --arg forge "$forge" '
+    def github:
+      .data.repository as $r
+      | if ($r | type) != "object" then empty
+        elif ($r.viewerPermission | type) != "string" then empty
+        elif ($r.refs | type) != "object" or ($r.refs.nodes | type) != "array" then empty
+        else {forge: "github",
+              permission: ($r.viewerPermission | ascii_downcase),
+              pushes: ($r.viewerPermission as $p | ["READ", "TRIAGE"] | index($p) == null),
+              branches: ([$r.refs.nodes[]
+                | select(type == "object" and (.name | type) == "string")
+                | {key: .name,
+                   value: (.refUpdateRule as $u
+                     | if ($u | type) != "object" then {protection: "none", direct: true}
+                       else {protection: "protected",
+                             direct: ((($u.viewerCanPush == false)
+                                       or ($u.requiredApprovingReviewCount != null)
+                                       or ((($u.requiredStatusCheckContexts // []) | length) > 0))
+                                      | not)}
+                       end)}] | from_entries)}
+        end;
+    def gitlab:
+      if (.project | type) != "object" or (.branches | type) != "array" then empty
+      else (.project.permissions | if type == "object" then . else {} end) as $perm
+        | ([$perm.project_access, $perm.group_access]
+           | map(select(type == "object") | .access_level | select(type == "number"))
+           | max) as $lvl
+        | {forge: "gitlab",
+           permission: (if $lvl == null then "unknown" elif $lvl >= 50 then "owner"
+                        elif $lvl >= 40 then "maintainer" elif $lvl >= 30 then "developer"
+                        elif $lvl >= 20 then "reporter" elif $lvl >= 10 then "guest"
+                        else "none" end),
+           pushes: (if $lvl == null then true else $lvl >= 30 end),
+           branches: ([.branches[]
+             | select(type == "object" and (.name | type) == "string")
+             | {key: .name,
+                value: {protection: (if .protected == true then "protected"
+                                     elif .protected == false then "none" else "unknown" end),
+                        direct: (.can_push != false)}}] | from_entries)}
+      end;
+    if type != "object" then empty
+    elif $forge == "github" then github
+    elif $forge == "gitlab" then gitlab
+    else (github // gitlab) end' 2>/dev/null)" || verdict=""
+
+  if [ -z "$verdict" ]; then
+    echo "FORGE unreachable: permission and protection are unknown; every branch is selectable"
+    verdict='{"pushes": true, "branches": {}}'
+  else
+    printf '%s' "$verdict" | jq -r '"FORGE \(.forge) permission=\(.permission)"'
+  fi
+
+  local cfg_lines="" integ=""
+  if _ss_config_load_lib; then
+    cfg_lines="$(batch_admission_landing_lines . 2>/dev/null)"
+    integ="$(batch_admission_integration_branch .)"
+  fi
+  [ -n "$cfg_lines" ] || cfg_lines="[]"
+
+  local prefix="refs/remotes/${remote}/"
+  [ -n "$remote" ] || prefix="refs/heads/"
+  git for-each-ref --format='%(refname)' "$prefix" 2>/dev/null \
+    | jq -R -r --arg prefix "$prefix" --arg remote "$remote" --arg ib "$integ" \
+      --argjson v "$verdict" --argjson lines "$cfg_lines" '
+      select(startswith($prefix)) | .[($prefix | length):] as $b
+      | select($b != "" and $b != "HEAD" and ($b | startswith("slice/") | not))
+      | ($v.branches[$b] // null) as $f
+      | (if $f == null then "unknown" else $f.protection end) as $prot
+      | (if $ib != "" and $b == $ib then "no:integration-branch"
+         elif ($v.pushes | not) then "no:no-push-permission"
+         elif ($f != null and ($f.direct | not)) then "no:no-direct-push"
+         else "ok" end) as $stack
+      | ([$lines[] | select((.remote // "") == $remote and .branch == $b) | .modes[]
+          | if . == "squash" then "stack" else . end]) as $ms
+      | ([("stack", "pr") | select(. as $m | $ms | index($m))] | join(",")) as $serves
+      | "BRANCH \($b) protection=\($prot) stack=\($stack) serves=\(if $serves == "" then "-" else $serves end)"'
+}
+
+# _ss_config_parse_target <flag> <value> -- echoes "none", or `{"remote": ..., "branch": ...}`
+# for a `<remote>/<branch>` value split on the FIRST `/`, as `series-find` splits it (a remote
+# name never contains one; a branch name may; the remote half may be empty). Echoes nothing for
+# a value with no `/` or an empty branch half, which the caller refuses.
+_ss_config_parse_target() {
+  local value="$1"
+  case "$value" in
+  none)
+    printf '"none"'
+    ;;
+  */?*)
+    jq -c -n --arg r "${value%%/*}" --arg b "${value#*/}" '{remote: $r, branch: $b}'
+    ;;
+  esac
+}
+
+# _ss_config_write <new_array_json> -- replaces the top-level `landing_lines` member of
+# SS_DECLARATION_FILE with <new_array_json>, or inserts the member first in the object when the
+# file declares none, changing no other byte. A text splice, never a whole-file rewrite: a
+# rewrite through a JSON printer would reflow every unrelated key of a file other tools own.
+#
+# The member's span is found by a real JSON tokenizer (python3's json.JSONDecoder.raw_decode,
+# walked over the top-level members), not by line shape, so any layout is located correctly.
+# The new value is laid out as the file is: one entry per line under the member's own
+# indentation when the member starts a line, on one line otherwise.
+#
+# Nothing is renamed over the file until all of these hold, and any failure refuses (48) with
+# the file untouched:
+#   1. the spliced result parses as a JSON object;
+#   2. it equals the original with `.landing_lines` assigned by jq, compared key-sorted -- so
+#      the splice changed that member and nothing else;
+#   3. the declaration reader echoes every new entry from the result and warns about none;
+#   4. the file still holds the bytes the splice was computed from.
+_ss_config_write() {
+  local new="$1" f="$SS_DECLARATION_FILE"
+  command -v python3 >/dev/null 2>&1 \
+    || ss_refuse 48 declaration_unwritable "python3 is not on PATH; ${f} is rewritten in place by a python3 tokenizer walk and by nothing else"
+
+  local work="" tmp=""
+  work="$(mktemp -d 2>/dev/null)" || ss_refuse 48 declaration_unwritable "could not create a scratch directory"
+  tmp="$(mktemp "./${f}.XXXXXX" 2>/dev/null)" || {
+    rm -rf "$work"
+    ss_refuse 48 declaration_unwritable "could not create a temporary file beside ${f}"
+  }
+  # The temporary file takes the declaration's own permission bits before it takes its content.
+  cp -p "$f" "$tmp" 2>/dev/null
+
+  # _ss_config_write_fail <message> -- removes both scratch paths, then refuses 48.
+  _ss_config_write_fail() {
+    rm -f "$tmp"
+    rm -rf "$work"
+    ss_refuse 48 declaration_unwritable "$1"
+  }
+
+  local snap="${work}/original"
+  if ! python3 - "$f" "$new" "$tmp" "$snap" <<'SS_CONFIG_SPLICE'; then
+import json
+import sys
+
+path, new_text, out_path, snap_path = sys.argv[1:5]
+
+try:
+    with open(path, "rb") as handle:
+        data = handle.read()
+    with open(snap_path, "wb") as handle:
+        handle.write(data)
+    text = data.decode("utf-8")
+    new = json.loads(new_text)
+    decoder = json.JSONDecoder()
+    blank = " \t\r\n"
+
+    def skip(pos):
+        while pos < len(text) and text[pos] in blank:
+            pos += 1
+        return pos
+
+    start = skip(0)
+    if text[start] != "{":
+        sys.exit(3)
+    members = []
+    pos = skip(start + 1)
+    if text[pos] == "}":
+        close = pos
+    else:
+        while True:
+            key, after_key = decoder.raw_decode(text, pos)
+            if not isinstance(key, str):
+                sys.exit(3)
+            colon = skip(after_key)
+            if text[colon] != ":":
+                sys.exit(3)
+            value_start = skip(colon + 1)
+            _, value_end = decoder.raw_decode(text, value_start)
+            members.append((key, pos, value_start, value_end))
+            nxt = skip(value_end)
+            if text[nxt] == ",":
+                pos = skip(nxt + 1)
+            elif text[nxt] == "}":
+                close = nxt
+                break
+            else:
+                sys.exit(3)
+    if skip(close + 1) != len(text):
+        sys.exit(3)
+
+    def line_indent(at):
+        # The blank run between the previous newline and `at`, or None when `at` does not
+        # start its line.
+        newline = text.rfind("\n", 0, at)
+        if newline < 0:
+            return None
+        lead = text[newline + 1:at]
+        return lead if lead.strip(" \t") == "" else None
+
+    def entry_text(entry):
+        if not isinstance(entry, dict) or not entry:
+            return json.dumps(entry, ensure_ascii=False)
+        pairs = ", ".join(
+            json.dumps(k, ensure_ascii=False) + ": " + json.dumps(v, ensure_ascii=False)
+            for k, v in entry.items()
+        )
+        return "{ " + pairs + " }"
+
+    def value_text(indent):
+        if not new:
+            return "[]"
+        if indent is None:
+            return json.dumps(new, ensure_ascii=False, separators=(",", ":"))
+        unit = indent if indent else "  "
+        rows = ",\n".join(indent + unit + entry_text(e) for e in new)
+        return "[\n" + rows + "\n" + indent + "]"
+
+    hits = [m for m in members if m[0] == "landing_lines"]
+    if hits:
+        _, key_start, value_start, value_end = hits[-1]
+        out = text[:value_start] + value_text(line_indent(key_start)) + text[value_end:]
+    elif members:
+        key_start = members[0][1]
+        lead = text[start + 1:key_start]
+        indent = line_indent(key_start)
+        if indent is None:
+            member = '"landing_lines":' + value_text(None) + ","
+        else:
+            member = '"landing_lines": ' + value_text(indent) + ","
+        out = text[:key_start] + member + lead + text[key_start:]
+    else:
+        out = text[:start + 1] + '"landing_lines":' + value_text(None) + text[start + 1:]
+
+    with open(out_path, "wb") as handle:
+        handle.write(out.encode("utf-8"))
+except SystemExit:
+    raise
+except Exception:
+    sys.exit(3)
+SS_CONFIG_SPLICE
+    _ss_config_write_fail "the top-level object of ${f} could not be walked to locate landing_lines"
+  fi
+
+  jq -e 'type == "object"' "$tmp" >/dev/null 2>&1 \
+    || _ss_config_write_fail "the spliced result does not parse as a JSON object"
+  local want="" got=""
+  want="$(jq -S -c --argjson new "$new" '.landing_lines = $new' "$snap" 2>/dev/null)"
+  got="$(jq -S -c '.' "$tmp" 2>/dev/null)"
+  [ -n "$want" ] && [ "$want" = "$got" ] \
+    || _ss_config_write_fail "the spliced result differs from the original outside landing_lines"
+
+  mkdir -p "${work}/reader"
+  cp "$tmp" "${work}/reader/${f}"
+  local echoed="" want_ids="" got_ids=""
+  echoed="$(batch_admission_landing_lines "${work}/reader" 2>"${work}/reader.err")"
+  if [ -s "${work}/reader.err" ]; then
+    _ss_config_write_fail "the declaration reader would not accept the result: $(head -n 1 "${work}/reader.err")"
+  fi
+  want_ids="$(printf '%s' "$new" | jq -c 'map(.id)' 2>/dev/null)"
+  got_ids="$(printf '%s' "${echoed:-[]}" | jq -c 'map(.id)' 2>/dev/null)"
+  [ -n "$want_ids" ] && [ "$want_ids" = "$got_ids" ] \
+    || _ss_config_write_fail "the declaration reader does not echo every entry of the result"
+
+  cmp -s "$f" "$snap" \
+    || _ss_config_write_fail "${f} changed while the write was being prepared; nothing was written, run it again"
+  mv -f "$tmp" "$f" || _ss_config_write_fail "could not rename the result over ${f}"
+  rm -rf "$work"
+}
+
+# _ss_config_set [--stack-target <remote>/<branch>|none] [--pr-target <remote>/<branch>|none]
+#                [--pr-source <work-ref|stack>] -- the write direction. An omitted flag keeps
+# what is declared for that answer. Refuses by name, each writing nothing:
+#   46 stack_target_is_integration_branch   2 usage_error (see below)
+#   47 pr_target_is_its_source              48 declaration_unwritable
+#
+# THE NEW ARRAY is built from the file's own raw entries, never from the reader's normalized
+# echo, so the reader's derived `modes` key is never written back and an untouched entry stays
+# exactly as it was authored. For each ANSWERED mode: the mode is removed from every entry not
+# on the answered branch, an entry left listing no mode is dropped, and the mode is added to the
+# entry whose `remote` and `branch` equal the answer. An entry that already exists keeps its
+# `id` and every key this step does not set; a line this step creates is `{id, remote, branch,
+# mode}` with the literal `<remote>/<branch>` as its `id` -- the value `reconcile` already
+# records in a milestone's `landed[]` for a target no declared line names, so declaring a line
+# this way orphans no existing entry. `mode` is rewritten only on an entry whose mode set
+# changed: one string, or the list `["stack", "pr"]` when one branch serves both (an entry
+# already spelling the stack mode `squash` keeps that spelling).
+#
+# THE PR SOURCE: `--pr-source stack` sets the pr line's `source` to the stack line's `id`, and
+# refuses 2 unless exactly one line lists each mode once the answers are applied; `work-ref`
+# removes the key. Omitted, the source stays what it is: it travels with the pr mode when the
+# pr target moves to another branch, a `source` equal to the stack line's PREVIOUS `id` follows
+# the stack line to its new `id` (and is removed when no stack line remains), and any other
+# value is kept verbatim.
+_ss_config_set() {
+  local stack_arg="" stack_given="" pr_arg="" pr_given="" src_arg=""
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+    --stack-target)
+      shift
+      [ "$#" -ge 1 ] || ss_usage
+      stack_arg="$1"
+      stack_given="1"
+      shift
+      ;;
+    --pr-target)
+      shift
+      [ "$#" -ge 1 ] || ss_usage
+      pr_arg="$1"
+      pr_given="1"
+      shift
+      ;;
+    --pr-source)
+      shift
+      [ "$#" -ge 1 ] || ss_usage
+      src_arg="$1"
+      shift
+      ;;
+    *)
+      ss_usage
+      ;;
+    esac
+  done
+  if [ -z "$stack_given" ] && [ -z "$pr_given" ] && [ -z "$src_arg" ]; then
+    ss_refuse 2 usage_error "config set requires at least one of --stack-target, --pr-target, --pr-source"
+  fi
+  case "$src_arg" in
+  "" | work-ref | stack) ;;
+  *) ss_refuse 2 usage_error "config set --pr-source requires work-ref or stack; got: ${src_arg}" ;;
+  esac
+
+  local st="null" pt="null"
+  if [ -n "$stack_given" ]; then
+    st="$(_ss_config_parse_target "$stack_arg")"
+    [ -n "$st" ] || ss_refuse 2 usage_error "config set --stack-target requires <remote>/<branch> or none; got: ${stack_arg}"
+  fi
+  if [ -n "$pr_given" ]; then
+    pt="$(_ss_config_parse_target "$pr_arg")"
+    [ -n "$pt" ] || ss_refuse 2 usage_error "config set --pr-target requires <remote>/<branch> or none; got: ${pr_arg}"
+  fi
+
+  local f="$SS_DECLARATION_FILE"
+  [ -f "$f" ] || ss_refuse 48 declaration_unwritable "no ${f} at the project root; the declaration lives in the file a deploy writes and is never created here"
+  [ ! -L "$f" ] || ss_refuse 48 declaration_unwritable "${f} is a symbolic link; the write renames a file over it and would replace the link"
+  jq -e 'type == "object"' "$f" >/dev/null 2>&1 \
+    || ss_refuse 48 declaration_unwritable "${f} is not a JSON object"
+  _ss_config_load_lib \
+    || ss_refuse 48 declaration_unwritable "lib/batch-admission-lib.sh is unavailable; the result cannot be checked against the declaration reader"
+
+  local integ=""
+  integ="$(batch_admission_integration_branch .)"
+  if [ -n "$integ" ] && [ "$st" != "null" ] && [ "$st" != '"none"' ] \
+    && [ "$(printf '%s' "$st" | jq -r '.branch')" = "$integ" ]; then
+    ss_refuse 46 stack_target_is_integration_branch "'${stack_arg}' names the declared integration_branch '${integ}'. --stack moves the local ref of its target, which build refuses while that branch is checked out, and /slice admits no other checkout. Name another line for --stack."
+  fi
+
+  local raw="" result=""
+  raw="$(jq -c 'if (.landing_lines | type) == "array" then .landing_lines else [] end' "$f" 2>/dev/null)"
+  [ -n "$raw" ] || raw="[]"
+  result="$(jq -c -n --argjson raw "$raw" --argjson st "$st" --argjson pt "$pt" --arg ps "$src_arg" '
+    def modes_of:
+      if (.mode | type) == "array" then .mode elif (.mode | type) == "string" then [.mode]
+      else [] end;
+    def lists($m):
+      (type == "object") and (modes_of | any(.[]; . == $m or ($m == "stack" and . == "squash")));
+    def same($a; $b): (($a.remote // "") == ($b.remote // "")) and ($a.branch == $b.branch);
+    def only_one: if length == 1 then .[0] else null end;
+    def set_modes($ws; $wp):
+      (modes_of | map(select(. == "stack" or . == "squash")) | .[0] // "stack") as $sp
+      | [(if $ws then $sp else empty end), (if $wp then "pr" else empty end)] as $ms
+      | .mode = (if ($ms | length) == 1 then $ms[0] else $ms end);
+    def apply($m; $ans):
+      if $ans == null then .
+      else
+        (if $ans == "none" then false
+         else any(.[]; (type == "object") and same(.; $ans)) end) as $exists
+        | map(if type != "object" then .
+              else lists("stack") as $hs | lists("pr") as $hp
+                | (($ans != "none") and same(.; $ans)) as $is
+                | (if $m == "stack" then $is else $hs end) as $ws
+                | (if $m == "pr" then $is else $hp end) as $wp
+                | if ($ws == $hs) and ($wp == $hp) then .
+                  elif ($ws or $wp) then set_modes($ws; $wp)
+                  else empty end
+              end)
+        | if ($ans != "none") and ($exists | not)
+          then . + [{id: "\($ans.remote)/\($ans.branch)", remote: $ans.remote,
+                     branch: $ans.branch, mode: $m}]
+          else . end
+      end;
+    ($raw | map(select(lists("stack"))) | only_one) as $old_stack
+    | ($raw | map(select(lists("pr"))) | only_one) as $old_pr
+    | ($raw | apply("stack"; $st) | apply("pr"; $pt)) as $mid
+    | ($mid | map(select(lists("stack")))) as $ns
+    | ($mid | map(select(lists("pr")))) as $np
+    | ($ns | only_one) as $stack
+    | ($np | only_one) as $pr
+    | ($mid
+       | if ($old_pr != null) and ($pr != null) and (same($old_pr; $pr) | not)
+         then map(if (type == "object") and same(.; $old_pr) then del(.source)
+                  elif (type == "object") and same(.; $pr) and ($old_pr | has("source"))
+                       and (has("source") | not)
+                  then .source = $old_pr.source
+                  else . end)
+         else . end) as $moved
+    | if $ps == "stack" then
+        if $pr == null
+        then {error: "usage", message: "--pr-source stack needs exactly one line listing pr, declared or answered"}
+        elif $stack == null
+        then {error: "usage", message: "--pr-source stack needs exactly one line listing stack, declared or answered"}
+        elif same($pr; $stack) then {error: "same", line: $stack.id}
+        else {lines: ($moved | map(if (type == "object") and same(.; $pr)
+                                   then .source = $stack.id else . end))}
+        end
+      elif $ps == "work-ref" then
+        if ($np | length) > 1
+        then {error: "usage", message: "--pr-source work-ref is ambiguous: more than one line lists pr"}
+        elif $pr == null then {lines: $moved}
+        else {lines: ($moved | map(if (type == "object") and same(.; $pr)
+                                   then del(.source) else . end))}
+        end
+      else
+        ($moved
+         | map(if (type == "object") and ($pr != null) and same(.; $pr) and ($old_stack != null)
+                  and (has("source")) and (.source == $old_stack.id)
+               then (if $stack != null then .source = $stack.id
+                     elif ($ns | length) == 0 then del(.source)
+                     else . end)
+               else . end)) as $out
+        | ($out | map(select(lists("pr"))) | only_one) as $pr_now
+        | if ($pr_now != null) and ($stack != null) and ($pr_now | has("source"))
+             and ($pr_now.source == $stack.id) and same($pr_now; $stack)
+          then {error: "same", line: $stack.id}
+          else {lines: $out} end
+      end' 2>/dev/null)"
+  [ -n "$result" ] || ss_refuse 48 declaration_unwritable "the new landing_lines array could not be computed from ${f}"
+
+  case "$(printf '%s' "$result" | jq -r '.error // ""')" in
+  usage)
+    ss_refuse 2 usage_error "config set: $(printf '%s' "$result" | jq -r '.message')"
+    ;;
+  same)
+    ss_refuse 47 pr_target_is_its_source "the --pr target would be line '$(printf '%s' "$result" | jq -r '.line')', the same line --pr takes its commits from. Name a different --pr target, or pass --pr-source work-ref."
+    ;;
+  esac
+
+  local new=""
+  new="$(printf '%s' "$result" | jq -c '.lines')"
+  if [ "$(printf '%s' "$new" | jq -S -c '.')" = "$(printf '%s' "$raw" | jq -S -c '.')" ]; then
+    echo "CONFIG unchanged"
+  else
+    _ss_config_write "$new"
+    echo "CONFIG written path=${f}"
+  fi
+  _ss_config_report ""
+}
+
+# ss_cmd_config <get|candidates|set> [...] -- where each landing mode draws from and lands, as
+# the repository's `landing_lines` declaration states it. `get` reads the pairs back,
+# `candidates` marks the branches a question may offer, and `set` writes changed answers into
+# the declaration. See each action's own comment above.
+ss_cmd_config() {
+  local action="${1:-}"
+  shift || true
+  case "$action" in
+  get) _ss_config_get "$@" ;;
+  candidates) _ss_config_candidates "$@" ;;
+  set) _ss_config_set "$@" ;;
+  *) ss_refuse 2 usage_error "config requires get, candidates or set; got: ${action}" ;;
+  esac
+}
+
 ss_main() {
   local sub="${1:-}"
   case "$sub" in
@@ -4557,11 +5304,15 @@ ss_main() {
       shift
       ss_cmd_series_find "$@"
       ;;
+    config)
+      shift
+      ss_cmd_config "$@"
+      ;;
     "")
-      ss_refuse 2 usage_error "no subcommand given; expected one of: check, narrow, promote, build, status, defer, abandon, reconcile, landing-mode, series-find, merge-up"
+      ss_refuse 2 usage_error "no subcommand given; expected one of: check, narrow, promote, build, status, defer, abandon, reconcile, landing-mode, series-find, merge-up, config"
       ;;
     *)
-      ss_refuse 2 usage_error "unknown subcommand '${sub}'; expected one of: check, narrow, promote, build, status, defer, abandon, reconcile, landing-mode, series-find, merge-up"
+      ss_refuse 2 usage_error "unknown subcommand '${sub}'; expected one of: check, narrow, promote, build, status, defer, abandon, reconcile, landing-mode, series-find, merge-up, config"
       ;;
   esac
 }

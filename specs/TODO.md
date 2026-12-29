@@ -30,7 +30,7 @@ next_project_number: 940
 
 ### Agent System Git Surface
 
-939 [PLANNED] — Add /slice --config: prompt once for each mode's source and...
+939 [IMPLEMENTING] — Add /slice --config: prompt once for each mode's source and...
 
 ### Cloud Offload
 
@@ -45,7 +45,7 @@ next_project_number: 940
 ## Tasks
 
 ### 939. Add /slice --config: prompt once for each mode's source and target and save them as the declaration
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 938

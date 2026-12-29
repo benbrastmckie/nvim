@@ -1,31 +1,18 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/939_add_slice_config_to_prompt_once_and_save_each_modes_source_and_target/plans/01_slice-config-landing-lines.md",
-      "summary": "Three-phase plan for /slice --config: a config subcommand in slice-series.sh that reads, classifies and writes the landing_lines declaration in place, the command text and four documents, then a redeploy."
-    }
-  ],
-  "next_steps": "Run /orchestrate 939 to execute the plan",
-  "next": {
-    "verdict": "implement",
-    "rationale": "The description is a specification and every code premise was read at b448ac997; the one unverified external fact (forge field names) is carried as a Scope Hypothesis whose failure mode is the task's own fail-open rule.",
-    "evidence": [
-      "All 78 suites the selector returns for the declared paths passed at b448ac997",
-      "verify-deploy.sh --skip-slow --only-gate 3,4,5,13 passed at b448ac997",
-      "validate-artifact.sh plan --strict: 0 warnings"
-    ]
+  "status": "in_progress",
+  "dispatch_seq": 5,
+  "started_at": "2026-12-29T21:26:27Z",
+  "artifacts": [],
+  "partial_progress": {
+    "stage": "initializing",
+    "details": "Implementation agent started; reading plan.",
+    "phases_completed": 0,
+    "phases_total": 3
   },
   "metadata": {
-    "session_id": "sess_1798566211_97c8d2_939",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 8,
-    "dependency_waves": [[1], [2], [3]]
-  },
-  "memory_candidates": [],
-  "dispatch_seq": 4
+    "session_id": "sess_1798566211_97c8d2",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

@@ -5410,6 +5410,501 @@ fi
 rm -rf "$repo"
 
 # =======================================================================
+# CONFIG: `config get | candidates | set` -- where each landing mode draws from and lands, read
+# from and written to the repository's own `landing_lines` declaration.
+# =======================================================================
+
+BRANCH_CFG_LINE="cfgline"
+BRANCH_CFG_REL="cfgrel"
+BRANCH_CFG_OLD="cfgold"
+
+# make_config_repo -- make_repo plus three further local branches to configure lines onto, and
+# a declaration file naming the checked-out branch as the integration branch and declaring no
+# `landing_lines`. The file's other keys are laid out irregularly on purpose: a compact object,
+# an expanded array, mixed indentation, a key order a sorting printer would change, and an
+# escaped non-ASCII character a re-encoding printer would rewrite.
+make_config_repo() {
+  local d
+  d="$(make_repo)"
+  git -C "$d" branch "$BRANCH_CFG_LINE" "$BRANCH_TARGET"
+  git -C "$d" branch "$BRANCH_CFG_REL" "$BRANCH_TARGET"
+  git -C "$d" branch "$BRANCH_CFG_OLD" "$BRANCH_TARGET"
+  cat >"$d/.claude-extensions.json" <<EOF
+{
+    "zeta": {"b":1,"a":[1,2]},
+  "extensions": [
+    "x",
+      "y"
+  ],
+  "alpha": "caf\u00e9 \/ slash",
+    "integration_branch": "${BRANCH_TARGET}"
+}
+EOF
+  printf '%s' "$d"
+}
+
+# cfg_reader <repo> -- runs the declaration reader the way every consumer does. Sets CFG_LINES
+# (its stdout) and CFG_WARN (its stderr; empty means no entry was dropped).
+cfg_reader() {
+  local repo="$1"
+  CFG_LINES="$(bash -c 'source "$1" && batch_admission_landing_lines "$2"' _ \
+    "$LIBDIR/batch-admission-lib.sh" "$repo" 2>"$WORKDIR/cfg-reader.err")"
+  CFG_WARN="$(cat "$WORKDIR/cfg-reader.err" 2>/dev/null || true)"
+}
+
+# cfg_outside_member_unchanged <original> <result> -- 0 when <result> is <original> with one
+# contiguous span inserted at the `"landing_lines"` key, so deleting that span restores the
+# original bytes exactly.
+cfg_outside_member_unchanged() {
+  local orig="$1" res="$2" at extra
+  at="$(grep -b -o '"landing_lines"' "$res" | head -n1 | cut -d: -f1)"
+  [ -n "$at" ] || return 1
+  extra="$(($(wc -c <"$res") - $(wc -c <"$orig")))"
+  [ "$extra" -gt 0 ] || return 1
+  {
+    head -c "$at" "$res"
+    tail -c "+$((at + extra + 1))" "$res"
+  } | cmp -s - "$orig"
+}
+
+# --- get over a repository declaring nothing, and over one with no declaration file ----------
+repo="$(make_config_repo)"
+run_ss "$repo" config get
+if [ "$LAST_CODE" -eq 0 ] \
+  && [ "$LAST_OUT" = "CONFIG mode=stack state=undeclared
+CONFIG mode=pr state=undeclared" ]; then
+  common_test_pass "config get: a repository declaring nothing prints state=undeclared for both modes, stack first"
+else
+  common_test_fail "config get (nothing declared)" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -f "$repo/.claude-extensions.json"
+run_ss "$repo" config get --mode pr
+if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "CONFIG mode=pr state=undeclared" ]; then
+  common_test_pass "config get --mode pr: with no declaration file at all, prints the one line for that mode and exits 0"
+else
+  common_test_fail "config get --mode (no file)" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+run_ss "$repo" config get --mode bogus
+assert_refusal "config get --mode with an unrecognised mode refuses exit 2 usage_error" 2 usage_error
+run_ss "$repo" config
+assert_refusal "config with no action refuses exit 2 usage_error" 2 usage_error
+run_ss "$repo" config set
+assert_refusal "config set with no answer refuses exit 2 usage_error" 2 usage_error
+run_ss "$repo" config set --stack-target noslash
+assert_refusal "config set --stack-target with no <remote>/<branch> shape refuses exit 2 usage_error" 2 usage_error
+rm -rf "$repo"
+
+# --- round trip, one target for both modes ---------------------------------------------------
+repo="$(make_config_repo)"
+cp "$repo/.claude-extensions.json" "$WORKDIR/cfg-orig.json"
+run_ss "$repo" config set --stack-target "/${BRANCH_CFG_LINE}" --pr-target "/${BRANCH_CFG_LINE}" --pr-source work-ref
+cfg_set_out="$LAST_OUT"
+cfg_set_code="$LAST_CODE"
+cfg_reader "$repo"
+if [ "$cfg_set_code" -eq 0 ] \
+  && printf '%s\n' "$cfg_set_out" | head -n1 | grep -qxF "CONFIG written path=.claude-extensions.json" \
+  && [ -z "$CFG_WARN" ] \
+  && [ "$(printf '%s' "$CFG_LINES" | jq -c 'map({id, remote, branch, modes})')" = '[{"id":"/'"$BRANCH_CFG_LINE"'","remote":"","branch":"'"$BRANCH_CFG_LINE"'","modes":["squash","pr"]}]' ] \
+  && [ "$(jq -c '.landing_lines' "$repo/.claude-extensions.json")" = '[{"id":"/'"$BRANCH_CFG_LINE"'","remote":"","branch":"'"$BRANCH_CFG_LINE"'","mode":["stack","pr"]}]' ]; then
+  common_test_pass "config set, one target for both modes: writes ONE entry listing both modes with the literal <remote>/<branch> id, and the reader echoes it with no dropped-entry warning"
+else
+  common_test_fail "config set (one target, both modes)" "exit=${cfg_set_code} out=${cfg_set_out} lines=${CFG_LINES} warn=${CFG_WARN}"
+fi
+
+cfg_want_get="CONFIG mode=stack state=declared target=/${BRANCH_CFG_LINE} line=/${BRANCH_CFG_LINE} source=${BRANCH_TARGET}
+CONFIG mode=pr state=declared target=/${BRANCH_CFG_LINE} line=/${BRANCH_CFG_LINE} source=work-ref"
+run_ss "$repo" config get
+if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "$cfg_want_get" ] \
+  && [ "$(printf '%s\n' "$cfg_set_out" | tail -n +2)" = "$cfg_want_get" ]; then
+  common_test_pass "config get: prints the written pairs back, and set printed the same two lines after its CONFIG written line"
+else
+  common_test_fail "config get after set (one target)" "exit=${LAST_CODE} out=${LAST_OUT} set_out=${cfg_set_out}"
+fi
+
+if cfg_outside_member_unchanged "$WORKDIR/cfg-orig.json" "$repo/.claude-extensions.json"; then
+  common_test_pass "config set, insert into an irregular layout: deleting the inserted member restores the original bytes exactly"
+else
+  common_test_fail "config set insert byte identity (irregular layout)" "$(cat "$repo/.claude-extensions.json")"
+fi
+
+cp "$repo/.claude-extensions.json" "$WORKDIR/cfg-after-first.json"
+run_ss "$repo" config set --stack-target "/${BRANCH_CFG_LINE}" --pr-target "/${BRANCH_CFG_LINE}" --pr-source work-ref
+if [ "$LAST_CODE" -eq 0 ] && [ "$(printf '%s\n' "$LAST_OUT" | head -n1)" = "CONFIG unchanged" ] \
+  && cmp -s "$WORKDIR/cfg-after-first.json" "$repo/.claude-extensions.json"; then
+  common_test_pass "config set: a second identical set prints CONFIG unchanged and leaves the file byte-identical"
+else
+  common_test_fail "config set idempotence (one target)" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+
+# --- round trip, a stack line feeding a pr line, written OVER the declaration above ----------
+run_ss "$repo" config set --stack-target "/${BRANCH_CFG_LINE}" --pr-target "/${BRANCH_CFG_REL}" --pr-source stack
+cfg_set_code="$LAST_CODE"
+cfg_set_out="$LAST_OUT"
+cfg_reader "$repo"
+if [ "$cfg_set_code" -eq 0 ] && [ -z "$CFG_WARN" ] \
+  && [ "$(jq -c '.landing_lines' "$repo/.claude-extensions.json")" = '[{"id":"/'"$BRANCH_CFG_LINE"'","remote":"","branch":"'"$BRANCH_CFG_LINE"'","mode":"stack"},{"id":"/'"$BRANCH_CFG_REL"'","remote":"","branch":"'"$BRANCH_CFG_REL"'","mode":"pr","source":"/'"$BRANCH_CFG_LINE"'"}]' ] \
+  && [ "$(printf '%s' "$CFG_LINES" | jq -c 'map(.modes)')" = '[["squash"],["pr"]]' ]; then
+  common_test_pass "config set, a stack line feeding a pr line: writes two entries, the pr entry naming the stack line's id as its source, accepted by the reader with no warning"
+else
+  common_test_fail "config set (stack line feeding a pr line)" "exit=${cfg_set_code} out=${cfg_set_out} file=$(cat "$repo/.claude-extensions.json") warn=${CFG_WARN}"
+fi
+
+if cfg_outside_member_unchanged "$WORKDIR/cfg-orig.json" "$repo/.claude-extensions.json"; then
+  common_test_pass "config set, replace over an irregular layout: after a second set with different answers every byte outside the member is still the original's"
+else
+  common_test_fail "config set replace byte identity (irregular layout)" "$(cat "$repo/.claude-extensions.json")"
+fi
+
+cfg_want_stack="CONFIG mode=stack state=declared target=/${BRANCH_CFG_LINE} line=/${BRANCH_CFG_LINE} source=${BRANCH_TARGET}"
+cfg_want_pr="CONFIG mode=pr state=declared target=/${BRANCH_CFG_REL} line=/${BRANCH_CFG_REL} source=line:/${BRANCH_CFG_LINE}"
+run_ss "$repo" config get --mode stack
+cfg_get_stack="$LAST_OUT"
+run_ss "$repo" config get --mode pr
+if [ "$cfg_get_stack" = "$cfg_want_stack" ] && [ "$LAST_OUT" = "$cfg_want_pr" ]; then
+  common_test_pass "config get --mode: each mode resolves its target and its source from the declaration alone, one line each -- nothing is left to ask"
+else
+  common_test_fail "config get --mode after set" "stack=[${cfg_get_stack}] pr=[${LAST_OUT}]"
+fi
+
+cp "$repo/.claude-extensions.json" "$WORKDIR/cfg-after-second.json"
+run_ss "$repo" config set --stack-target "/${BRANCH_CFG_LINE}" --pr-target "/${BRANCH_CFG_REL}" --pr-source stack
+if [ "$LAST_CODE" -eq 0 ] && [ "$(printf '%s\n' "$LAST_OUT" | head -n1)" = "CONFIG unchanged" ] \
+  && cmp -s "$WORKDIR/cfg-after-second.json" "$repo/.claude-extensions.json"; then
+  common_test_pass "config set: a second identical set over the two-line declaration prints CONFIG unchanged and leaves the file byte-identical"
+else
+  common_test_fail "config set idempotence (two lines)" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+
+# The pr source follows the stack line when only the stack answer moves, and is dropped with it.
+run_ss "$repo" config set --stack-target "/${BRANCH_CFG_OLD}"
+cfg_follow="$(jq -c '.landing_lines | map({id, mode, source})' "$repo/.claude-extensions.json")"
+run_ss "$repo" config set --stack-target none
+cfg_dropped="$(jq -c '.landing_lines' "$repo/.claude-extensions.json")"
+if [ "$cfg_follow" = '[{"id":"/'"$BRANCH_CFG_REL"'","mode":"pr","source":"/'"$BRANCH_CFG_OLD"'"},{"id":"/'"$BRANCH_CFG_OLD"'","mode":"stack","source":null}]' ] \
+  && [ "$cfg_dropped" = '[{"id":"/'"$BRANCH_CFG_REL"'","remote":"","branch":"'"$BRANCH_CFG_REL"'","mode":"pr"}]' ] \
+  && printf '%s' "$LAST_OUT" | grep -qxF "CONFIG mode=stack state=undeclared"; then
+  common_test_pass "config set: an omitted --pr-source follows the stack line to its new id, and 'none' drops the stack line and the source that named it"
+else
+  common_test_fail "config set source-follows-stack" "follow=${cfg_follow} dropped=${cfg_dropped} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# --- byte identity over a one-line compact file ----------------------------------------------
+repo="$(make_config_repo)"
+printf '{"integration_branch":"%s","extensions":{"a":1}}' "$BRANCH_TARGET" >"$repo/.claude-extensions.json"
+cp "$repo/.claude-extensions.json" "$WORKDIR/cfg-orig.json"
+run_ss "$repo" config set --stack-target "/${BRANCH_CFG_LINE}" --pr-target "/${BRANCH_CFG_REL}" --pr-source stack
+cfg_reader "$repo"
+if [ "$LAST_CODE" -eq 0 ] && [ -z "$CFG_WARN" ] && [ "$(wc -l <"$repo/.claude-extensions.json")" -eq 0 ] \
+  && cfg_outside_member_unchanged "$WORKDIR/cfg-orig.json" "$repo/.claude-extensions.json"; then
+  common_test_pass "config set, insert into a one-line compact file: the member is inserted on that one line and deleting it restores the original bytes"
+else
+  common_test_fail "config set insert byte identity (compact file)" "exit=${LAST_CODE} file=$(cat "$repo/.claude-extensions.json")"
+fi
+run_ss "$repo" config set --pr-target "/${BRANCH_CFG_OLD}"
+if [ "$LAST_CODE" -eq 0 ] && cfg_outside_member_unchanged "$WORKDIR/cfg-orig.json" "$repo/.claude-extensions.json" \
+  && [ "$(jq -c '.landing_lines | map({branch, mode, source})' "$repo/.claude-extensions.json")" = '[{"branch":"'"$BRANCH_CFG_LINE"'","mode":"stack","source":null},{"branch":"'"$BRANCH_CFG_OLD"'","mode":"pr","source":"/'"$BRANCH_CFG_LINE"'"}]' ]; then
+  common_test_pass "config set, replace in a compact file: every byte outside the member is unchanged, and the pr source travels with the pr mode to the new target"
+else
+  common_test_fail "config set replace byte identity (compact file)" "exit=${LAST_CODE} file=$(cat "$repo/.claude-extensions.json")"
+fi
+rm -rf "$repo"
+
+# --- a hand-authored entry survives a set that keeps its branch ------------------------------
+repo="$(make_config_repo)"
+cat >"$repo/.claude-extensions.json" <<EOF
+{
+  "landing_lines": [
+    {"id": "dev", "remote": "", "branch": "${BRANCH_CFG_LINE}", "mode": "squash", "note": "hand written"}
+  ],
+  "other": true
+}
+EOF
+cp "$repo/.claude-extensions.json" "$WORKDIR/cfg-orig.json"
+run_ss "$repo" config set --stack-target "/${BRANCH_CFG_LINE}"
+cfg_keep_out="$(printf '%s\n' "$LAST_OUT" | head -n1)"
+cmp -s "$WORKDIR/cfg-orig.json" "$repo/.claude-extensions.json"
+cfg_keep_same=$?
+run_ss "$repo" config set --pr-target "/${BRANCH_CFG_REL}" --pr-source stack
+cfg_reader "$repo"
+if [ "$cfg_keep_out" = "CONFIG unchanged" ] && [ "$cfg_keep_same" -eq 0 ] && [ "$LAST_CODE" -eq 0 ] && [ -z "$CFG_WARN" ] \
+  && [ "$(jq -c '.landing_lines[0]' "$repo/.claude-extensions.json")" = '{"id":"dev","remote":"","branch":"'"$BRANCH_CFG_LINE"'","mode":"squash","note":"hand written"}' ] \
+  && [ "$(jq -c '.landing_lines[1]' "$repo/.claude-extensions.json")" = '{"id":"/'"$BRANCH_CFG_REL"'","remote":"","branch":"'"$BRANCH_CFG_REL"'","mode":"pr","source":"dev"}' ] \
+  && [ "$(jq -c '.other' "$repo/.claude-extensions.json")" = "true" ] \
+  && [ "$(head -n1 "$repo/.claude-extensions.json")" = "{" ] && [ "$(tail -n2 "$repo/.claude-extensions.json")" = '  "other": true
+}' ] \
+  && ! grep -q '"modes"' "$repo/.claude-extensions.json"; then
+  common_test_pass "config set: a hand-authored entry keeps its own id, its extra key and its mode spelling; the new pr line names that id as its source; the reader's derived modes key is never written back"
+else
+  common_test_fail "config set keeps a hand-authored entry" "keep_out=${cfg_keep_out} same=${cfg_keep_same} exit=${LAST_CODE} file=$(cat "$repo/.claude-extensions.json") warn=${CFG_WARN}"
+fi
+rm -rf "$repo"
+
+# --- refusals: each by name, each writing nothing --------------------------------------------
+repo="$(make_config_repo)"
+run_ss "$repo" config set --stack-target "/${BRANCH_CFG_LINE}" --pr-target "/${BRANCH_CFG_REL}" --pr-source stack
+cp "$repo/.claude-extensions.json" "$WORKDIR/cfg-before.json"
+
+run_ss "$repo" config set --stack-target "/${BRANCH_TARGET}"
+cfg_r46_ok=0
+[ "$LAST_CODE" -eq 46 ] && printf '%s' "$LAST_OUT" | grep -q "REFUSED: slice-series.sh: stack_target_is_integration_branch:" \
+  && cmp -s "$WORKDIR/cfg-before.json" "$repo/.claude-extensions.json" && cfg_r46_ok=1
+if [ "$cfg_r46_ok" -eq 1 ]; then
+  common_test_pass "config set: a --stack target equal to the declared integration branch refuses 46 stack_target_is_integration_branch and leaves the file byte-identical"
+else
+  common_test_fail "config set refusal 46" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+
+run_ss "$repo" config set --pr-target "/${BRANCH_CFG_LINE}"
+cfg_r47a="$LAST_CODE"
+cfg_r47a_out="$LAST_OUT"
+run_ss "$repo" config set --stack-target "/${BRANCH_CFG_REL}" --pr-target "/${BRANCH_CFG_REL}" --pr-source stack
+if [ "$cfg_r47a" -eq 47 ] && printf '%s' "$cfg_r47a_out" | grep -q "REFUSED: slice-series.sh: pr_target_is_its_source:" \
+  && [ "$LAST_CODE" -eq 47 ] && printf '%s' "$LAST_OUT" | grep -q "REFUSED: slice-series.sh: pr_target_is_its_source:" \
+  && cmp -s "$WORKDIR/cfg-before.json" "$repo/.claude-extensions.json"; then
+  common_test_pass "config set: a --pr target equal to its source refuses 47 pr_target_is_its_source -- moved onto the stack line, or answered that way outright -- and leaves the file byte-identical"
+else
+  common_test_fail "config set refusal 47" "a=${cfg_r47a} [${cfg_r47a_out}] b=${LAST_CODE} [${LAST_OUT}]"
+fi
+
+run_ss "$repo" config set --stack-target none --pr-source stack
+cfg_u1="$LAST_CODE"
+if [ "$cfg_u1" -eq 2 ] && printf '%s' "$LAST_OUT" | grep -q "REFUSED: slice-series.sh: usage_error:" \
+  && cmp -s "$WORKDIR/cfg-before.json" "$repo/.claude-extensions.json"; then
+  common_test_pass "config set: --pr-source stack with no stack line declared or answered refuses exit 2 usage_error and writes nothing"
+else
+  common_test_fail "config set --pr-source stack with no stack line" "exit=${cfg_u1} out=${LAST_OUT}"
+fi
+
+printf '[1, 2]\n' >"$repo/.claude-extensions.json"
+run_ss "$repo" config set --pr-target "/${BRANCH_CFG_REL}"
+cfg_r48_shape="$LAST_CODE"
+cfg_r48_shape_file="$(cat "$repo/.claude-extensions.json")"
+rm -f "$repo/.claude-extensions.json"
+run_ss "$repo" config set --pr-target "/${BRANCH_CFG_REL}"
+if [ "$cfg_r48_shape" -eq 48 ] && [ "$cfg_r48_shape_file" = "[1, 2]" ] \
+  && [ "$LAST_CODE" -eq 48 ] && printf '%s' "$LAST_OUT" | grep -q "REFUSED: slice-series.sh: declaration_unwritable:" \
+  && [ ! -e "$repo/.claude-extensions.json" ] \
+  && [ -z "$(find "$repo" -maxdepth 1 -name '.claude-extensions.json.*' -print)" ]; then
+  common_test_pass "config set: a missing declaration file, or one that is not a JSON object, refuses 48 declaration_unwritable; no file is created and no temporary file is left behind"
+else
+  common_test_fail "config set refusal 48" "shape=${cfg_r48_shape} missing=${LAST_CODE} out=${LAST_OUT}"
+fi
+
+# A result the reader would drop an entry from is refused, never written: here a hand-authored
+# entry that is already malformed rides along into the new array.
+cat >"$repo/.claude-extensions.json" <<EOF
+{"landing_lines": [{"id": "", "remote": "", "branch": "${BRANCH_CFG_OLD}", "mode": "pr"}]}
+EOF
+cp "$repo/.claude-extensions.json" "$WORKDIR/cfg-before.json"
+run_ss "$repo" config set --stack-target "/${BRANCH_CFG_LINE}"
+if [ "$LAST_CODE" -eq 48 ] && printf '%s' "$LAST_OUT" | grep -q "the declaration reader would not accept the result" \
+  && cmp -s "$WORKDIR/cfg-before.json" "$repo/.claude-extensions.json" \
+  && [ -z "$(find "$repo" -maxdepth 1 -name '.claude-extensions.json.*' -print)" ]; then
+  common_test_pass "config set: a result the declaration reader would drop an entry from refuses 48 and leaves the file byte-identical"
+else
+  common_test_fail "config set refusal 48 (reader check)" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+
+cat >"$repo/.claude-extensions.json" <<EOF
+{"landing_lines": [
+  {"id": "one", "remote": "", "branch": "${BRANCH_CFG_LINE}", "mode": "pr"},
+  {"id": "two", "remote": "", "branch": "${BRANCH_CFG_REL}", "mode": ["stack", "pr"]}
+]}
+EOF
+run_ss "$repo" config get
+if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "CONFIG mode=stack state=declared target=/${BRANCH_CFG_REL} line=two source=undeclared
+CONFIG mode=pr state=ambiguous lines=one,two" ]; then
+  common_test_pass "config get: two lines listing one mode print state=ambiguous naming both ids, and an undeclared integration branch reads source=undeclared"
+else
+  common_test_fail "config get ambiguous" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# --- candidates: marks from a forge answer the script is handed, never one it fetches --------
+repo="$(make_config_repo)"
+git -C "$repo" branch "slice/s1/a" "$BRANCH_TARGET"
+run_ss "$repo" config set --stack-target "/${BRANCH_CFG_LINE}" --pr-target "/${BRANCH_CFG_REL}" --pr-source stack
+
+cat >"$repo/facts-github.json" <<EOF
+{"data": {"repository": {"viewerPermission": "WRITE", "refs": {"nodes": [
+  {"name": "${BRANCH_CFG_LINE}", "refUpdateRule": null},
+  {"name": "${BRANCH_CFG_REL}", "refUpdateRule": {"viewerCanPush": true, "requiredApprovingReviewCount": 1, "requiredStatusCheckContexts": []}},
+  {"name": "${BRANCH_CFG_OLD}", "refUpdateRule": {"viewerCanPush": true, "requiredApprovingReviewCount": null, "requiredStatusCheckContexts": []}},
+  {"name": "${BRANCH_TARGET}", "refUpdateRule": null}
+]}}}}
+EOF
+run_ss "$repo" config candidates --remote "" --forge github --facts facts-github.json
+if [ "$LAST_CODE" -eq 0 ] \
+  && [ "$(printf '%s\n' "$LAST_OUT" | head -n1)" = "FORGE github permission=write" ] \
+  && printf '%s\n' "$LAST_OUT" | grep -qxF "BRANCH ${BRANCH_CFG_LINE} protection=none stack=ok serves=stack" \
+  && printf '%s\n' "$LAST_OUT" | grep -qxF "BRANCH ${BRANCH_CFG_REL} protection=protected stack=no:no-direct-push serves=pr" \
+  && printf '%s\n' "$LAST_OUT" | grep -qxF "BRANCH ${BRANCH_CFG_OLD} protection=protected stack=ok serves=-" \
+  && printf '%s\n' "$LAST_OUT" | grep -qxF "BRANCH ${BRANCH_TARGET} protection=none stack=no:integration-branch serves=-" \
+  && printf '%s\n' "$LAST_OUT" | grep -qxF "BRANCH ${BRANCH_WORK} protection=unknown stack=ok serves=-" \
+  && ! printf '%s\n' "$LAST_OUT" | grep -q "^BRANCH slice/"; then
+  common_test_pass "config candidates, github answer: an open branch, a protected one the operator cannot push to directly, a protected one they can, the integration branch, a branch the answer does not mention (unknown, selectable) -- and no slice/* branch"
+else
+  common_test_fail "config candidates (github)" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+
+jq '.data.repository.viewerPermission = "READ"' "$repo/facts-github.json" >"$repo/facts-read.json"
+run_ss "$repo" config candidates --remote "" --facts facts-read.json
+if [ "$(printf '%s\n' "$LAST_OUT" | head -n1)" = "FORGE github permission=read" ] \
+  && printf '%s\n' "$LAST_OUT" | grep -qxF "BRANCH ${BRANCH_CFG_LINE} protection=none stack=no:no-push-permission serves=stack" \
+  && printf '%s\n' "$LAST_OUT" | grep -qxF "BRANCH ${BRANCH_TARGET} protection=none stack=no:integration-branch serves=-"; then
+  common_test_pass "config candidates, github answer with read permission: no branch is a --stack target (no-push-permission), the forge detected from the answer's own shape"
+else
+  common_test_fail "config candidates (github, read permission)" "out=${LAST_OUT}"
+fi
+
+cat >"$repo/facts-gitlab.json" <<EOF
+{"project": {"permissions": {"project_access": {"access_level": 30}, "group_access": null}},
+ "branches": [
+  {"name": "${BRANCH_CFG_LINE}", "protected": false, "can_push": true},
+  {"name": "${BRANCH_CFG_REL}", "protected": true, "can_push": false},
+  {"name": "${BRANCH_TARGET}", "protected": true, "can_push": true}
+]}
+EOF
+run_ss "$repo" config candidates --remote "" --forge gitlab --facts - <"$repo/facts-gitlab.json"
+if [ "$LAST_CODE" -eq 0 ] \
+  && [ "$(printf '%s\n' "$LAST_OUT" | head -n1)" = "FORGE gitlab permission=developer" ] \
+  && printf '%s\n' "$LAST_OUT" | grep -qxF "BRANCH ${BRANCH_CFG_LINE} protection=none stack=ok serves=stack" \
+  && printf '%s\n' "$LAST_OUT" | grep -qxF "BRANCH ${BRANCH_CFG_REL} protection=protected stack=no:no-direct-push serves=pr" \
+  && printf '%s\n' "$LAST_OUT" | grep -qxF "BRANCH ${BRANCH_TARGET} protection=protected stack=no:integration-branch serves=-" \
+  && printf '%s\n' "$LAST_OUT" | grep -qxF "BRANCH ${BRANCH_CFG_OLD} protection=unknown stack=ok serves=-"; then
+  common_test_pass "config candidates, gitlab answer on stdin: the same marks from the project's access level and each branch's protected/can_push"
+else
+  common_test_fail "config candidates (gitlab)" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+
+# The unreachable forge: no facts, empty facts, facts that do not parse, an error body, and an
+# answer of the wrong forge's shape. Each prints the ONE line and leaves every branch but the
+# integration branch selectable.
+: >"$repo/facts-empty.json"
+printf 'gh: could not resolve host\n' >"$repo/facts-garbage.json"
+printf '{"message": "Bad credentials", "status": "401"}\n' >"$repo/facts-error.json"
+cfg_unreach_ok=1
+cfg_unreach_detail=""
+for cfg_facts in "" "--facts facts-empty.json" "--facts facts-garbage.json" "--facts facts-error.json" "--facts no-such-file.json" "--forge gitlab --facts facts-github.json"; do
+  # shellcheck disable=SC2086
+  run_ss "$repo" config candidates --remote "" $cfg_facts
+  if [ "$LAST_CODE" -ne 0 ] \
+    || [ "$(printf '%s\n' "$LAST_OUT" | grep -c '^FORGE ')" -ne 1 ] \
+    || [ "$(printf '%s\n' "$LAST_OUT" | head -n1)" != "FORGE unreachable: permission and protection are unknown; every branch is selectable" ] \
+    || [ "$(printf '%s\n' "$LAST_OUT" | grep -c '^BRANCH .* protection=unknown stack=ok ')" -ne 4 ] \
+    || ! printf '%s\n' "$LAST_OUT" | grep -qxF "BRANCH ${BRANCH_TARGET} protection=unknown stack=no:integration-branch serves=-"; then
+    cfg_unreach_ok=0
+    cfg_unreach_detail="${cfg_unreach_detail} [${cfg_facts}] exit=${LAST_CODE} out=${LAST_OUT}"
+  fi
+done
+if [ "$cfg_unreach_ok" -eq 1 ]; then
+  common_test_pass "config candidates, unreachable forge: no facts, empty facts, unparsable facts, an error body, a missing facts file and a wrong-shape answer each print exactly one FORGE unreachable line and leave every branch but the integration branch selectable"
+else
+  common_test_fail "config candidates (unreachable forge)" "$cfg_unreach_detail"
+fi
+
+# A named remote lists that remote's tracking branches only -- never its HEAD pointer.
+git -C "$repo" update-ref "refs/remotes/rem/${BRANCH_CFG_LINE}" "$BRANCH_TARGET"
+git -C "$repo" update-ref "refs/remotes/rem/slice/s1/a" "$BRANCH_TARGET"
+git -C "$repo" symbolic-ref "refs/remotes/rem/HEAD" "refs/remotes/rem/${BRANCH_CFG_LINE}"
+run_ss "$repo" config candidates --remote rem
+if [ "$LAST_CODE" -eq 0 ] && [ "$(printf '%s\n' "$LAST_OUT" | grep -c '^BRANCH ')" -eq 1 ] \
+  && printf '%s\n' "$LAST_OUT" | grep -qxF "BRANCH ${BRANCH_CFG_LINE} protection=unknown stack=ok serves=-"; then
+  common_test_pass "config candidates --remote <name>: lists that remote's tracking branches only -- not its HEAD pointer, not slice/*, and serves= is keyed on the remote too"
+else
+  common_test_fail "config candidates (named remote)" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+run_ss "$repo" config candidates
+cfg_cand_usage="$LAST_CODE"
+run_ss "$repo" config candidates --remote "" --forge bitbucket
+if [ "$cfg_cand_usage" -eq 2 ] && [ "$LAST_CODE" -eq 2 ]; then
+  common_test_pass "config candidates: a missing --remote and an unrecognised --forge each exit 2"
+else
+  common_test_fail "config candidates usage" "no_remote=${cfg_cand_usage} bad_forge=${LAST_CODE}"
+fi
+rm -rf "$repo"
+
+# --- precedence: a declared line outranks a last-used record for the same line ---------------
+repo="$(make_config_repo)"
+run_ss "$repo" landing-mode set --work-ref "$BRANCH_WORK" --target "/${BRANCH_CFG_LINE}" pr
+run_ss "$repo" landing-mode set --work-ref "$BRANCH_WORK" --target "/${BRANCH_CFG_OLD}" squash
+run_ss "$repo" landing-mode get --work-ref "$BRANCH_WORK" --target "/${BRANCH_CFG_LINE}"
+cfg_lm_before="$LAST_OUT"
+run_ss "$repo" config set --stack-target "/${BRANCH_CFG_LINE}"
+run_ss "$repo" landing-mode get --work-ref "$BRANCH_WORK" --target "/${BRANCH_CFG_LINE}"
+cfg_lm_declared="$LAST_OUT"
+run_ss "$repo" landing-mode get --work-ref "$BRANCH_WORK" --target "/${BRANCH_CFG_OLD}"
+cfg_lm_other="$LAST_OUT"
+run_ss "$repo" landing-mode get
+if [ "$cfg_lm_before" = "mode=pr source=last-used" ] \
+  && [ "$cfg_lm_declared" = "mode=squash source=declared" ] \
+  && [ "$cfg_lm_other" = "mode=squash source=last-used" ] \
+  && [ "$LAST_OUT" = "mode=pr source=default" ] \
+  && [ "$(jq -r --arg k "${BRANCH_WORK}|/${BRANCH_CFG_LINE}" '.lines[$k]' "$repo/specs/.orchestration/slice-landing-mode.json")" = "pr" ]; then
+  common_test_pass "landing-mode get, keyed: a declared stack-only line resolves mode=squash source=declared over a last-used record saying pr for the same line; an undeclared line still resolves its own record; the record itself and the bare form are untouched"
+else
+  common_test_fail "landing-mode precedence" "before=[${cfg_lm_before}] declared=[${cfg_lm_declared}] other=[${cfg_lm_other}] bare=[${LAST_OUT}]"
+fi
+rm -rf "$repo"
+
+# --- left behind: an unfinished series off its mode's declared pair is named, never moved ----
+repo="$(make_config_repo)"
+mkdir -p "$repo/specs/.orchestration/slices"
+base_doc | jq --arg b "$BRANCH_CFG_OLD" '.series_id = "lb_open" | .target.branch = $b' \
+  >"$repo/specs/.orchestration/slices/lb_open.json"
+base_doc | jq --arg b "$BRANCH_CFG_OLD" '.series_id = "lb_done" | .target.branch = $b | .slices |= map(.state = "merged")' \
+  >"$repo/specs/.orchestration/slices/lb_done.json"
+base_doc | jq --arg b "$BRANCH_CFG_OLD" '.series_id = "lb_stack" | .target.branch = $b | .landing_mode = "squash"' \
+  >"$repo/specs/.orchestration/slices/lb_stack.json"
+printf 'not json' >"$repo/specs/.orchestration/slices/lb_broken.json"
+cp "$repo/specs/.orchestration/slices/lb_open.json" "$WORKDIR/cfg-lb-open.json"
+
+run_ss "$repo" config get
+cfg_lb_undeclared="$(printf '%s\n' "$LAST_OUT" | grep -c '^SERIES ' || true)"
+run_ss "$repo" config set --pr-target "/${BRANCH_CFG_OLD}" --pr-source work-ref
+cfg_lb_on_pair="$(printf '%s\n' "$LAST_OUT" | grep -c '^SERIES ' || true)"
+run_ss "$repo" config set --pr-target "/${BRANCH_CFG_REL}"
+cfg_lb_set_out="$LAST_OUT"
+run_ss "$repo" config get
+cfg_lb_get_out="$LAST_OUT"
+run_ss "$repo" config get --mode stack
+cfg_lb_line="SERIES lb_open mode=pr target=/${BRANCH_CFG_OLD} left_behind=yes"
+if [ "$cfg_lb_undeclared" -eq 0 ] && [ "$cfg_lb_on_pair" -eq 0 ] \
+  && [ "$(printf '%s\n' "$cfg_lb_set_out" | grep '^SERIES ')" = "$cfg_lb_line" ] \
+  && [ "$(printf '%s\n' "$cfg_lb_get_out" | grep '^SERIES ')" = "$cfg_lb_line" ] \
+  && ! printf '%s\n' "$LAST_OUT" | grep -q '^SERIES ' \
+  && cmp -s "$WORKDIR/cfg-lb-open.json" "$repo/specs/.orchestration/slices/lb_open.json"; then
+  common_test_pass "left behind: an unfinished pr series on the old target is named by set and by get once the pr pair moves -- not while the mode is undeclared, not while it sits on the pair; a fully merged series, a series of the other mode and an unreadable document are not named; the series document is not rewritten"
+else
+  common_test_fail "left-behind report" "undeclared=${cfg_lb_undeclared} on_pair=${cfg_lb_on_pair} set=[${cfg_lb_set_out}] get=[${cfg_lb_get_out}] stack=[${LAST_OUT}]"
+fi
+
+# The source half of the pair: the series sits on the declared target, and the line it takes
+# its commits from is no longer the declared one.
+run_ss "$repo" config set --stack-target "/${BRANCH_CFG_LINE}" --pr-target "/${BRANCH_CFG_OLD}" --pr-source stack
+cfg_lb_src_out="$LAST_OUT"
+run_ss "$repo" config get --mode stack
+if [ "$(printf '%s\n' "$cfg_lb_src_out" | grep '^SERIES ' | sort)" = "SERIES lb_open mode=pr target=/${BRANCH_CFG_OLD} left_behind=yes
+SERIES lb_stack mode=stack target=/${BRANCH_CFG_OLD} left_behind=yes" ] \
+  && [ "$(printf '%s\n' "$LAST_OUT" | grep '^SERIES ')" = "SERIES lb_stack mode=stack target=/${BRANCH_CFG_OLD} left_behind=yes" ]; then
+  common_test_pass "left behind: a work-ref-cut pr series on a line that now names a source is named, as is a stack series off the declared stack line; --mode narrows the report to one mode"
+else
+  common_test_fail "left-behind report (source and stack halves)" "set=[${cfg_lb_src_out}] stack=[${LAST_OUT}]"
+fi
+rm -rf "$repo"
+
+# --- static: the config arms make no forge call of their own ---------------------------------
+cfg_block="$(sed -n '/^SS_DECLARATION_FILE=/,/^ss_main() {/p' "$SS")"
+cfg_forge_hits="$(printf '%s\n' "$cfg_block" | grep -nE '(^|[^[:alnum:]_.-])(gh|glab|curl)[[:space:]]' | grep -v '^[0-9]*:[[:space:]]*#' || true)"
+if [ -n "$cfg_block" ] && [ -z "$cfg_forge_hits" ] \
+  && printf '%s\n' "$cfg_block" | grep -qF 'ss_cmd_config()'; then
+  common_test_pass "static check: the config arms of slice-series.sh invoke no forge CLI and no network client -- the forge answer is handed in as --facts"
+else
+  common_test_fail "static check: forge invocation inside the config arms" "$cfg_forge_hits"
+fi
+
+# =======================================================================
 # PROMOTED SERIES, in commands/slice.md: the command reaches the promote path from the
 # repository's declaration alone. Static assertions over the command text, step by step. No
 # flag is added, so the argument hint and the usage line carry exactly the two mode flags.
