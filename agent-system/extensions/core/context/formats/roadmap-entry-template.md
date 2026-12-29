@@ -22,6 +22,9 @@ A `roadmap_milestones` array entry:
   "gate": "A second regenerate is byte-identical and the roadmap suites pass from the deployed tree.",
   "progress": { "status": "active", "note": "Renderer landed; migration pending" },
   "review": { "state": "in_review", "ref": "roadmap-milestones", "request": "#12", "updated": "2026-01-15" },
+  "landed": [
+    { "line": "dev", "target": "origin/dev", "series": "s1", "at": "2026-12-26" }
+  ],
   "batches": []
 }
 ```
@@ -34,15 +37,28 @@ A `roadmap_milestones` array entry:
 | `gate` | string | No | <= 400 characters. The criterion that closes the milestone — the criterion itself, never a dated measurement against it. |
 | `gate_evidence` | array of objects | No | <= 12 elements. Authored, executable evidence for `gate`: each element is `{ "clause": "<which part of the gate>", "check_command": "<build-free shell command>" }`. Absent is valid and reports honestly — see "Evidencing a Gate" below. |
 | `progress.status` | enum | Yes | `planned`, `active` or `closed`. |
-| `progress.closed` | string | Iff closed | The closure date, `YYYY-MM-DD`. |
+| `progress.closed` | string | No | The closure date, `YYYY-MM-DD`. Optional and unrendered; set it only when the real date is known, never inferred. |
 | `progress.note` | string | No | <= 140 characters, one line. |
-| `review.state` | enum | Yes when `review` is present | `none`, `prepared`, `in_review`, `changes_requested`, `approved`, `merged`. |
+| `review.state` (**review-preparation axis**) | enum | Yes when `review` is present | `none`, `prepared`, `in_review`, `changes_requested`, `approved`, `merged`. Written only by `milestone-review-handoff.sh`. `merged` stays in this enum for a store already carrying it, read as the `landed` compatibility case below — `milestone-review-handoff.sh` itself no longer writes `merged`. |
 | `review.ref`, `review.request`, `review.updated` | string | No | The branch or ref, the pull/merge request identifier or URL, and the date the state was recorded. |
+| `landed[]` (**landing axis**) | array of objects | No | Written only by `slice-series.sh`'s `ss_cmd_reconcile`, one entry per landing line this milestone's content has actually landed on. Disjoint from `review` above: `review.state` records review PREPARATION, `landed[]` records a LANDING fact, and only `reconcile` writes the latter. |
+| `landed[].line` | string | Yes within each entry | The declared `landing_lines` entry's own `id` when the resolved target matches one, or the literal `<remote>/<branch>` otherwise (a free-entry target the declaration does not name). |
+| `landed[].target` | string | Yes within each entry | The resolved `<remote>/<branch>` this entry landed against, always recorded regardless of whether `line` names a declared id. |
+| `landed[].series` | string | Yes within each entry | The `series_id` of the series document whose `reconcile` pass recorded this landing. |
+| `landed[].at` | string | Yes within each entry | The date (`YYYY-MM-DD`) this landing was recorded. |
 | `batches` | array | Yes (may be empty) | Batch entries, below. |
 
 **Array position is the milestone's order.** Batch and task done-counts are derived at render
 time and are never stored. `review` is a stored decision, recorded by whoever changes the review
-state; it is not fetched at render time, which is why `updated` exists.
+state; it is not fetched at render time, which is why `updated` exists. `landed[]` is likewise a
+stored decision, recorded only by `reconcile`, and is reset to empty on the same two triggers
+that already reset the whole `review` key (a reopen from `closed`, or the milestone gaining a
+member not already in its batches union) — see `state-write.sh`'s milestone-staleness reset.
+
+**Compatibility read.** A milestone carrying no `landed[]` entries at all, with `review.state ==
+"merged"`, reads as landed on the repository's first declared `landing_lines` entry — the case a
+store written before this field existed falls back to, with no migration pass over the store
+itself. See `milestone-maturity-lib.sh`'s `milestone_landed_on_line`.
 
 ## Batch Entry Shape
 
@@ -144,8 +160,8 @@ Render the whole roadmap from state so a reviewer reads milestone status in one 
 
 followed by a fenced block holding `/orchestrate 41, 40 --hard` and one status line per member.
 A batch whose members are all done is the single line `**Batch N** (done) -- {description}`; a
-closed milestone is its heading plus one `Closed {date} ...` line (see `roadmap-format.md`'s
-Part 2).
+closed milestone renders as one line under its goal, marked `completed, ready to slice`, and
+carries no date (see `roadmap-format.md`, which records `progress.closed` as not rendered).
 
 ## Evidencing a Gate
 
