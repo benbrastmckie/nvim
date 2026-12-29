@@ -30,7 +30,7 @@ next_project_number: 940
 
 ### Agent System Git Surface
 
-939 [NOT STARTED] — Add /slice --config: prompt once for each mode's source and...
+939 [PLANNED] — Add /slice --config: prompt once for each mode's source and...
 
 ### Cloud Offload
 
@@ -45,10 +45,11 @@ next_project_number: 940
 ## Tasks
 
 ### 939. Add /slice --config: prompt once for each mode's source and target and save them as the declaration
-- **Status**: [NOT STARTED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 938
+- **Plan**: [939_add_slice_config_to_prompt_once_and_save_each_modes_source_and_target/plans/01_slice-config-landing-lines.md]
 
 **Description**: Give /slice a guided way to set where each mode draws from and lands, so no operator hand-edits `.claude-extensions.json` or re-answers a target question. Today prompt 1 asks for a target on every fresh cut, and the landing_lines declaration is hand-written against a schema.
 
