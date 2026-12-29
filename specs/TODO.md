@@ -1,19 +1,19 @@
 ---
-next_project_number: 936
+next_project_number: 937
 ---
 
 # TODO
 
 ## Task Order
 
-*Updated 2026-12-28. Generated from state.json dependency graph.*
+*Updated 2026-12-29. Generated from state.json dependency graph.*
 
 **Goal**: Make specs/ROADMAP.md generated (306, 307, 308, 313) so planning stops drifting, then push consent and admission posture.
 
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,808,813,815,887,934,935 | -- | extensions, neovim, orchestrator, ... |
+| 1 | 718,808,813,815,887,934,935,936 | -- | extensions, neovim, orchestrator, ... |
 | 2 | 883 | 887 | cloud-offload |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -41,7 +41,21 @@ next_project_number: 936
 
 813 [NOT STARTED] — Recommend a clean git tree before a NixOS rebuild in the nix...
 
+### Per Task Challenge Snapshot Slots
+
+936 [NOT STARTED] — Give each task its own challenge snapshot slot
+
 ## Tasks
+
+### 936. Give each task its own challenge snapshot slot
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: Per-task challenge snapshot slots
+- **Dependencies**: None
+
+**Description**: lean-challenge-snapshot.sh writes every task's challenge statements into ONE shared repo-root Challenge.lean, committed under an attributed 'task {N}: snapshot lean challenge statements' subject. Because the path is shared, each later task's snapshot deletes the earlier task's added lines. task-landing-verify.sh's V4 check tests blob equality for intactness, and a wholesale-replaced shared slot denies that exemption, so the landing verification refuses with exit 12 and the completion status write is withheld from tasks whose implementations are complete and verified green. Three tasks in a consumer repository are refused this way today; their work is landed and green in git, and the refusal's named remedy cannot be taken honestly, because restoring one task's Challenge.lean bytes clobbers the next task's in-flight snapshot and moves the identical refusal onto it. Give each task its own snapshot slot (a per-task CHALLENGE_MODULE) so that no snapshot ever overwrites another's, which removes the cause rather than excusing its effect. Establish first which readers resolve the challenge module path and what naming scheme keeps a per-task slot discoverable to each of them, then change the writer and every reader together. Primary edit target: agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh. Read, and change only if the per-task scheme requires it: agent-system/extensions/core/scripts/task-landing-verify.sh, the V4 consumer whose blob-equality check the collision trips. Out of scope: clearing the three tasks already refused, which the operator handles with single-use task_status_write grants.
+
+---
 
 ### 935. Make the vacuous-definition check distinguish a load-bearing trivial proof from a placeholder
 - **Status**: [NOT STARTED]

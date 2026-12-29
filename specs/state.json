@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "next_project_number": 936,
+  "next_project_number": 937,
   "active_projects": [
     {
       "project_number": 905,
@@ -1679,6 +1679,22 @@
         },
         "degradations_count": 48
       }
+    },
+    {
+      "project_number": 936,
+      "project_name": "give_each_task_its_own_challenge_snapshot_slot",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Give each task its own challenge snapshot slot",
+      "description": "lean-challenge-snapshot.sh writes every task's challenge statements into ONE shared repo-root Challenge.lean, committed under an attributed 'task {N}: snapshot lean challenge statements' subject. Because the path is shared, each later task's snapshot deletes the earlier task's added lines. task-landing-verify.sh's V4 check tests blob equality for intactness, and a wholesale-replaced shared slot denies that exemption, so the landing verification refuses with exit 12 and the completion status write is withheld from tasks whose implementations are complete and verified green. Three tasks in a consumer repository are refused this way today; their work is landed and green in git, and the refusal's named remedy cannot be taken honestly, because restoring one task's Challenge.lean bytes clobbers the next task's in-flight snapshot and moves the identical refusal onto it. Give each task its own snapshot slot (a per-task CHALLENGE_MODULE) so that no snapshot ever overwrites another's, which removes the cause rather than excusing its effect. Establish first which readers resolve the challenge module path and what naming scheme keeps a per-task slot discoverable to each of them, then change the writer and every reader together. Primary edit target: agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh. Read, and change only if the per-task scheme requires it: agent-system/extensions/core/scripts/task-landing-verify.sh, the V4 consumer whose blob-equality check the collision trips. Out of scope: clearing the three tasks already refused, which the operator handles with single-use task_status_write grants.",
+      "topic": "Per-task challenge snapshot slots",
+      "dependencies": [],
+      "artifacts": [],
+      "file_scope": [
+        "agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh",
+        "agent-system/extensions/core/scripts/task-landing-verify.sh"
+      ],
+      "audit_override": "Caller-supplied backlog audit (skill-meta, prompt mode) recorded disposition=create but emitted it in a non-audit-task-proposals.sh shape (keyed task_index, carrying no proposal.id), so it cannot cover the gate and is recorded here verbatim instead of being re-keyed into the script's own evidence format: 'Keyword probe over state.json for challenge|snapshot|landing|verify returns exactly one match, task 905 (lean_challenge_snapshot_dotted_and_variable), status completed. No open active task covers the shared-slot collision, so this is a create row, not an amend row.'"
     }
   ],
   "completed_projects": [],
@@ -1707,7 +1723,8 @@
     "nix-extension",
     "slice target auto-resolution and dependency-minimal stacking",
     "in-session-clearable consent gates",
-    "scribe"
+    "scribe",
+    "Per-task challenge snapshot slots"
   ],
   "vault_count": 1,
   "vault_history": [
@@ -1858,6 +1875,12 @@
             934
           ],
           "description": "The verification battery means what it says: a ledger that records an obligation no close can discharge is the battery not meaning what it says."
+        },
+        {
+          "task_ids": [
+            936
+          ],
+          "description": "A V4 intactness refusal with no real regression behind it: one shared snapshot slot every task overwrites"
         }
       ],
       "review": {

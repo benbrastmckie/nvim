@@ -14,7 +14,7 @@
   - M9: Cut slices from milestones one at a time, verified, until the branch is covered -- completed, ready to slice -- gate not met
 
 - **/orchestrate is the only lifecycle entry point, and token-cheap**: `/orchestrate` is the only lifecycle entry point, and it is token-cheap by construction: delegate, read back compact verdicts, ask the user only when a decision is genuinely the user's. `MAX_TASKS` is 8, enforced in `commands/orchestrate.md`.
-  - M12: The verification battery means what it says, and narrows to what an edit touched -- active -- 7/8 tasks done
+  - M12: The verification battery means what it says, and narrows to what an edit touched -- active -- 7/9 tasks done
   - M34: A dry run writes nothing, and no check is paid on every edit -- completed, ready to slice -- 2/2 tasks done -- gate not met
   - M17: The bounded wait: no stranded dispatch, no self-refusing contract -- completed, ready to slice -- 2/2 tasks done -- gate not met
   - M31: A write that escapes its scratch, and a dispatch death reported as the wrong one -- completed, ready to slice -- gate not met
@@ -58,6 +58,12 @@
 /orchestrate 934
 ```
 
+**M12 batch 6** -- A V4 intactness refusal with no real regression behind it: one shared snapshot slot every task overwrites
+
+```
+/orchestrate 936
+```
+
 **M7 batch 2** -- Behind the guard repair: memory-starved starts, the measured facts, the snapshot's gaps
 
 ```
@@ -98,6 +104,13 @@ Make a green battery informative: clear the standing verify-deploy reds, settle 
 ```
 /orchestrate 934
 934 ready           Give the owed-verification ledger a resolver for the eight non-Lean path classes
+```
+
+**Batch 6** -- A V4 intactness refusal with no real regression behind it: one shared snapshot slot every task overwrites
+
+```
+/orchestrate 936
+936 ready           Give each task its own challenge snapshot slot
 ```
 
 <a id="milestone-m7"></a>
