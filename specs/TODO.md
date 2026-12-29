@@ -1,5 +1,5 @@
 ---
-next_project_number: 937
+next_project_number: 938
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 937
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,808,813,815,887,934,935,936 | -- | extensions, neovim, orchestrator, ... |
+| 1 | 718,808,813,815,887,934,935,936,937 | -- | extensions, neovim, orchestrator, ... |
 | 2 | 883 | 887 | cloud-offload |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -45,7 +45,46 @@ next_project_number: 937
 
 936 [NOT STARTED] — Give each task its own challenge snapshot slot
 
+### Push Grant Wrapper/Guard Class Parity
+
+937 [NOT STARTED] — Give git-push-granted.sh the push\_slice\_stack fallback arm...
+
 ## Tasks
+
+### 937. Give git-push-granted.sh the push_slice_stack fallback arm the push guard already has
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: push-grant wrapper/guard class parity
+- **Dependencies**: None
+
+**Description**: `scripts/git-push-granted.sh` cannot spend a `push_slice_stack` grant, so the landing push a typed `/slice --stack` is designed to perform is always refused — even though that same typed invocation just minted the covering grant.
+
+**Measured evidence (both files read in the source store at `extensions/core/`):**
+
+- `hooks/guard-git-push.sh` lines 257-268 carry the arm: after the class-specific `push_branch` lookup and the `push_slice_series` lookup have both failed, it tries `pg_grant_consume push_slice_stack "$REMOTE" "$MATCH_REF" "$FORCE"`, gated only on `ACTION_CLASS = push_branch`. Its own header comment states the rationale: a landing-line push is "an ordinary, non-slice-shaped ref" and this class's bound FORCE is always `0` at mint time, so no force form can match here whatever is live.
+- `scripts/git-push-granted.sh` contains NO occurrence of `push_slice_stack` at all. Its only fallback arm (lines 173-180) consumes `push_slice_series`, and that arm is gated on `pg_series_id_from_ref "$ref"` succeeding — which requires a `slice/<series>/<id>`-shaped ref. A landing-line ref is a plain branch name, so the gate fails and the stack class is never tried.
+
+**Consequence.** A bare `git push` of the landing line WOULD be admitted by the guard under the live stack grant, while the sanctioned wrapper — the only form the command record tells the operator to use — refuses it. The two enforcement surfaces disagree about the same grant, and the sanctioned path is the stricter one.
+
+**Observed failure.** With a live grant reported as minted (`class=push_slice_stack remote=origin ref=integration/dev`, non-force), `git-push-granted.sh --remote origin --ref integration/dev` exited 2 with:
+
+```
+ERROR: no matching, fresh, verifying grant for push_branch origin integration/dev (force=0). Run /please push origin integration/dev first.
+```
+
+The refusal text names `push_branch` because that is the only class the wrapper ever looked up. The operator cleared it by typing `/please push origin integration/dev` to mint a `push_branch` grant instead — a hand-typed fallback for a push the command was supposed to perform itself.
+
+**Scope confirmed with the user — two changes, one file:**
+
+1. Add a third fallback arm to `scripts/git-push-granted.sh`, mirroring `guard-git-push.sh`'s own arm: tried only AFTER both the `push_branch` lookup and the existing `push_slice_series` arm have failed, gated on `ACTION_CLASS = push_branch`, so neither existing lookup's matching behaviour changes. Carry through the `--repo-dir` / `target_repo` branch split the two existing consume call sites already use. The categorical-exclusion check runs unconditionally before any lookup and is not to be moved or weakened.
+
+2. Extend the refusal message so a ref that is NOT slice-shaped names `/slice --stack` as the mint path for a landing-line push, alongside the existing `/please push` line. Today the `else` branch of the refusal only ever names `/please push`, which is why the operator's own remedy was the hand-typed fallback rather than the designed one.
+
+**Out of scope, decided with the user:** no documentation change. Once the arm lands, `/slice --stack` performs its own landing push exactly as `commands/slice.md` STEP 6 item 6 already describes, so that record stays accurate and needs no amendment. The wider wrapper/guard parity audit across every other grant class (`git_command`, `task_status_write`) was also considered and deliberately left out of this task.
+
+**Research should settle** whether `pg_categorical_excluded`'s `push_slice_stack` handling needs anything at the wrapper's call site that the guard's own path does not (the guard calls it with a different argument vector), and whether `pg_grant_consume`'s singleton-bucket behaviour for this class interacts with the wrapper's consume-once contract in any way the guard's call site does not already exercise.
+
+---
 
 ### 936. Give each task its own challenge snapshot slot
 - **Status**: [NOT STARTED]
