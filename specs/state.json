@@ -1796,30 +1796,87 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1798521400_e52641",
-    "recorded_at": "2026-12-29T05:49:05Z",
+    "session_id": "sess_1798525808_ee5d4b",
+    "recorded_at": "2026-12-29T07:37:54Z",
     "tasks": [
       {
-        "number": 937,
-        "title": "Give git-push-granted.sh the push_slice_stack fallback arm the push guard already has",
+        "number": 813,
+        "title": "Recommend a clean git tree before a NixOS rebuild in the nix extension",
         "outcome": "completed",
-        "milestone": "M35"
+        "milestone": "M29"
+      },
+      {
+        "number": 815,
+        "title": "Local build safety: refuse to start under a memory threshold, and never resume a build its operator halted",
+        "outcome": "failed",
+        "milestone": "M7"
+      },
+      {
+        "number": 887,
+        "title": "Rebuild the stale warm image that blocks every offload build, and detect staleness before renting",
+        "outcome": "failed",
+        "milestone": "M27"
+      },
+      {
+        "number": 934,
+        "title": "Give the owed-verification ledger a resolver for the eight non-Lean path classes",
+        "outcome": "failed",
+        "milestone": "M12"
+      },
+      {
+        "number": 935,
+        "title": "Make the vacuous-definition check distinguish a load-bearing trivial proof from a placeholder",
+        "outcome": "completed",
+        "milestone": "M7"
+      },
+      {
+        "number": 936,
+        "title": "Give each task its own challenge snapshot slot",
+        "outcome": "failed",
+        "milestone": "M12"
       }
     ],
     "milestones": [
-      "M35"
+      "M12",
+      "M27",
+      "M29",
+      "M7"
     ],
     "route_verdicts": [
       {
-        "task": 937,
+        "task": 813,
         "verdict": "light_plan",
-        "phase": "research",
-        "from_group": "plan",
+        "phase": "creation",
+        "from_group": "research",
         "to_group": "plan",
         "disposition": "accepted"
       },
       {
-        "task": 937,
+        "task": 934,
+        "verdict": "light_plan",
+        "phase": "creation",
+        "from_group": "research",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 935,
+        "verdict": "light_plan",
+        "phase": "creation",
+        "from_group": "research",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 813,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 935,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
