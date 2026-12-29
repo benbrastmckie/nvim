@@ -47,12 +47,12 @@ next_project_number: 938
 
 ### Push Grant Wrapper/Guard Class Parity
 
-937 [PLANNED] — Give git-push-granted.sh the push\_slice\_stack fallback arm...
+937 [IMPLEMENTING] — Give git-push-granted.sh the push\_slice\_stack fallback arm...
 
 ## Tasks
 
 ### 937. Give git-push-granted.sh the push_slice_stack fallback arm the push guard already has
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: push-grant wrapper/guard class parity
 - **Dependencies**: None

@@ -1,39 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/937_give_gitpushgrantedsh_the_push_slice_stack_fallbac/plans/01_push-slice-stack-wrapper-fallback.md",
-      "summary": "Light-tier, three-phase plan: add the push_slice_stack fallback arm and extend the refusal message in git-push-granted.sh, add wrapper-path test coverage, then redeploy."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a settled research report that resolved both dispatch questions to 'no library change needed'; no further research, revision, or division required.",
-    "evidence": [
-      "Both dispatch open questions answered in reports/01: pg_categorical_excluded has no push_slice_stack branch, and the class shares push_branch's singleton revoke bucket",
-      "All four carried figures re-read and confirmed unchanged in the source store at agent-system/extensions/core/",
-      "validate-artifact.sh reports [PASS] with one advisory size WARN"
-    ]
-  },
-  "next_steps": "Run /orchestrate 937 to execute the plan",
-  "phase_count": 3,
-  "estimated_hours": 1.5,
-  "dependency_waves": 3,
-  "memory_candidates": [
-    {
-      "content": "A source-store shell script's own test suite can be verifiable BEFORE a redeploy, and whether it is turns on one line in the test file. test-guard-git-push.sh resolves the script under test as WRAPPER=\"$SCRIPT_DIR/../../scripts/git-push-granted.sh\" and copies that into each fixture via its deployify() helper, so run from the source-store tests directory it exercises the source-store edit directly. verify-touched.sh, by contrast, runs its resolved suites against the DEPLOYED .claude/scripts/tests/run-all.sh mirror first, so naming it as the covering check for a not-yet-redeployed source-store edit proves nothing about that edit. When planning a source-store script change, read the test file's own path-resolution line to decide whether a redeploy phase must precede the test phase or only follow it -- and name the direct source-store run-all.sh --only invocation as the Tier Justification, not verify-touched.sh.",
-      "category": "PATTERN",
-      "source_artifact": "specs/937_give_gitpushgrantedsh_the_push_slice_stack_fallbac/plans/01_push-slice-stack-wrapper-fallback.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["source-store", "test-fixture", "redeploy", "verify-touched", "tier-justification", "plan-authoring"]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 3,
   "metadata": {
-    "session_id": "sess_1798521400_e52641_937",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 2
+    "session_id": "sess_1798521400_e52641",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

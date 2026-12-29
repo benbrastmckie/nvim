@@ -1,7 +1,7 @@
 # Implementation Plan: Task #937
 
 - **Task**: 937 - Give git-push-granted.sh the push_slice_stack fallback
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/937_give_gitpushgrantedsh_the_push_slice_stack_fallbac/reports/01_push-slice-stack-wrapper-fallback.md
@@ -86,27 +86,27 @@ to `push-grant-lib.sh`, `guard-git-push.sh`, or `please-grant.sh`; no use of
 | 2 | 2 | 1 |
 | 3 | 3 | 2 |
 
-### Phase 1: Add the push_slice_stack fallback arm and extend the refusal message [NOT STARTED]
+### Phase 1: Add the push_slice_stack fallback arm and extend the refusal message [COMPLETED]
 
 **Goal**: the wrapper tries `push_slice_stack` after both existing lookups fail, and its
 non-slice-shaped-ref refusal names `/slice --stack`.
 
 **Tasks**:
-- [ ] Insert the new arm immediately after the `push_slice_series` block's closing `fi` and
+- [x] Insert the new arm immediately after the `push_slice_series` block's closing `fi` and
       before the `if [ "$CONSUME_OK" -ne 1 ]; then` refusal block, gated on
       `[ "$CONSUME_OK" -ne 1 ] && [ "$ACTION_CLASS" = "push_branch" ] && [ "$force" = "0" ]`,
       with no `pg_series_id_from_ref` pre-filter, and with the `target_repo` / bare
       `pg_grant_consume push_slice_stack ...` branch split the file's two existing consume call
-      sites already use.
-- [ ] Add a header comment above the new arm carrying the same rationale as the guard's: an
+      sites already use. *(completed)*
+- [x] Add a header comment above the new arm carrying the same rationale as the guard's: an
       ordinary non-slice-shaped landing-line ref, tried only after both prior lookups fail so
       neither's matching behaviour changes, and a bound `FORCE` always `"0"` at mint time so no
-      force form can match.
-- [ ] Extend the refusal's `else` arm to name `/slice --stack` as the mint path for a
+      force form can match. *(completed)*
+- [x] Extend the refusal's `else` arm to name `/slice --stack` as the mint path for a
       stack-landing push alongside the existing `/please push ${remote} ${ref}` line, retaining
       that line's `--force-with-lease` and `--repo-dir` conditional fragments unchanged. The new
-      line needs no `target_repo` branching.
-- [ ] Leave the `pg_categorical_excluded` call and its argument vector untouched.
+      line needs no `target_repo` branching. *(completed)*
+- [x] Leave the `pg_categorical_excluded` call and its argument vector untouched. *(completed: verified unchanged at call site)*
 
 **Timing**: 0.5 hours
 

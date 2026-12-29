@@ -179,6 +179,24 @@ if [ "$CONSUME_OK" -ne 1 ] && [ "$ACTION_CLASS" = "push_branch" ] && [ "$force" 
   fi
 fi
 
+# Landing-line grant (push_slice_stack): a push of the series' own TARGET branch -- an ordinary,
+# non-slice-shaped ref -- may be authorized by a grant minted for that one landing push alone by
+# a typed `/slice --stack`. Tried only AFTER the class-specific push_branch lookup and the
+# push_slice_series lookup above have both failed, so neither's own matching behaviour changes.
+# pg_categorical_excluded above has already run unconditionally before any lookup, and this
+# class's own bound FORCE is always "0" at mint time (push-grant-lib.sh never writes it any
+# other value for this class), so a force push can never match here whatever is live. No
+# pg_series_id_from_ref pre-filter is needed here (unlike the push_slice_series arm above):
+# pg_grant_consume's own exact-ref match against the bound landing-line ref already excludes
+# every other ref, mirroring the guard's own arm in hooks/guard-git-push.sh.
+if [ "$CONSUME_OK" -ne 1 ] && [ "$ACTION_CLASS" = "push_branch" ] && [ "$force" = "0" ]; then
+  if [ -n "$target_repo" ]; then
+    pg_grant_consume push_slice_stack "$remote" "$MATCH_REF" "$force" "git-push-granted.sh" "$target_repo" && CONSUME_OK=1
+  else
+    pg_grant_consume push_slice_stack "$remote" "$MATCH_REF" "$force" "git-push-granted.sh" && CONSUME_OK=1
+  fi
+fi
+
 if [ "$CONSUME_OK" -ne 1 ]; then
   if pg_series_id_from_ref "$ref" >/dev/null 2>&1; then
     echo "ERROR: no matching, fresh, verifying grant for ${ACTION_CLASS} ${remote} ${MATCH_REF}" \
@@ -189,6 +207,8 @@ if [ "$CONSUME_OK" -ne 1 ]; then
       "(force=${force})$( [ -n "$target_repo" ] && echo " in target repository ${target_repo}" )." \
       "Run /please push ${remote} ${ref}$( [ "$force" = lease ] && echo ' --force-with-lease' )" \
       "$( [ -n "$target_repo" ] && echo "--repo-dir ${target_repo} " )first." >&2
+    echo "Alternatively, if this is a stack's landing-line push, run /slice --stack first to" \
+      "mint a push_slice_stack grant for it." >&2
   fi
   exit 2
 fi
