@@ -129,29 +129,35 @@ correction rather than hand-editing the numbers.
 
 ---
 
-### Phase 2: Land the Two Recurring Sites and Record Their Cost [NOT STARTED]
+### Phase 2: Land the Two Recurring Sites and Record Their Cost [COMPLETED]
 
 **Goal**: Put the recommendation where it reaches an agent mid-work — the auto-loaded rule file
 and the per-dispatch preflight hook — and record the recurring cost each adds.
 
 **Tasks**:
-- [ ] Measure the BEFORE baseline at HEAD, before editing either file: `wc -c
+- [x] Measure the BEFORE baseline at HEAD, before editing either file: `wc -c
       agent-system/extensions/nix/rules/nix.md`, plus three timed runs of
       `bash agent-system/extensions/nix/scripts/nix-preflight.sh 813 nix <task_dir> <session_id>
       research` invoked **by its source-store path**, capturing its exact verdict lines. Invoking
       the source copy directly is this phase's true-read mechanism: nothing here reads the
-      not-yet-regenerated deployed `.claude/scripts/nix-preflight.sh`.
-- [ ] Add a short subsection to `rules/nix.md`'s `## Testing and Verification`, immediately
+      not-yet-regenerated deployed `.claude/scripts/nix-preflight.sh`. *(completed — 8401 bytes,
+      43 lines, ~5ms/run; see records/02-recurring-cost-measurement.md)*
+- [x] Add a short subsection to `rules/nix.md`'s `## Testing and Verification`, immediately
       before `### The Gate`: the `git status --porcelain -- '*.nix'` check, why an untracked
       module is invisible to a flake rebuild (as Phase 1 established), and the hard constraint
       verbatim. Cross-reference the rebuild guide's new section by heading, never by task number.
-- [ ] Extend `scripts/nix-preflight.sh` with one non-fatal check: when `.git` and `flake.nix`
+      *(completed)*
+- [x] Extend `scripts/nix-preflight.sh` with one non-fatal check: when `.git` and `flake.nix`
       both exist, run `git status --porcelain -- '*.nix' 'flake.lock'` and on any output emit a
       `[nix-preflight] NOTE:` line naming the files and recommending a commit before rebuilding.
       Keep `exit 0` unconditional, do not increment `warnings`, leave the three existing verdict
       branches untouched, and scope the filter so `.claude-extensions.json` can never trigger it.
-- [ ] Measure the AFTER figures with the identical invocation and record the delta — bytes added
+      *(completed — six-condition probe confirms exit 0 throughout, see
+      records/02-recurring-cost-measurement.md)*
+- [x] Measure the AFTER figures with the identical invocation and record the delta — bytes added
       to `rules/nix.md` and the before/after timing pair — in the task's own records.
+      *(completed — +1138 bytes to rules/nix.md (8401→9539); timing unchanged at ~5ms/run in this
+      flake-less repo; see records/02-recurring-cost-measurement.md)*
 
 **Timing**: 1 hour
 

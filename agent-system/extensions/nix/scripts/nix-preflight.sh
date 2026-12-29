@@ -36,6 +36,21 @@ if [ -d ".git" ] && [ ! -f "flake.nix" ]; then
   echo "[nix-preflight] NOTE: No flake.nix found in repository root"
 fi
 
+# Recommend a clean tree before a rebuild (non-fatal; never fails, never counts as a warning).
+# A .nix module or flake.lock that was never `git add`ed is invisible to `nixos-rebuild --flake`
+# / `home-manager switch --flake` evaluation -- see nixos-rebuild-guide.md's "Before You
+# Rebuild: Commit or Stage First". Scoped to *.nix/flake.lock so a routinely-regenerated
+# .claude-extensions.json alone never triggers this.
+if [ -d ".git" ] && [ -f "flake.nix" ]; then
+  dirty_nix_files=$(git status --porcelain -- '*.nix' 'flake.lock' 2>/dev/null || true)
+  if [ -n "$dirty_nix_files" ]; then
+    echo "[nix-preflight] NOTE: untracked or modified .nix/flake.lock files detected -- a never-tracked file is invisible to a flake rebuild. Recommend committing or staging before the next rebuild (never done automatically; the agent offers, the user decides):"
+    while IFS= read -r line; do
+      echo "[nix-preflight]   ${line}"
+    done <<< "$dirty_nix_files"
+  fi
+fi
+
 if [ "$warnings" -eq 0 ]; then
   echo "[nix-preflight] Preflight OK: nix tooling available"
 fi
