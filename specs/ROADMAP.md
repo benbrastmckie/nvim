@@ -52,6 +52,30 @@
 
 ## Available now
 
+**M12 batch 5** -- The verification battery means what it says: a ledger that records an obligation no close can discharge is the battery not meaning what it says.
+
+```
+/orchestrate 934
+```
+
+**M12 batch 6** -- A V4 intactness refusal with no real regression behind it: one shared snapshot slot every task overwrites
+
+```
+/orchestrate 936
+```
+
+**M7 batch 2** -- Behind the guard repair: memory-starved starts, the measured facts, the snapshot's gaps
+
+```
+/orchestrate 815
+```
+
+**M27 batch 1** -- Alone and attended: it rents a real machine, so rebuild the stale warm image under watch
+
+```
+/orchestrate 887
+```
+
 **M13 batch 1** -- The himalaya-to-notmuch port as one record: audit through deletion
 
 ```
@@ -65,18 +89,16 @@ Make a green battery informative: clear the standing verify-deploy reds, settle 
 
 **Batch 5** -- The verification battery means what it says: a ledger that records an obligation no close can discharge is the battery not meaning what it says.
 
-No command: blocked -- 934
-
 ```
-934 BLOCKED         Give the owed-verification ledger a resolver for the eight non-Lean path classes
+/orchestrate 934
+934 ready           Give the owed-verification ledger a resolver for the eight non-Lean path classes
 ```
 
 **Batch 6** -- A V4 intactness refusal with no real regression behind it: one shared snapshot slot every task overwrites
 
-No command: blocked -- 936
-
 ```
-936 BLOCKED         Give each task its own challenge snapshot slot
+/orchestrate 936
+936 ready           Give each task its own challenge snapshot slot
 ```
 
 <a id="milestone-m7"></a>
@@ -86,10 +108,9 @@ Stop the compliance check failing on end-state deliverables it cannot yet see, m
 
 **Batch 2** -- Behind the guard repair: memory-starved starts, the measured facts, the snapshot's gaps (1/2 done)
 
-No command: blocked -- 815
-
 ```
-815 BLOCKED         Local build safety: refuse to start under a memory threshold, and never resum...
+/orchestrate 815
+815 ready           Local build safety: refuse to start under a memory threshold, and never resum...
 ```
 
 <a id="milestone-m27"></a>
@@ -99,10 +120,9 @@ Make remote solving economical rather than one rental per target: one warm machi
 
 **Batch 1** -- Alone and attended: it rents a real machine, so rebuild the stale warm image under watch
 
-No command: blocked -- 887
-
 ```
-887 BLOCKED         Rebuild the stale warm image that blocks every offload build, and detect stal...
+/orchestrate 887
+887 ready           Rebuild the stale warm image that blocks every offload build, and detect stal...
 ```
 
 **Batch 2** -- One whole-tree record: restate the per-target cost from the three runs already in hand

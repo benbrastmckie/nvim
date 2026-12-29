@@ -25,8 +25,8 @@ next_project_number: 940
 
 ### Orchestrator
 
-815 [BLOCKED] — Local build safety: refuse to start under a memory threshold,...
-934 [BLOCKED] — Give the owed-verification ledger a resolver for the eight...
+815 [RESEARCHING] — Local build safety: refuse to start under a memory threshold,...
+934 [PLANNING] — Give the owed-verification ledger a resolver for the eight...
 
 ### Agent System Git Surface
 
@@ -35,13 +35,13 @@ next_project_number: 940
 
 ### Cloud Offload
 
-887 [BLOCKED] — Rebuild the stale warm image that blocks every offload build,...
+887 [RESEARCHING] — Rebuild the stale warm image that blocks every offload build,...
   └─ 883 [NOT STARTED] — Offload run mechanics: replay gate follows the batch list,...
     └─ 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 
 ### Per Task Challenge Snapshot Slots
 
-936 [BLOCKED] — Give each task its own challenge snapshot slot
+936 [RESEARCHING] — Give each task its own challenge snapshot slot
 
 ## Tasks
 
@@ -108,7 +108,7 @@ Removes: nothing; no existing path submits an existing commit. Net: +400.
 ---
 
 ### 936. Give each task its own challenge snapshot slot
-- **Status**: [BLOCKED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: Per-task challenge snapshot slots
 - **Dependencies**: None
@@ -140,7 +140,7 @@ Done when: a load-bearing trivial proof can reach implemented status with its ju
 ---
 
 ### 934. Give the owed-verification ledger a resolver for the eight non-Lean path classes
-- **Status**: [BLOCKED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
@@ -158,7 +158,7 @@ Done when: a task touching only non-Lean paths either discharges its owed rows a
 ---
 
 ### 887. Rebuild the stale warm image that blocks every offload build, and detect staleness before renting
-- **Status**: [BLOCKED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: None
@@ -187,7 +187,7 @@ DONE WHEN. A rented build starts and reaches its first module on the rebuilt ima
 
 ### 883. Offload run mechanics: replay gate follows the batch list, image retention, a non-Lake target, and a declared solving site
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #887 (blocked)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #887 (researching)
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 887
@@ -211,10 +211,10 @@ DONE WHEN. Each part's cases pass in the suites with a stub provider where one a
 ---
 
 ### 815. Local build safety: refuse to start under a memory threshold, and never resume a build its operator halted
-- **Status**: [BLOCKED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: orchestrator
-- **Dependencies**: Task 533
+- **Dependencies**: None
 
 **Description**: Two safety properties for local builds, both from one run that drove a machine to 0.0 GiB available memory: a build refuses to start when memory is short, and a build its operator halted is never restarted by a message.
 

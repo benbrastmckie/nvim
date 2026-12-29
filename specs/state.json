@@ -5,7 +5,7 @@
     {
       "project_number": 887,
       "project_name": "offload_warm_image_stale_blocks_every_build",
-      "status": "blocked",
+      "status": "researching",
       "task_type": "meta",
       "description": "Rebuild the stale warm image that stops every offload build in the consuming repository, and make that staleness visible before a machine is rented.\n\nEFFICIENCY CLASS: (b) bounded cost -- one image rebuild, priced in item 1, and a staleness check once per offload run.\n\nWHY. Paid cloud offload against `/home/benjamin/Projects/Sapience/sapience-hackathon` cannot start a build. The warm image is stale, so Lake re-materializes every dependency, and the cvc5 native binary that `scripts/check-pins.sh` requires is never built for a target that does not itself invoke cvc5. `check-pins.sh` therefore refuses the build for any target.\n\nMEASURED. Four genuine rentals spent 1.7724 USD inside the standing ceiling; each destroyed its machine and leaked nothing; each was blocked before any stage call by this one cause. Because of it, the end-to-end takeover confirmation is a recorded exclusion: `--attach`, `--fetch` and the salvaging deadline pass their suites and have never run against a real machine.\n\nEDIT TARGETS (under `agent-system/extensions/solver/`): `scripts/solver-offload-snapshot.sh`, `scripts/solver-offload-preflight.sh`, `context/project/solver/domain/cloud-offload.md`. Redeploy to the consuming repository as well.\n\nSCOPE.\n1. Rebuild the image with `solver-offload-snapshot.sh --create`. One rebuild bills about one hour, roughly 0.443 USD at the recorded rate: confirm the current price before spending.\n2. Show `check-pins.sh` accepting a build on the rebuilt image for a target that does not invoke cvc5. That is the case that failed.\n3. Make the failure legible before it costs a rental: decide where a missing or stale image is detected (preflight, or the first batch failing fast) and record the choice with its reason.\n4. Run the takeover confirmation the exclusion owed: one real run per takeover entrance, driver killed on purpose, completed through `--attach` and through `--fetch`.\n\nBOUNDARY. Image content and retention by measurement belong to task 883. Rebuild only what makes a build start, measure what item 1 costs, and leave the retention rule there.\n\nDONE WHEN. A rented build starts and reaches its first module on the rebuilt image; `check-pins.sh` is shown accepting a non-cvc5 target there; the detection decided in item 3 is implemented; the takeover confirmation has run on a real machine with its result recorded.",
       "topic": "cloud-offload",
@@ -15,7 +15,7 @@
         "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md"
       ],
       "created": "2026-12-17T07:23:17Z",
-      "last_updated": "2026-12-29T06:41:06Z",
+      "last_updated": "2026-12-29T17:26:55Z",
       "audit_verdict": {
         "proposal": {
           "id": "offload_warm_image_stale_blocks_every_build",
@@ -48,11 +48,7 @@
       "dependencies": [],
       "dependency_rationale": {},
       "title": "Rebuild the stale warm image that blocks every offload build, and detect staleness before renting",
-      "session_id": "sess_1798525808_ee5d4b",
-      "blocked_cause": {
-        "kind": "failed",
-        "detail": "task #887 (research) dispatch reported verdict=failed (dispatch_seq=15)"
-      }
+      "session_id": "sess_1798565192_d52b7e"
     },
     {
       "project_number": 883,
@@ -181,13 +177,11 @@
     {
       "project_number": 815,
       "project_name": "memory_precondition_before_local_build",
-      "status": "blocked",
+      "status": "researching",
       "task_type": "meta",
       "topic": "orchestrator",
       "description": "Two safety properties for local builds, both from one run that drove a machine to 0.0 GiB available memory: a build refuses to start when memory is short, and a build its operator halted is never restarted by a message.\n\nEFFICIENCY CLASS: (c) recurring per-build cost -- the gate sits in `lake-build-guard.sh`, which every guarded local build passes through.\n\nMEASURED (2026-12-11, sapience-hackathon) [CARRIED-UNVERIFIED: tasks 815, 817]. A local control sweep reported `batch 7 of 24: 587 s; lowest available memory 0.0 GiB, lowest free swap 3.6 GiB` and went on to batch 8. The machine runs `earlyoom -m10 --prefer ^(lean|lake|claude|node|npm|opencode)$`. The dispatch was halted and its process tree killed; a sibling's coordination message then resumed it, and it relaunched the same detached sweep, which had to be killed again at batch 6.\n\nEDIT TARGETS (under `agent-system/extensions/core/`): `scripts/lake-build-guard.sh`, `skills/skill-orchestrate/SKILL.md` (at its byte ceiling: prefer a pointer), `context/patterns/task-lock.md`.\n\nPART 1 (815), memory gate.\n- A pre-build reading of `MemAvailable` and free swap with a refusal threshold, sited in the build guard so every local build inherits it. The refusal is loud and names the figures it read.\n- The threshold is derived, not a round number. The consuming plan's derivation: refuse under 20 GiB, and for a target whose recorded peak exceeds 20 GiB require peak plus 10 GiB.\n- A refusal is distinguishable in the record from a build that failed on its merits; say whether it stops or routes to rented hardware under a cloud-default policy.\n- Answer the concurrency question against the dead ends recorded in the guard's header (Lake rejects `-j` and `--jobs`); the only lever is how many modules a build covers.\n\nPART 2 (817, archived), halted means unreachable.\n- State the rule where a dispatching lead and a sibling agent both meet it: an agent whose dispatch was halted is unreachable, not resumable for questions. Check liveness before messaging, and route the question to the lead. The stop and message primitives are harness-owned and not editable here.\n- Decide whether the orchestrator can reap a halted dispatch's detached descendants, using a pid or process-group record the build guard keeps. Build the reaper, or record the negative answer with a safe manual recipe.\n- No documented recipe kills by command-line pattern. Use the pidfile or the process group.\n\nDONE WHEN. A local build refuses to start under the threshold, with the derivation recorded; the unreachability rule is stated at that site; the reaping question is settled either way. Before-and-after timings of the guard from invocation to build start are recorded, with a check that its verdicts above the threshold are unchanged, and the record says what a refusal costs: a stopped build or a rental.",
-      "dependencies": [
-        533
-      ],
+      "dependencies": [],
       "file_scope": [
         "agent-system/extensions/core/scripts/lake-build-guard.sh",
         "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
@@ -195,7 +189,7 @@
         "agent-system/extensions/core/scripts/dispatch-strand-probe.sh"
       ],
       "created": "2026-12-11T18:49:42Z",
-      "last_updated": "2026-12-29T06:41:03Z",
+      "last_updated": "2026-12-29T17:26:52Z",
       "audit_verdict": {
         "proposal": {
           "id": "memory_precondition_before_local_build",
@@ -247,16 +241,8 @@
       },
       "roadmap_annotation": "its one open predecessor is now the build-guard replay hole in M7, so no batch here is dependency-closed over it",
       "title": "Local build safety: refuse to start under a memory threshold, and never resume a build its operator halted",
-      "dependency_rationale": {
-        "533": {
-          "kind": "serialization"
-        }
-      },
-      "session_id": "sess_1798525808_ee5d4b",
-      "blocked_cause": {
-        "kind": "failed",
-        "detail": "task #815 (research) dispatch reported verdict=failed (dispatch_seq=14)"
-      }
+      "dependency_rationale": {},
+      "session_id": "sess_1798565192_d52b7e"
     },
     {
       "project_number": 718,
@@ -499,7 +485,7 @@
     {
       "project_number": 934,
       "project_name": "give_the_owedverification_ledger_a_resolver_for_th",
-      "status": "blocked",
+      "status": "planning",
       "task_type": "meta",
       "title": "Give the owed-verification ledger a resolver for the eight non-Lean path classes",
       "description": "Give verify-touched.sh a real coverage answer for the non-Lean path classes, so a task touching documentation, certificates, Typst, TSV, shell, Python or YAML stops leaving a standing owed obligation. This is the same gap verify_touched_lean_path_coverage closed for Lean paths, for the classes that work did not cover, and it should follow that task's own settled pattern rather than re-deciding it.\n\nMEASURED, 2026-12-28, two repositories. A consumer repository carries 260 rows across 28 task directories in records/full-sweep-owed.jsonl with a null discharged_ts, and the source store itself carries 325. Across both, the number of rows ever discharged is ZERO. Zero of the 260 name a .lean path, which is the positive evidence that the Lean resolver works; the residual is 126 .md, 89 .json, 15 .typ, 13 .tsv, 10 .sh, 3 .py, 2 .yml, 1 .txt and one directory path. Every one of the 260 carries the identical reason string: 'no map row and no class row; ran the --cost-class free fallback set'.\n\nTHE NARROWING IS NOT THE CAUSE, AND MUST NOT BE RE-OPENED HERE. orchestrate-batch-gate.sh narrows to --only-gate 10 when no task touched agent-system/** or .claude/**, and that predicate was built deliberately by narrow_batch_gate_stage_verify_deploy_invocation and made honest in a deploy consumer by the task titled 'Make the core gate suite and the batch-gate narrowing honest in a deploy consumer'. The source store is where narrowing cannot fire, and it discharges nothing either, so the discharge path is broken independently of narrowing. Treat the narrowing as settled and out of scope; the subject here is the resolver and the discharge write.\n\nWHAT TO SETTLE. For each of the eight classes above, either a resolver that maps the path to a gate the repository already declares (verification_scope in .claude-extensions.json is the existing declaration point) and discharges the row when that gate passes, or an explicit no-suite-by-class row so the path never enters the owed ledger in the first place. A path that genuinely has no gate should be recorded as having none, not as owed forever.\n\nDone when: a task touching only non-Lean paths either discharges its owed rows against a gate that genuinely inspects them, or records per class that no gate exists and leaves no owed row; at least one row somewhere in the tree carries a non-null discharged_ts, demonstrating the write path works end to end; the identical-reason-string fallback no longer fires for a class that has a declared gate; and a test pins both the discharge path and the no-gate path. Never close the gap by writing discharged_ts without running a gate.",
@@ -553,12 +539,8 @@
         "overrides": 1,
         "consumed_seq": 0
       },
-      "last_updated": "2026-12-29T06:41:11Z",
-      "session_id": "sess_1798525808_ee5d4b",
-      "blocked_cause": {
-        "kind": "failed",
-        "detail": "task #934 (plan) dispatch reported verdict=failed (dispatch_seq=16)"
-      }
+      "last_updated": "2026-12-29T17:26:59Z",
+      "session_id": "sess_1798565192_d52b7e"
     },
     {
       "project_number": 935,
@@ -647,7 +629,7 @@
     {
       "project_number": 936,
       "project_name": "give_each_task_its_own_challenge_snapshot_slot",
-      "status": "blocked",
+      "status": "researching",
       "task_type": "meta",
       "title": "Give each task its own challenge snapshot slot",
       "description": "lean-challenge-snapshot.sh writes every task's challenge statements into ONE shared repo-root Challenge.lean, committed under an attributed 'task {N}: snapshot lean challenge statements' subject. Because the path is shared, each later task's snapshot deletes the earlier task's added lines. task-landing-verify.sh's V4 check tests blob equality for intactness, and a wholesale-replaced shared slot denies that exemption, so the landing verification refuses with exit 12 and the completion status write is withheld from tasks whose implementations are complete and verified green. Three tasks in a consumer repository are refused this way today; their work is landed and green in git, and the refusal's named remedy cannot be taken honestly, because restoring one task's Challenge.lean bytes clobbers the next task's in-flight snapshot and moves the identical refusal onto it. Give each task its own snapshot slot (a per-task CHALLENGE_MODULE) so that no snapshot ever overwrites another's, which removes the cause rather than excusing its effect. Establish first which readers resolve the challenge module path and what naming scheme keeps a per-task slot discoverable to each of them, then change the writer and every reader together. Primary edit target: agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh. Read, and change only if the per-task scheme requires it: agent-system/extensions/core/scripts/task-landing-verify.sh, the V4 consumer whose blob-equality check the collision trips. Out of scope: clearing the three tasks already refused, which the operator handles with single-use task_status_write grants.",
@@ -659,12 +641,8 @@
         "agent-system/extensions/core/scripts/task-landing-verify.sh"
       ],
       "audit_override": "Caller-supplied backlog audit (skill-meta, prompt mode) recorded disposition=create but emitted it in a non-audit-task-proposals.sh shape (keyed task_index, carrying no proposal.id), so it cannot cover the gate and is recorded here verbatim instead of being re-keyed into the script's own evidence format: 'Keyword probe over state.json for challenge|snapshot|landing|verify returns exactly one match, task 905 (lean_challenge_snapshot_dotted_and_variable), status completed. No open active task covers the shared-slot collision, so this is a create row, not an amend row.'",
-      "last_updated": "2026-12-29T06:41:14Z",
-      "session_id": "sess_1798525808_ee5d4b",
-      "blocked_cause": {
-        "kind": "failed",
-        "detail": "task #936 (research) dispatch reported verdict=failed (dispatch_seq=18)"
-      }
+      "last_updated": "2026-12-29T17:26:57Z",
+      "session_id": "sess_1798565192_d52b7e"
     },
     {
       "project_number": 938,
