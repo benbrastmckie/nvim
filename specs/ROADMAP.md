@@ -152,7 +152,3 @@ Replace the Himalaya-CLI-backed email plugin with a notmuch.nvim data layer unde
 /orchestrate 718
 718 ready           Move local email from the Himalaya CLI to notmuch.nvim: audit, adapter, UI po...
 ```
-
-## Open tasks in no batch
-
-938, 939
