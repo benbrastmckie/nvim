@@ -2800,15 +2800,15 @@ ss_write_pr_body_if_absent() {
       | ( [ ($m.batches // [])[] | ((.task_ids // []) + (.done_ids // []))[] ] ) as $mids
       | ( reduce $mids[] as $mid ([]; if any(.[]; . == $mid) then . else . + [$mid] end) ) as $ordered
       | $ordered[] as $mid
-      | first( ($ap[] | select(.project_number == $mid) | .title),
-               ($archived[] | select(.project_number == $mid) | .title) )
+      | first( ($ap[] | select(.project_number == $mid) | (.title // .project_name)),
+               ($archived[] | select(.project_number == $mid) | (.title // .project_name)) )
       | . + "\u0000"
     ' "$state_file" 2>/dev/null)
   fi
 
-  # A member whose title is empty is omitted: it would render as a bare dash. (An archived
-  # entry can carry no title at all.) A milestone left with no titled member degrades below,
-  # exactly as one with no resolvable member does.
+  # A member with a null title is named by its project_name (an archived entry can carry only
+  # that). One with neither is omitted: it would render as a bare dash. A milestone left with no
+  # named member degrades below, exactly as one with no resolvable member does.
   local -a titled=()
   local mt
   for mt in "${member_titles[@]}"; do
@@ -3603,6 +3603,18 @@ ss_cmd_status() {
       dstate="$(printf '%s' "$SS_DOC" | jq -r --arg id "$d" '.slices[] | select(.id == $id) | .state // ""')"
       [ "$dstate" = "merged" ] || unmerged_deps+=("$d")
     done
+    # A commit-cut slice's base is POSITIONAL, exactly as `build` chains it: the prior
+    # cut_commit-bearing slice in document order, whatever its state and whatever depends_on
+    # says, and the target for the first. Empty: not a commit-cut slice. "-": the first one.
+    local cut_pred
+    cut_pred="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '
+      [.slices[] | select((.cut_commit // "") | length > 0) | .id] as $c
+      | ($c | index($id)) as $i
+      | if $i == null then "" elif $i == 0 then "-" else $c[$i - 1] end')"
+    if [ -n "$cut_pred" ]; then
+      unmerged_deps=()
+      [ "$cut_pred" = "-" ] || unmerged_deps=("$cut_pred")
+    fi
 
     local current_base="" base_state="resolved" base_slice="-"
     if [ "${#unmerged_deps[@]}" -eq 0 ]; then

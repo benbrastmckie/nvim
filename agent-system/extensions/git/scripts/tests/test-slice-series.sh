@@ -2866,6 +2866,19 @@ if [ "$status_before" = "$status_after" ]; then
 else
   common_test_fail "880 build (iv)" "before=[${status_before}] after=[${status_after}]"
 fi
+
+# (iv-b) status resolves a commit-cut slice's base positionally, as build chained it: the
+# non-first slice of a freshly built chain is due no rebuild, and a predecessor recorded at
+# another commit makes one due.
+run_ss "$repo" status candidate.json
+cut_fresh="$(status_field "$LAST_OUT" m2 rebuild_due)/$(status_field "$LAST_OUT" m2 base_slice)"
+jq --arg c "$M1_SHA" '(.slices[] | select(.id == "m1") | .commit) = $c' "$repo/candidate.json" >"$repo/moved.json"
+run_ss "$repo" status moved.json
+if [ "$cut_fresh" = "no/m1" ] && [ "$(status_field "$LAST_OUT" m2 rebuild_due)" = "yes" ]; then
+  common_test_pass "880: status reports no rebuild due on the non-first slice of a freshly built commit-cut chain, and one due once its predecessor's recorded commit moved"
+else
+  common_test_fail "880 build (iv-b)" "fresh=${cut_fresh} out=${LAST_OUT}"
+fi
 rm -rf "$repo" "$repo2"
 
 # (v) build --only <id> materializes exactly one commit-cut slice, chaining onto the OTHER
@@ -5156,7 +5169,7 @@ install_promote_state() {
   {"id": "release", "remote": "", "branch": "${BRANCH_TARGET}", "mode": "pr", "source": "dev"}]}
 EOF
   mkdir -p "$d/specs/archive" "$d/specs/.orchestration/slices"
-  echo '{"archived_projects": [{"project_number": 503}]}' >"$d/specs/archive/state.json"
+  echo '{"archived_projects": [{"project_number": 503}, {"project_number": 504, "title": null, "project_name": "promote_fixture_member_four"}]}' >"$d/specs/archive/state.json"
   cat >"$d/specs/state.json" <<'EOF'
 {
   "active_projects": [
@@ -5170,7 +5183,7 @@ EOF
      "landed": [{"line": "dev", "target": "/linework", "series": "work-to-dev", "at": "2026-01-01"}]},
     {"id": "ms2", "title": "Line commit 2 subject", "aim": "Aim two.", "gate": "Gate two.",
      "progress": {"status": "closed"}, "review": {"state": "none"},
-     "batches": [{"task_ids": [502]}],
+     "batches": [{"task_ids": [502, 504]}],
      "landed": [{"line": "dev", "target": "/linework", "series": "work-to-dev", "at": "2026-01-01"}]},
     {"id": "ms3", "title": "A milestone no line commit is titled by", "aim": "Aim three.", "gate": "Gate three.",
      "progress": {"status": "planned"}, "review": {"state": "none"},
@@ -5393,6 +5406,11 @@ if grep -qxF -- '- Promote fixture member one' "$pb_ms" \
   common_test_pass "body: a member whose title is empty is omitted, never rendered as a bare dash"
 else
   common_test_fail "body: empty-title member" "ms=$(cat "$pb_ms" 2>/dev/null)"
+fi
+if grep -qxF -- '- promote_fixture_member_four' "$repo/specs/.orchestration/slices/p1/ms2.md"; then
+  common_test_pass "body: a member whose title is null is named by its project_name"
+else
+  common_test_fail "body: null-title member" "ms2=$(cat "$repo/specs/.orchestration/slices/p1/ms2.md" 2>/dev/null)"
 fi
 rm -rf "$repo"
 
