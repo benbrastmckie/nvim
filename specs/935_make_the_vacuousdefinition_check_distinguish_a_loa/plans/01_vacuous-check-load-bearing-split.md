@@ -1,7 +1,7 @@
 # Implementation Plan: Vacuous-Definition Check Load-Bearing Split
 
 - **Task**: 935 - Make the vacuous-definition check distinguish a load-bearing trivial proof from a papered-over placeholder
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4 hours
 - **Dependencies**: None
 - **Research Inputs**: None (light-plan route; the task description already carries the defect, the measured false positive, and both candidate remedies)
@@ -79,20 +79,20 @@ existing `must be 0` reader's intent; a new sibling `vacuous_justified_count` ca
 | 2 | 2 | 1 |
 | 3 | 3 | 1, 2 |
 
-### Phase 1: Census Script, Tests, and Manifest Registration [NOT STARTED]
+### Phase 1: Census Script, Tests, and Manifest Registration [COMPLETED]
 
 **Goal**: A `lean-vacuous-census.sh` that classifies every trivial-bodied declaration into the
 three classes above and emits a per-site record, with its own regression suite, registered for
 deployment.
 
 **Tasks**:
-- [ ] Write `lean-vacuous-census.sh`, modelled on `lean-sorry-census.sh`'s structure (header contract, root-argument handling, `--json` output). Accept the same `<dir-or-file>...` target form resolved via `lean-src-roots.sh`.
-- [ ] Implement the trivial-body matcher (the existing pattern's alternation, plus `True.intro` and `⟨⟩`), the type-ascription discriminator (presence of a `:` ... `:=` ascription on the declaration head), and the reference census (references to the declaration name outside its own defining line, across the passed roots).
-- [ ] Emit, per site: `declaration`, `file`, `line`, `class`, `proposition` (the ascription text as written, empty for `untyped`), `consumers` (array of `file:line`). Emit summary counts `vacuous_blocking_count`, `vacuous_justified_count`, and the roots searched.
-- [ ] Classify anything the ascription detector cannot parse as `unclassified` and count it toward the blocking total (fail-closed).
-- [ ] Exit non-zero when the blocking count is non-zero; exit 0 when only `typed_consumed` sites are present.
-- [ ] Write `tests/test-lean-vacuous-census.sh` with fixtures covering, at minimum: the measured `envAssumed` shape (typed + consumed -> `typed_consumed`, exit 0), `def X := True` (untyped -> blocking), a typed-but-unreferenced declaration (`typed_orphan` -> blocking), a `trivial` appearing only in a comment or string (not counted), and a declaration whose ascription the detector cannot parse (`unclassified` -> blocking).
-- [ ] Run `bash .claude/scripts/sync-manifest-scripts.sh --write` (or add the entries by hand to match) so the new script, its test, and every fixture file appear in `manifest.json`'s `scripts` array.
+- [x] Write `lean-vacuous-census.sh`, modelled on `lean-sorry-census.sh`'s structure (header contract, root-argument handling, `--json` output). Accept the same `<dir-or-file>...` target form resolved via `lean-src-roots.sh`. *(completed)*
+- [x] Implement the trivial-body matcher (the existing pattern's alternation, plus `True.intro` and `⟨⟩`), the type-ascription discriminator (presence of a `:` ... `:=` ascription on the declaration head), and the reference census (references to the declaration name outside its own defining line, across the passed roots). *(completed)*
+- [x] Emit, per site: `declaration`, `file`, `line`, `class`, `proposition` (the ascription text as written, empty for `untyped`), `consumers` (array of `file:line`). Emit summary counts `vacuous_blocking_count`, `vacuous_justified_count`, and the roots searched. *(completed)*
+- [x] Classify anything the ascription detector cannot parse as `unclassified` and count it toward the blocking total (fail-closed). *(completed: anonymous `instance : T := trivial` is the fixture case)*
+- [x] Exit non-zero when the blocking count is non-zero; exit 0 when only `typed_consumed` sites are present. *(completed)*
+- [x] Write `tests/test-lean-vacuous-census.sh` with fixtures covering, at minimum: the measured `envAssumed` shape (typed + consumed -> `typed_consumed`, exit 0), `def X := True` (untyped -> blocking), a typed-but-unreferenced declaration (`typed_orphan` -> blocking), a `trivial` appearing only in a comment or string (not counted), and a declaration whose ascription the detector cannot parse (`unclassified` -> blocking). *(completed: 7 cases, all passing)*
+- [x] Run `bash .claude/scripts/sync-manifest-scripts.sh --write` (or add the entries by hand to match) so the new script, its test, and every fixture file appear in `manifest.json`'s `scripts` array. *(completed: 8 entries written, --check passes)*
 
 **Timing**: 2 hours
 
