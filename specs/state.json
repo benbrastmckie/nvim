@@ -672,7 +672,7 @@
     {
       "project_number": 938,
       "project_name": "let_slice_pr_open_a_request_series_from_a_stack_lines_own_landed_commits",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Let /slice --pr open a request series from a stack line's own landed commits",
       "description": "Add a promote path to /slice: a `--pr` series whose slices ARE an upstream stack line's existing commits, so what was tested on dev is what is reviewed for release.\n\nMEASURED 2026-12-28 in a consumer repository (work ref integration/work, stack line integration/dev, pr line integration/release-line); re-measure before working.\n(1) STEP 1 refuses any checked-out branch but integration_branch, so dev cannot be the work ref.\n(2) `--pr` builds new commits from the work ref's first-parent walk; dev's commits reach it only as second parents of merge-up commits (release-line..dev: 16 commits; release-line..work: 405 first-parent, none dev's).\n(3) STEP 4 drafts only non-closed milestones; reconcile closed all 13 on their dev landing, so a release-line draft holds exactly the units NOT on dev.\n(4) No slice-series.sh subcommand takes an existing commit as a slice.\n\nOBJECTIVE. The repository's declaration gives each mode a target line and gives `--pr` a source: the work ref (the default) or another declared line. The declaration is the only trigger, never a flag, so the same two typed commands serve a repository with a dev line and one without. When the source is a declared line, `/slice --pr` proposes the first-parent commits of `<target>..<source line>`; build creates `slice/<series_id>/<id>` refs AT those commits by compare-and-swap, with no new commit object; pushes go under push_slice_series and opens through STEP 7.\n\nRESEARCH SETTLES: the field shape, such that one branch can be the target of both modes and still count as ONE line for milestone closing; what work_ref and the pinned commit mean for a promoted series, and how please-grant.sh's mint finds it; request bases (a dependent chain and its retarget cost, or every request on the target); the merge-method constraint (only a merge commit keeps promoted commits in the target's ancestry; a squash leaves the lines content-equal but divergent); reuse of the stack series' ids, titles and bodies.\n\nEDIT TARGETS: agent-system/extensions/git/ commands/slice.md, scripts/slice-series.sh, scripts/tests/test-slice-series.sh, hooks/please-grant.sh, context/contracts/slice-landing-modes.md, context/contracts/slice-pr-body-contract.md. If the design requires: agent-system/extensions/core/ scripts/lib/batch-admission-lib.sh, scripts/lib/push-grant-lib.sh.\n\nDONE WHEN\n- Fixture A, no source declared: `--stack` and `--pr` both cut from the work ref against one target, as before.\n- Fixture B, a stack line N commits ahead of the pr line naming it as source: `--pr` proposes N slices carrying that line's own SHAs; build creates N refs and no commit object.\n- The grant mints and matches with the work tree on the integration branch.\n- status/reconcile mark a promoted slice merged by ancestry, write the pr line's landed[] entry, and name the squash-merged case.\n- slice-series.sh's static no-push/checkout/merge/forge-write assertion still passes.\n\nRemoves: nothing; no existing path submits an existing commit. Net: +400.",
@@ -688,6 +688,11 @@
           "path": "specs/938_let_slice_pr_open_a_request_series_from_a_stack_lines_own_landed_commits/plans/01_slice-pr-promote-path.md",
           "type": "plan",
           "summary": "Six-phase plan for the declaration-triggered promote path in /slice --pr: reader, promote and adopt, ancestry-based status and reconcile, grant test, command and contracts, redeploy."
+        },
+        {
+          "path": "specs/938_let_slice_pr_open_a_request_series_from_a_stack_lines_own_landed_commits/summaries/01_slice-pr-promote-path-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary with the DONE-WHEN table, four plan deviations, measured size, and the qualified verify-touched result."
         }
       ],
       "file_scope": [
@@ -731,7 +736,7 @@
         },
         "degradations_count": 48
       },
-      "last_updated": "2026-12-29T18:57:53Z",
+      "last_updated": "2026-12-29T20:51:37Z",
       "session_id": "sess_1798566211_97c8d2",
       "route_verdict": {
         "verdict": "implement",
@@ -764,7 +769,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 2
-      }
+      },
+      "completion_summary": "Added a promote path to /slice --pr: when the target landing line declares another declared line as its source, slice-series.sh promote proposes that line's own first-parent commits, build adopts them as slice refs with no new commit object, and status/reconcile judge them by ancestry and name a squash landing. The declaration is the only trigger; no flag was added. All five DONE-WHEN clauses hold as suite assertions and the deployed tree carries the result."
     },
     {
       "project_number": 939,

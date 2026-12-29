@@ -13,8 +13,8 @@ next_project_number: 940
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,815,887,934,936,938 | -- | neovim, orchestrator, agent-system-git-surface, ... |
-| 2 | 883,939 | 887,938 | agent-system-git-surface, cloud-offload |
+| 1 | 718,815,887,934,936,939 | -- | neovim, orchestrator, agent-system-git-surface, ... |
+| 2 | 883 | 887 | cloud-offload |
 | 3 | 808 | 883 | cloud-offload |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -30,8 +30,7 @@ next_project_number: 940
 
 ### Agent System Git Surface
 
-938 [IMPLEMENTING] — Let /slice --pr open a request series from a stack line's own...
-  └─ 939 [NOT STARTED] — Add /slice --config: prompt once for each mode's source and...
+939 [NOT STARTED] — Add /slice --config: prompt once for each mode's source and...
 
 ### Cloud Offload
 
@@ -46,8 +45,7 @@ next_project_number: 940
 ## Tasks
 
 ### 939. Add /slice --config: prompt once for each mode's source and target and save them as the declaration
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #938 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 938
@@ -77,12 +75,13 @@ Removes: prompt 1's per-cut target question and the hand-authored declaration. N
 ---
 
 ### 938. Let /slice --pr open a request series from a stack line's own landed commits
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None
 - **Research**: [938_let_slice_pr_open_a_request_series_from_a_stack_lines_own_landed_commits/reports/01_slice-pr-promote-path.md]
 - **Plan**: [938_let_slice_pr_open_a_request_series_from_a_stack_lines_own_landed_commits/plans/01_slice-pr-promote-path.md]
+- **Summary**: [938_let_slice_pr_open_a_request_series_from_a_stack_lines_own_landed_commits/summaries/01_slice-pr-promote-path-summary.md]
 
 **Description**: Add a promote path to /slice: a `--pr` series whose slices ARE an upstream stack line's existing commits, so what was tested on dev is what is reviewed for release.
 

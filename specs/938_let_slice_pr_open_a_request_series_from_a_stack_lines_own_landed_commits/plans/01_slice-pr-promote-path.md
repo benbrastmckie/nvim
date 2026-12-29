@@ -1,7 +1,7 @@
 # Implementation Plan: Task #938
 
 - **Task**: 938 - Let /slice --pr open a request series from a stack line's own landed commits
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 11 hours
 - **Dependencies**: None (task 939 depends on this one)
 - **Research Inputs**: specs/938_let_slice_pr_open_a_request_series_from_a_stack_lines_own_landed_commits/reports/01_slice-pr-promote-path.md
