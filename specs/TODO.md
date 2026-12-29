@@ -1,5 +1,5 @@
 ---
-next_project_number: 939
+next_project_number: 940
 ---
 
 # TODO
@@ -14,7 +14,7 @@ next_project_number: 939
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
 | 1 | 718,815,887,934,935,936,938 | -- | extensions, neovim, orchestrator, ... |
-| 2 | 883 | 887 | cloud-offload |
+| 2 | 883,939 | 887,938 | agent-system-git-surface, cloud-offload |
 | 3 | 808 | 883 | cloud-offload |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -35,6 +35,7 @@ next_project_number: 939
 ### Agent System Git Surface
 
 938 [NOT STARTED] — Let /slice --pr open a request series from a stack line's own...
+  └─ 939 [NOT STARTED] — Add /slice --config: prompt once for each mode's source and...
 
 ### Cloud Offload
 
@@ -47,6 +48,37 @@ next_project_number: 939
 936 [BLOCKED] — Give each task its own challenge snapshot slot
 
 ## Tasks
+
+### 939. Add /slice --config: prompt once for each mode's source and target and save them as the declaration
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #938 (not_started)
+- **Task Type**: meta
+- **Topic**: agent-system-git-surface
+- **Dependencies**: Task 938
+
+**Description**: Give /slice a guided way to set where each mode draws from and lands, so no operator hand-edits `.claude-extensions.json` or re-answers a target question. Today prompt 1 asks for a target on every fresh cut, and the landing_lines declaration is hand-written against a schema.
+
+OBJECTIVE
+- `/slice --config` asks in one pass: the line `--stack` lands on; whether `--pr` draws from the work ref or from the `--stack` line; the line `--pr` submits to. It prints the `--stack` source and never asks for it: the declared integration_branch, the only branch /slice admits.
+- Answers are written by a script to the repository's own declaration at the project root, the store the promote path reads, leaving every other key and the file's formatting untouched. No new store.
+- First run: a `/slice --stack` or `--pr` with nothing declared for that mode asks the same questions before prompt 1, saves, and continues. From then on prompt 1 is printed, not asked. A free-text description naming another target overrides for that invocation only and saves nothing.
+- Candidates are the remote's branches, each marked with what the forge reports: the operator's permission on the repository and the branch's protection. A `--stack` target the operator cannot push to directly is shown and not selectable. The check is advisory and fails open with one printed line when the forge cannot be asked.
+- A configured pair outranks a stale last-used record (specs/.orchestration/slice-landing-mode.json) for the same line.
+- With nothing to change, `--config` prints the current pairs. It is refused beside `--pr` or `--stack`, mints no grant, pushes nothing and builds nothing. An in-flight series keeps its recorded target; `--config` names any series a changed pair leaves behind.
+- Refused by name: a `--stack` target equal to the integration branch; a `--pr` target equal to its source.
+
+EDIT TARGETS: agent-system/extensions/git/ commands/slice.md, scripts/slice-series.sh (a declaration read/write subcommand; landing-mode get's order), scripts/tests/test-slice-series.sh, context/contracts/slice-landing-modes.md, README.md, EXTENSION.md; agent-system/extensions/core/context/standards/repo-level-declarations.md. Read only: agent-system/extensions/git/hooks/please-grant.sh (`--config` must match no mint prefix), agent-system/extensions/core/scripts/lib/batch-admission-lib.sh.
+
+DONE WHEN
+- In a fixture with nothing declared, `/slice --config` answered for each topology (one target for both modes; a stack line feeding a pr line) writes a declaration the existing readers accept with no dropped-entry warning, and a re-run prints it back.
+- A following `/slice --stack` and `/slice --pr` resolve source and target with no target question.
+- The write leaves unrelated keys byte-identical.
+- A stale last-used record does not override a configured pair.
+- The suite covers both refusals and an unreachable forge.
+
+Removes: prompt 1's per-cut target question and the hand-authored declaration. Net: +250.
+
+---
 
 ### 938. Let /slice --pr open a request series from a stack line's own landed commits
 - **Status**: [NOT STARTED]
