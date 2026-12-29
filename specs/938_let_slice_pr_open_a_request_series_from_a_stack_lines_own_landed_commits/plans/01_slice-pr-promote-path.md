@@ -391,24 +391,24 @@ squash test before and after the base change; if the existing base already yield
 
 ---
 
-### Phase 4: The grant mints and matches for a promoted series [NOT STARTED]
+### Phase 4: The grant mints and matches for a promoted series [COMPLETED]
 
 **Goal**: With the work tree on the integration branch, a typed `/slice --pr` mints for a
 `source`-bearing series and the matcher admits its slice pushes, bound to the same pin `check` and
 `build` validate against.
 
 **Tasks**:
-- [ ] `pg_series_pinned_commit`: when the series document carries `source`, resolve
+- [x] `pg_series_pinned_commit`: when the series document carries `source`, resolve
       `.source.commit` first, then fall through to the existing `work_ref` order (PD4). Update
-      the function's comment and the "PER-CLASS HEAD_SHA BINDING" entry for `push_slice_series`.
-- [ ] `test-please-grant.sh`: with HEAD on the integration branch and a `pr` document carrying
+      the function's comment and the "PER-CLASS HEAD_SHA BINDING" entry for `push_slice_series`. *(completed)*
+- [x] `test-please-grant.sh`: with HEAD on the integration branch and a `pr` document carrying
       `source` whose `work_ref.name` is that branch, the `--pr` arm selects it and mints one
       grant per unmerged slice bound to `source.commit`; the matcher admits a non-force push of
       `slice/<series>/<id>`; a commit added to the integration branch after the mint does not
-      invalidate the grant.
-- [ ] `test-please-grant.sh`: a document without `source` binds exactly as before.
-- [ ] `hooks/please-grant.sh`: comment only, in the `--pr` arm, stating that a promoted series is
-      found by the same lookup.
+      invalidate the grant. *(completed: 91 -> 95 passed, 0 failed)*
+- [x] `test-please-grant.sh`: a document without `source` binds exactly as before. *(completed)*
+- [x] `hooks/please-grant.sh`: comment only, in the `--pr` arm, stating that a promoted series is
+      found by the same lookup. *(completed: comment only; the mint case passed with the hook's selection logic untouched)*
 
 **Timing**: 1 hour
 

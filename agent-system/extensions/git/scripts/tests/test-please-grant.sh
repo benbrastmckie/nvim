@@ -1181,6 +1181,113 @@ else
   common_test_fail "push_slice_series pin" "series_grant=$ps_after_commit control=$ps_control (expected 0 and 2)"
 fi
 
+# --- a PROMOTED series: found by the same lookup, bound to the source pin ---------------------
+# A promoted series' slices are another line's own commits. Its document declares `source`, and
+# its `work_ref.name` is still the branch /slice was typed on -- the integration branch, which
+# is where HEAD sits here. The source line is never checked out.
+
+# make_promoted_series_fixture [series_id] -- make_fixture (HEAD on feature-x) plus a source
+# line `dev-line` two commits ahead of master, built by plumbing; both slice branches created AT
+# those commits; and a durable pr document carrying `source` (pinned at the line's tip) and
+# `work_ref` (name feature-x, pinned at feature-x's own commit, a DIFFERENT commit from the
+# source pin). Echoes the repo path.
+make_promoted_series_fixture() {
+  local sid="${1:-p1}" repo base tree c1 c2
+  repo="$(make_fixture)"
+  base="$(git -C "$repo" rev-parse master)"
+  tree="$(git -C "$repo" rev-parse 'master^{tree}')"
+  c1="$(GIT_AUTHOR_NAME=T GIT_AUTHOR_EMAIL=t@e.com GIT_COMMITTER_NAME=T GIT_COMMITTER_EMAIL=t@e.com \
+    git -C "$repo" commit-tree "$tree" -p "$base" -m "line commit one")"
+  c2="$(GIT_AUTHOR_NAME=T GIT_AUTHOR_EMAIL=t@e.com GIT_COMMITTER_NAME=T GIT_COMMITTER_EMAIL=t@e.com \
+    git -C "$repo" commit-tree "$tree" -p "$c1" -m "line commit two")"
+  git -C "$repo" update-ref refs/heads/dev-line "$c2"
+  git -C "$repo" update-ref "refs/heads/slice/${sid}/a" "$c1"
+  git -C "$repo" update-ref "refs/heads/slice/${sid}/b" "$c2"
+  echo "integration work" >"${repo}/integration.txt"
+  git -C "$repo" add integration.txt
+  git -C "$repo" commit -q -m "a commit on the integration branch"
+  mkdir -p "${repo}/specs/.orchestration/slices"
+  cat >"${repo}/specs/.orchestration/slices/${sid}.json" <<EOF
+{
+  "series_id": "${sid}",
+  "target": {"remote": "origin", "branch": "master", "commit": ""},
+  "source": {"line": "dev", "remote": "origin", "branch": "dev-line", "commit": "${c2}"},
+  "work_ref": {"name": "feature-x", "commit": "$(git -C "$repo" rev-parse HEAD)"},
+  "bar": {"lines": 1500, "files": 30, "source": "default"},
+  "landing_mode": "pr",
+  "not_landing": [],
+  "slices": [
+    {"id": "a", "title": "line commit one", "cut_commit": "${c1}", "commit": "${c1}", "state": "built", "ref": "refs/heads/slice/${sid}/a"},
+    {"id": "b", "title": "line commit two", "cut_commit": "${c2}", "commit": "${c2}", "state": "built", "ref": "refs/heads/slice/${sid}/b"}
+  ]
+}
+EOF
+  echo "$repo"
+}
+
+repo="$(make_promoted_series_fixture p1)"
+pm_branch="$(git -C "$repo" rev-parse --abbrev-ref HEAD)"
+pm_source_pin="$(git -C "$repo" rev-parse dev-line)"
+pm_work_pin="$(git -C "$repo" rev-parse HEAD)"
+run_mint_series_in "$repo" "/slice --pr" >/dev/null
+pm_n="$(grant_count_in "$repo")"
+pm_file="$(grant_files_in "$repo" | head -n1)"
+pm_action="$(field_in "$pm_file" ACTION_CLASS)"
+pm_ref="$(field_in "$pm_file" REF)"
+pm_force="$(field_in "$pm_file" FORCE)"
+pm_sha="$(field_in "$pm_file" HEAD_SHA)"
+if [ "$pm_branch" = "feature-x" ] && [ "$pm_n" -eq 2 ] && [ "$pm_action" = "push_slice_series" ] \
+  && [ "$pm_ref" = "slice/p1/*" ] && [ "$pm_force" = "0" ] \
+  && [ "$pm_sha" = "$pm_source_pin" ] && [ "$pm_sha" != "$pm_work_pin" ]; then
+  common_test_pass "promoted mint: with HEAD on the integration branch, /slice --pr selects the source-bearing document and mints one grant per unmerged slice, bound to source.commit"
+else
+  common_test_fail "promoted mint" "branch=$pm_branch n=$pm_n action=$pm_action ref=$pm_ref force=$pm_force sha=$pm_sha source_pin=$pm_source_pin work_pin=$pm_work_pin"
+fi
+
+# The matcher admits a non-force push of a slice branch of that series, one grant per push.
+pm_code_a="$(run_guard_series_in "$repo" "git push origin slice/p1/a")"
+pm_mid="$(grant_count_in "$repo")"
+pm_code_force="$(run_guard_series_in "$repo" "git push --force origin slice/p1/b")"
+if [ "$pm_code_a" -eq 0 ] && [ "$pm_mid" -eq 1 ] && [ "$pm_code_force" -eq 2 ]; then
+  common_test_pass "promoted match: a non-force push of slice/<series>/<id> is admitted and consumes one grant; a force push is not"
+else
+  common_test_fail "promoted match" "a=$pm_code_a mid=$pm_mid force=$pm_code_force"
+fi
+rm -rf "$repo"
+
+# A commit added to the integration branch after the mint does not invalidate the grant, and
+# neither does one landing on the source line: the binding is the recorded source pin.
+repo="$(make_promoted_series_fixture p1)"
+run_mint_series_in "$repo" "/slice --pr" >/dev/null
+echo "more integration work" >>"${repo}/integration.txt"
+git -C "$repo" add integration.txt
+git -C "$repo" commit -q -m "a commit lands on the integration branch after the mint"
+git -C "$repo" update-ref refs/heads/dev-line \
+  "$(GIT_AUTHOR_NAME=T GIT_AUTHOR_EMAIL=t@e.com GIT_COMMITTER_NAME=T GIT_COMMITTER_EMAIL=t@e.com \
+     git -C "$repo" commit-tree "$(git -C "$repo" rev-parse 'dev-line^{tree}')" -p "$(git -C "$repo" rev-parse dev-line)" -m "the source line moves on")"
+pm_after_commit="$(run_guard_series_in "$repo" "git push origin slice/p1/a")"
+rm -rf "$repo"
+if [ "$pm_after_commit" -eq 0 ]; then
+  common_test_pass "promoted pin: the grant survives a commit on the integration branch and a commit on the source line, both made after the mint"
+else
+  common_test_fail "promoted pin" "guard=$pm_after_commit (expected 0)"
+fi
+
+# A document declaring no `source` binds exactly as it does above: to its pinned work commit.
+repo="$(make_promoted_series_fixture p1)"
+pm_doc="${repo}/specs/.orchestration/slices/p1.json"
+jq 'del(.source)' "$pm_doc" >"${pm_doc}.tmp" && mv "${pm_doc}.tmp" "$pm_doc"
+pm_work_pin="$(jq -r '.work_ref.commit' "$pm_doc")"
+run_mint_series_in "$repo" "/slice --pr" >/dev/null
+pm_sha="$(field_in "$(grant_files_in "$repo" | head -n1)" HEAD_SHA)"
+pm_n="$(grant_count_in "$repo")"
+rm -rf "$repo"
+if [ "$pm_n" -eq 2 ] && [ -n "$pm_work_pin" ] && [ "$pm_sha" = "$pm_work_pin" ]; then
+  common_test_pass "cut series pin: the same document without source binds to work_ref.commit"
+else
+  common_test_fail "cut series pin" "n=$pm_n sha=$pm_sha work_pin=$pm_work_pin"
+fi
+
 # --- bounds and per-class window -------------------------------------------------------------
 
 # lib_call <function> [args...] -- runs one push-grant-lib.sh function in a throwaway subshell

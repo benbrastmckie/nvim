@@ -186,6 +186,12 @@ if [ "$MINT_SOURCE" = "slice_pr" ]; then
   # STEP 1/STEP 2 detection does: glob the durable documents, keep the one whose `.work_ref.name`
   # resolves live to the current branch. Zero or more than one match mints nothing -- a
   # series-scoped grant must name exactly one series, and guessing which is never correct.
+  #
+  # A PROMOTED series (a document declaring `source`, whose slices are another declared line's
+  # own commits) is found by this same lookup and needs no arm of its own: its `work_ref.name`
+  # is the branch `/slice` was typed on, exactly as for a cut series, and its `landing_mode` is
+  # always "pr". The source line is never checked out and is never consulted here. Only the
+  # bound commit differs, and that lives in pg_series_pinned_commit.
   SLICE_BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null)" || SLICE_BRANCH=""
   [ -n "$SLICE_BRANCH" ] && [ "$SLICE_BRANCH" != "HEAD" ] || exit_ok
   SLICE_ROOT="$(pg_project_root)" || SLICE_ROOT=""
@@ -688,8 +694,9 @@ elif [ "$ACTION_CLASS" = "push_slice_stack" ]; then
 elif [ "$ACTION_CLASS" = "push_slice_series" ]; then
   # Neither refs/heads/<ref> (the REF here is a wildcard pattern that resolves to nothing) nor
   # HEAD (which a concurrent commit moves, killing the grant on exactly the case the pin exists
-  # to tolerate): the series' own PINNED WORK COMMIT, resolved by the SAME library function the
-  # matcher calls, from the same document.
+  # to tolerate): the series' own PIN -- the pinned work commit of a cut series, the pinned
+  # source commit of a promoted one -- resolved by the SAME library function the matcher calls,
+  # from the same document.
   HEAD_SHA="$(pg_series_pinned_commit "$REF" "${TARGET_REPO_RESOLVED:-}" 2>/dev/null)" || HEAD_SHA=""
 else
   HEAD_SHA="$(git rev-parse HEAD 2>/dev/null)" || HEAD_SHA=""

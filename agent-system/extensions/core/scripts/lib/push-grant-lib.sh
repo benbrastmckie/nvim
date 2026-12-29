@@ -210,8 +210,11 @@ PG_SERIES_EXPIRY_WINDOW="${PG_SERIES_EXPIRY_WINDOW:-5400}"
 #   push_slice_stack    -> `refs/heads/<ref>`, the SAME resolution as push_branch (the landing
 #                          line's own live tip, never the series' frozen work-ref pin -- a stack
 #                          landing authorizes pushing the TARGET branch, not the work ref).
-#   push_slice_series   -> the PINNED WORK COMMIT of the series the ref names
-#                          (pg_series_pinned_commit), resolved from that series' own document.
+#   push_slice_series   -> the PIN of the series the ref names (pg_series_pinned_commit),
+#                          resolved from that series' own document: the pinned work commit of a
+#                          cut series, the pinned SOURCE commit of a promoted one (a document
+#                          declaring `source`) -- in both, the commit `check`/`build` validated
+#                          against.
 #   every other class   -> `HEAD`.
 # A `push_branch` grant could never have carried a `slice/<series>/*` wildcard, for two
 # independent reasons: `git rev-parse refs/heads/slice/<series>/*` resolves to nothing, so such
@@ -603,13 +606,22 @@ pg_series_ref_matches_pattern() {
   return 0
 }
 
-# pg_series_pinned_commit <ref> [target_repo] -- echoes the PINNED WORK COMMIT of the series the
-# given slice ref names, or empty. Resolved from that series' own durable document
-# (specs/.orchestration/slices/<series_id>.json): `.work_ref.commit` first -- the commit fixed
-# when the series was approved -- falling back to `.work_ref.name` only when no commit is
-# recorded or the recorded one no longer resolves. This is the SAME preference order
-# slice-series.sh's own ss_resolve_work_ref_pin applies, so the grant binds to exactly the commit
-# `check`/`build` cut from.
+# pg_series_pinned_commit <ref> [target_repo] -- echoes the PIN of the series the given slice
+# ref names, or empty: the commit that series' `check`/`build` validated against. Resolved from
+# the series' own durable document (specs/.orchestration/slices/<series_id>.json), in this
+# order:
+#
+#   1. `.source.commit`, when the document declares `source`. Such a series is PROMOTED: its
+#      slices are another line's existing commits, and slice-series.sh validates them against
+#      the source line's tip as it stood at approval, never against the work ref.
+#   2. `.work_ref.commit` -- the commit fixed when the series was approved.
+#   3. `.work_ref.name`, only when no commit is recorded or the recorded one no longer resolves.
+#
+# Steps 2 and 3 are the preference order slice-series.sh's own ss_resolve_work_ref_pin applies,
+# so a cut series' grant binds to exactly the commit `check`/`build` cut from. A promoted
+# document whose recorded source commit does not resolve falls through to them rather than
+# minting nothing: the value only has to be one both sides derive identically, and the work ref
+# is still the branch the mint was typed on.
 #
 # Called identically at mint time (please-grant.sh) and at match time (pg_grant_find_match), so
 # the two sides compare the same derivation of the same document rather than one side trusting
@@ -628,6 +640,14 @@ pg_series_pinned_commit() {
   doc="${root}/specs/.orchestration/slices/${sid}.json"
   [ -f "$doc" ] || return 1
 
+  recorded="$(jq -r '(.source | objects | .commit) // empty' "$doc" 2>/dev/null)" || recorded=""
+  if [ -n "$recorded" ]; then
+    resolved="$(git -C "$root" rev-parse -q --verify "${recorded}^{commit}" 2>/dev/null)" || resolved=""
+    if [ -n "$resolved" ]; then
+      printf '%s' "$resolved"
+      return 0
+    fi
+  fi
   recorded="$(jq -r '.work_ref.commit // empty' "$doc" 2>/dev/null)" || recorded=""
   if [ -n "$recorded" ]; then
     resolved="$(git -C "$root" rev-parse -q --verify "${recorded}^{commit}" 2>/dev/null)" || resolved=""
