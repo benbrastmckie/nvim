@@ -1699,7 +1699,7 @@
     {
       "project_number": 937,
       "project_name": "give_gitpushgrantedsh_the_push_slice_stack_fallbac",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "title": "Give git-push-granted.sh the push_slice_stack fallback arm the push guard already has",
       "description": "`scripts/git-push-granted.sh` cannot spend a `push_slice_stack` grant, so the landing push a typed `/slice --stack` is designed to perform is always refused — even though that same typed invocation just minted the covering grant.\n\n**Measured evidence (both files read in the source store at `extensions/core/`):**\n\n- `hooks/guard-git-push.sh` lines 257-268 carry the arm: after the class-specific `push_branch` lookup and the `push_slice_series` lookup have both failed, it tries `pg_grant_consume push_slice_stack \"$REMOTE\" \"$MATCH_REF\" \"$FORCE\"`, gated only on `ACTION_CLASS = push_branch`. Its own header comment states the rationale: a landing-line push is \"an ordinary, non-slice-shaped ref\" and this class's bound FORCE is always `0` at mint time, so no force form can match here whatever is live.\n- `scripts/git-push-granted.sh` contains NO occurrence of `push_slice_stack` at all. Its only fallback arm (lines 173-180) consumes `push_slice_series`, and that arm is gated on `pg_series_id_from_ref \"$ref\"` succeeding — which requires a `slice/<series>/<id>`-shaped ref. A landing-line ref is a plain branch name, so the gate fails and the stack class is never tried.\n\n**Consequence.** A bare `git push` of the landing line WOULD be admitted by the guard under the live stack grant, while the sanctioned wrapper — the only form the command record tells the operator to use — refuses it. The two enforcement surfaces disagree about the same grant, and the sanctioned path is the stricter one.\n\n**Observed failure.** With a live grant reported as minted (`class=push_slice_stack remote=origin ref=integration/dev`, non-force), `git-push-granted.sh --remote origin --ref integration/dev` exited 2 with:\n\n```\nERROR: no matching, fresh, verifying grant for push_branch origin integration/dev (force=0). Run /please push origin integration/dev first.\n```\n\nThe refusal text names `push_branch` because that is the only class the wrapper ever looked up. The operator cleared it by typing `/please push origin integration/dev` to mint a `push_branch` grant instead — a hand-typed fallback for a push the command was supposed to perform itself.\n\n**Scope confirmed with the user — two changes, one file:**\n\n1. Add a third fallback arm to `scripts/git-push-granted.sh`, mirroring `guard-git-push.sh`'s own arm: tried only AFTER both the `push_branch` lookup and the existing `push_slice_series` arm have failed, gated on `ACTION_CLASS = push_branch`, so neither existing lookup's matching behaviour changes. Carry through the `--repo-dir` / `target_repo` branch split the two existing consume call sites already use. The categorical-exclusion check runs unconditionally before any lookup and is not to be moved or weakened.\n\n2. Extend the refusal message so a ref that is NOT slice-shaped names `/slice --stack` as the mint path for a landing-line push, alongside the existing `/please push` line. Today the `else` branch of the refusal only ever names `/please push`, which is why the operator's own remedy was the hand-typed fallback rather than the designed one.\n\n**Out of scope, decided with the user:** no documentation change. Once the arm lands, `/slice --stack` performs its own landing push exactly as `commands/slice.md` STEP 6 item 6 already describes, so that record stays accurate and needs no amendment. The wider wrapper/guard parity audit across every other grant class (`git_command`, `task_status_write`) was also considered and deliberately left out of this task.\n\n**Research should settle** whether `pg_categorical_excluded`'s `push_slice_stack` handling needs anything at the wrapper's call site that the guard's own path does not (the guard calls it with a different argument vector), and whether `pg_grant_consume`'s singleton-bucket behaviour for this class interacts with the wrapper's consume-once contract in any way the guard's call site does not already exercise.",
@@ -1710,9 +1710,15 @@
           "path": "specs/937_give_gitpushgrantedsh_the_push_slice_stack_fallbac/reports/01_push-slice-stack-wrapper-fallback.md",
           "type": "report",
           "summary": "Confirms the wrapper is missing the push_slice_stack fallback arm the guard already has, specifies the exact arm and refusal-message edits mirroring the guard, settles both open questions (no library change needed), and identifies the test-guard-git-push.sh file as the place to add wrapper-path test coverage."
+        },
+        {
+          "path": "specs/937_give_gitpushgrantedsh_the_push_slice_stack_fallbac/plans/01_push-slice-stack-wrapper-fallback.md",
+          "type": "plan",
+          "summary": "Light-tier, three-phase plan: fallback arm plus refusal-message edit, wrapper-path tests, redeploy."
         }
       ],
       "file_scope": [
+        "__WHOLE_TREE__",
         "agent-system/extensions/core/scripts/git-push-granted.sh",
         "agent-system/extensions/core/scripts/tests/test-guard-git-push.sh"
       ],
@@ -1733,16 +1739,15 @@
         },
         "degradations_count": 48
       },
-      "last_updated": "2026-12-29T05:26:49Z",
+      "last_updated": "2026-12-29T05:34:18Z",
       "session_id": "sess_1798521400_e52641",
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Scope is fully settled: a two-edit, one-file change mirroring an existing pattern already in the same file, with both open research questions resolved to no-library-change. No further investigation is needed before planning.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against a settled research report that resolved both dispatch questions to 'no library change needed'; no further research, revision, or division required.",
         "evidence": [
-          "task description itself names the exact two edits and the exact file",
-          "the new fallback arm is a structural mirror of the adjacent existing push_slice_series arm",
-          "both open questions in the dispatch resolved to 'already handled identically; no interaction'",
-          "zero existing test coverage of push_slice_stack against the wrapper, so a new test block is the only non-trivial addition"
+          "Both dispatch open questions answered in reports/01: pg_categorical_excluded has no push_slice_stack branch, and the class shares push_branch's singleton revoke bucket",
+          "All four carried figures re-read and confirmed unchanged in the source store at agent-system/extensions/core/",
+          "validate-artifact.sh reports [PASS] with one advisory size WARN"
         ]
       },
       "route_verdict_history": [
@@ -1752,9 +1757,21 @@
           "dispatch_seq": 1,
           "timestamp": "2026-12-29T05:26:49Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 2,
+          "timestamp": "2026-12-29T05:34:18Z",
+          "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 1
+      }
     }
   ],
   "completed_projects": [],
