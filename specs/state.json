@@ -1896,79 +1896,34 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1798525808_ee5d4b",
-    "recorded_at": "2026-12-29T07:37:54Z",
+    "session_id": "sess_1798566211_97c8d2",
+    "recorded_at": "2026-12-29T22:34:15Z",
     "tasks": [
       {
-        "number": 813,
-        "title": "Recommend a clean git tree before a NixOS rebuild in the nix extension",
+        "number": 938,
+        "title": "Let /slice --pr open a request series from a stack line's own landed commits",
         "outcome": "completed",
-        "milestone": "M29"
+        "milestone": null
       },
       {
-        "number": 815,
-        "title": "Local build safety: refuse to start under a memory threshold, and never resume a build its operator halted",
-        "outcome": "failed",
-        "milestone": "M7"
-      },
-      {
-        "number": 887,
-        "title": "Rebuild the stale warm image that blocks every offload build, and detect staleness before renting",
-        "outcome": "failed",
-        "milestone": "M27"
-      },
-      {
-        "number": 934,
-        "title": "Give the owed-verification ledger a resolver for the eight non-Lean path classes",
-        "outcome": "failed",
-        "milestone": "M12"
-      },
-      {
-        "number": 935,
-        "title": "Make the vacuous-definition check distinguish a load-bearing trivial proof from a placeholder",
+        "number": 939,
+        "title": "Add /slice --config: prompt once for each mode's source and target and save them as the declaration",
         "outcome": "completed",
-        "milestone": "M7"
-      },
-      {
-        "number": 936,
-        "title": "Give each task its own challenge snapshot slot",
-        "outcome": "failed",
-        "milestone": "M12"
+        "milestone": null
       }
     ],
-    "milestones": [
-      "M12",
-      "M27",
-      "M29",
-      "M7"
-    ],
+    "milestones": [],
     "route_verdicts": [
       {
-        "task": 813,
-        "verdict": "light_plan",
-        "phase": "creation",
-        "from_group": "research",
+        "task": 938,
+        "verdict": "phased_plan",
+        "phase": "research",
+        "from_group": "plan",
         "to_group": "plan",
         "disposition": "accepted"
       },
       {
-        "task": 934,
-        "verdict": "light_plan",
-        "phase": "creation",
-        "from_group": "research",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 935,
-        "verdict": "light_plan",
-        "phase": "creation",
-        "from_group": "research",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 813,
+        "task": 938,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
@@ -1976,7 +1931,15 @@
         "disposition": "accepted"
       },
       {
-        "task": 935,
+        "task": 939,
+        "verdict": "phased_plan",
+        "phase": "creation",
+        "from_group": "research",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 939,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
