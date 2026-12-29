@@ -5,7 +5,7 @@ See `README.md`.
 
 | Command | Usage | Description |
 |---------|-------|-------------|
-| `/slice` | `/slice [--pr\|--stack\|--config] [description]` | Build and track reviewable slices (user-only) |
+| `/slice` | `/slice [--pr\|--stack\|--config] [text]` | Build and track reviewable slices (user-only) |
 | `/please` | `/please push origin feature-x` | Authorize one blocked push (user-only) |
 | `/tag` | `/tag [--patch\|--minor\|--major]` | Create version tag (user-only) |
 

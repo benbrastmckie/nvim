@@ -463,22 +463,22 @@ assertions.
 
 ---
 
-### Phase 3: Redeploy and close [NOT STARTED]
+### Phase 3: Redeploy and close [COMPLETED]
 
 **Goal**: The deployed tree carries every edit, and the suites this task edited pass against the
 deployed copies they resolve by default.
 
 **Tasks**:
-- [ ] Regenerate the deployed tree: `bash .claude/scripts/deploy-headless.sh`.
-- [ ] Confirm the deployed script carries the new surface:
+- [x] Regenerate the deployed tree: `bash .claude/scripts/deploy-headless.sh`. *(completed: ran twice — the first run landed with one fast gate red, the eager-load total 5 bytes over its baseline; the EXTENSION.md usage cell was shortened and the second run reported landed_verify_clean)*
+- [x] Confirm the deployed script carries the new surface:
       `bash .claude/scripts/slice-series.sh config get` exits 0 and prints `state=undeclared`
       for both modes, and `jq 'has("landing_lines")' .claude-extensions.json` prints `false`
-      (this repository declares none, and this task adds none).
-- [ ] Run the two edited suites with no subject-mode override, so each resolves the deployed
-      copy: `bash .claude/scripts/tests/run-all.sh --only test-slice-series.sh,test-please-grant.sh`.
-- [ ] Run the drift gates the earlier phases deferred here.
-- [ ] Run the scoped touched-path check over this task's whole declared path set, detached
-      under `context/patterns/bounded-build-waiter.md`'s bounded wait.
+      (this repository declares none, and this task adds none). *(completed)*
+- [x] Run the two edited suites with no subject-mode override, so each resolves the deployed
+      copy: `bash .claude/scripts/tests/run-all.sh --only test-slice-series.sh,test-please-grant.sh`. *(completed)*
+- [x] Run the drift gates the earlier phases deferred here. *(completed: verify-deploy.sh --skip-slow --only-gate 3,4,5,13 exit 0, 5 checks, 0 failures)*
+- [x] Run the scoped touched-path check over this task's whole declared path set, detached
+      under `context/patterns/bounded-build-waiter.md`'s bounded wait. *(completed: 78 selected suites passed, 0 failed; the fallback set for the one unmapped path passed 103 of 103 and the path is recorded owed to the batch close; the complete gate set is deferred to the batch stage, not run here)*
 
 **Timing**: 0.75 hours
 
@@ -511,19 +511,19 @@ deployed copies they resolve by default.
 
 ## Testing & Validation
 
-- [ ] From a fixture declaring nothing, `config set` for each topology writes a declaration the
-      reader accepts with empty stderr, and `config get` prints it back (Phase 1).
-- [ ] With the mode declared, `config get --mode` reports the target and source, and the command
-      text reaches no target question on that path (Phases 1 and 2).
-- [ ] Every byte of `.claude-extensions.json` outside the `landing_lines` member is unchanged by
-      a write, over an irregular layout and a compact one (Phase 1).
-- [ ] A last-used record does not override a declared line (Phase 1).
-- [ ] Refusals 46 and 47 write nothing; an unreachable forge prints one line and leaves every
-      branch selectable (Phase 1).
-- [ ] `/slice --config` mints nothing (Phase 1), and is refused beside `--pr` or `--stack`
-      ahead of STEP 1 (Phase 2).
-- [ ] The script's static no-push, no-forge and no-default-name assertions pass (Phase 1).
-- [ ] The two edited suites pass against the deployed tree after the redeploy (Phase 3).
+- [x] From a fixture declaring nothing, `config set` for each topology writes a declaration the
+      reader accepts with empty stderr, and `config get` prints it back (Phase 1). *(completed)*
+- [x] With the mode declared, `config get --mode` reports the target and source, and the command
+      text reaches no target question on that path (Phases 1 and 2). *(completed)*
+- [x] Every byte of `.claude-extensions.json` outside the `landing_lines` member is unchanged by
+      a write, over an irregular layout and a compact one (Phase 1). *(completed)*
+- [x] A last-used record does not override a declared line (Phase 1). *(completed)*
+- [x] Refusals 46 and 47 write nothing; an unreachable forge prints one line and leaves every
+      branch selectable (Phase 1). *(completed)*
+- [x] `/slice --config` mints nothing (Phase 1), and is refused beside `--pr` or `--stack`
+      ahead of STEP 1 (Phase 2). *(completed)*
+- [x] The script's static no-push, no-forge and no-default-name assertions pass (Phase 1). *(completed)*
+- [x] The two edited suites pass against the deployed tree after the redeploy (Phase 3). *(completed)*
 
 ## Artifacts & Outputs
 
