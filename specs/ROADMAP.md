@@ -146,7 +146,7 @@ Make remote solving economical rather than one rental per target: one warm machi
 
 **Batch 2** -- One whole-tree record: restate the per-target cost from the three runs already in hand
 
-No command: no open member is ready
+No command: waiting on 883, 887 outside this batch
 
 ```
 808 PARTIAL         Account for the rented machine solving one control nearly three times slower ...

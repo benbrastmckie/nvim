@@ -13,8 +13,9 @@ next_project_number: 938
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,808,813,815,887,934,935,936 | -- | extensions, neovim, orchestrator, ... |
+| 1 | 718,813,815,887,934,935,936 | -- | extensions, neovim, orchestrator, ... |
 | 2 | 883 | 887 | cloud-offload |
+| 3 | 808 | 883 | cloud-offload |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -33,9 +34,9 @@ next_project_number: 938
 
 ### Cloud Offload
 
-808 [PARTIAL] — Account for the rented machine solving one control nearly...
 887 [NOT STARTED] — Rebuild the stale warm image that blocks every offload build,...
   └─ 883 [NOT STARTED] — Offload run mechanics: replay gate follows the batch list,...
+    └─ 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 
 ### Nix Extension
 
@@ -207,10 +208,11 @@ DONE WHEN. The guidance is at the chosen sites with the untracked-file claim ver
 ---
 
 ### 808. Account for the rented machine solving one control nearly three times slower than the same machine shape did two days earlier
-- **Status**: [PARTIAL]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is PARTIAL, held by task #883 (not_started)
 - **Task Type**: general
 - **Topic**: cloud-offload
-- **Dependencies**: None
+- **Dependencies**: Task 883, Task 887
 - **Research**: [808_offload_remote_solve_slowdown_unaccounted/reports/01_offload-remote-solve-slowdown.md]
 - **Plan**: [808_offload_remote_solve_slowdown_unaccounted/plans/01_reach-solve-variance-campaign.md]
 
