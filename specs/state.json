@@ -2783,38 +2783,22 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1798355639_a1c239",
-    "recorded_at": "2026-12-27T12:10:11Z",
+    "session_id": "sess_1798521400_e52641",
+    "recorded_at": "2026-12-29T05:49:05Z",
     "tasks": [
       {
-        "number": 926,
-        "title": "Add a manifest documentation block and a doc-layer registry",
+        "number": 937,
+        "title": "Give git-push-granted.sh the push_slice_stack fallback arm the push guard already has",
         "outcome": "completed",
-        "milestone": null
-      },
-      {
-        "number": 928,
-        "title": "Add scribe-agent and a per-task postflight documentation pass",
-        "outcome": "completed",
-        "milestone": null
-      },
-      {
-        "number": 929,
-        "title": "Declare each extension's documentation layers in its manifest",
-        "outcome": "completed",
-        "milestone": null
-      },
-      {
-        "number": 933,
-        "title": "Let a typed /slice push what it just built",
-        "outcome": "completed",
-        "milestone": null
+        "milestone": "M35"
       }
     ],
-    "milestones": [],
+    "milestones": [
+      "M35"
+    ],
     "route_verdicts": [
       {
-        "task": 926,
+        "task": 937,
         "verdict": "light_plan",
         "phase": "research",
         "from_group": "plan",
@@ -2822,55 +2806,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 933,
-        "verdict": "phased_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 926,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 933,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 928,
-        "verdict": "light_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 929,
-        "verdict": "phased_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 928,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 929,
+        "task": 937,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
