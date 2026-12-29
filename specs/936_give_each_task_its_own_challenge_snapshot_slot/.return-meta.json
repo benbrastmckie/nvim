@@ -1,0 +1,8 @@
+{
+  "status": "in_progress",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1798525808_ee5d4b_936",
+  "dispatch_seq": 18,
+  "task_number": 936
+}

@@ -493,7 +493,7 @@
     {
       "project_number": 934,
       "project_name": "give_the_owedverification_ledger_a_resolver_for_th",
-      "status": "planning",
+      "status": "blocked",
       "task_type": "meta",
       "title": "Give the owed-verification ledger a resolver for the eight non-Lean path classes",
       "description": "Give verify-touched.sh a real coverage answer for the non-Lean path classes, so a task touching documentation, certificates, Typst, TSV, shell, Python or YAML stops leaving a standing owed obligation. This is the same gap verify_touched_lean_path_coverage closed for Lean paths, for the classes that work did not cover, and it should follow that task's own settled pattern rather than re-deciding it.\n\nMEASURED, 2026-12-28, two repositories. A consumer repository carries 260 rows across 28 task directories in records/full-sweep-owed.jsonl with a null discharged_ts, and the source store itself carries 325. Across both, the number of rows ever discharged is ZERO. Zero of the 260 name a .lean path, which is the positive evidence that the Lean resolver works; the residual is 126 .md, 89 .json, 15 .typ, 13 .tsv, 10 .sh, 3 .py, 2 .yml, 1 .txt and one directory path. Every one of the 260 carries the identical reason string: 'no map row and no class row; ran the --cost-class free fallback set'.\n\nTHE NARROWING IS NOT THE CAUSE, AND MUST NOT BE RE-OPENED HERE. orchestrate-batch-gate.sh narrows to --only-gate 10 when no task touched agent-system/** or .claude/**, and that predicate was built deliberately by narrow_batch_gate_stage_verify_deploy_invocation and made honest in a deploy consumer by the task titled 'Make the core gate suite and the batch-gate narrowing honest in a deploy consumer'. The source store is where narrowing cannot fire, and it discharges nothing either, so the discharge path is broken independently of narrowing. Treat the narrowing as settled and out of scope; the subject here is the resolver and the discharge write.\n\nWHAT TO SETTLE. For each of the eight classes above, either a resolver that maps the path to a gate the repository already declares (verification_scope in .claude-extensions.json is the existing declaration point) and discharges the row when that gate passes, or an explicit no-suite-by-class row so the path never enters the owed ledger in the first place. A path that genuinely has no gate should be recorded as having none, not as owed forever.\n\nDone when: a task touching only non-Lean paths either discharges its owed rows against a gate that genuinely inspects them, or records per class that no gate exists and leaves no owed row; at least one row somewhere in the tree carries a non-null discharged_ts, demonstrating the write path works end to end; the identical-reason-string fallback no longer fires for a class that has a declared gate; and a test pins both the discharge path and the no-gate path. Never close the gap by writing discharged_ts without running a gate.",
@@ -547,8 +547,12 @@
         "overrides": 1,
         "consumed_seq": 0
       },
-      "last_updated": "2026-12-29T06:30:53Z",
-      "session_id": "sess_1798525808_ee5d4b_934"
+      "last_updated": "2026-12-29T06:41:11Z",
+      "session_id": "sess_1798525808_ee5d4b",
+      "blocked_cause": {
+        "kind": "failed",
+        "detail": "task #934 (plan) dispatch reported verdict=failed (dispatch_seq=16)"
+      }
     },
     {
       "project_number": 935,

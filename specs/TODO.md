@@ -30,7 +30,7 @@ next_project_number: 938
 ### Orchestrator
 
 815 [BLOCKED] — Local build safety: refuse to start under a memory threshold,...
-934 [PLANNING] — Give the owed-verification ledger a resolver for the eight...
+934 [BLOCKED] — Give the owed-verification ledger a resolver for the eight...
 
 ### Cloud Offload
 
@@ -80,7 +80,7 @@ Done when: a load-bearing trivial proof can reach implemented status with its ju
 ---
 
 ### 934. Give the owed-verification ledger a resolver for the eight non-Lean path classes
-- **Status**: [PLANNING]
+- **Status**: [BLOCKED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
