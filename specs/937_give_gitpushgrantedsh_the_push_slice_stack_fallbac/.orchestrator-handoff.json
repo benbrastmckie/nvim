@@ -1,25 +1,16 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phase": "implement",
+  "dispatch_seq": 3,
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Wrote a light-tier, three-phase implementation plan for the push_slice_stack wrapper fallback. Phase 1 adds the third fallback arm and extends the refusal message in agent-system/extensions/core/scripts/git-push-granted.sh; Phase 2 adds the wrapper-path test block the class currently has no coverage for; Phase 3 redeploys so the deployed mirror a typed /slice --stack actually reads carries the fix. All four carried figures from the dispatch description were re-read in the source store and confirmed unchanged, and the Tier Justification selector was run once per phase over that phase's whole declared path set.",
+  "summary": "Added the push_slice_stack fallback arm and the /slice --stack refusal-message line to scripts/git-push-granted.sh (Phase 1), added 4 new wrapper-path regression assertions to test-guard-git-push.sh (Phase 2), and redeployed cleanly with RESULT=landed_verify_clean, confirming the deployed mirror matches the source store byte-for-byte (Phase 3). All selector-named and verify-touched.sh-scoped suites pass; the dispatch's originally observed failure is now a passing regression case.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/937_give_gitpushgrantedsh_the_push_slice_stack_fallbac/plans/01_push-slice-stack-wrapper-fallback.md",
-      "summary": "Light-tier, three-phase plan: fallback arm plus refusal-message edit, wrapper-path tests, redeploy."
+      "type": "summary",
+      "path": "specs/937_give_gitpushgrantedsh_the_push_slice_stack_fallbac/summaries/01_push-slice-stack-wrapper-fallback-summary.md",
+      "summary": "All three plan phases landed: fallback arm plus refusal-message edit, wrapper-path tests, and a clean redeploy."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a settled research report that resolved both dispatch questions to 'no library change needed'; no further research, revision, or division required.",
-    "evidence": [
-      "Both dispatch open questions answered in reports/01: pg_categorical_excluded has no push_slice_stack branch, and the class shares push_branch's singleton revoke bucket",
-      "All four carried figures re-read and confirmed unchanged in the source store at agent-system/extensions/core/",
-      "validate-artifact.sh reports [PASS] with one advisory size WARN"
-    ]
-  },
-  "dispatch_seq": 2
+  ]
 }

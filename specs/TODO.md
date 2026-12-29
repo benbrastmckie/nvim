@@ -13,7 +13,7 @@ next_project_number: 938
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,808,813,815,887,934,935,936,937 | -- | extensions, neovim, orchestrator, ... |
+| 1 | 718,808,813,815,887,934,935,936 | -- | extensions, neovim, orchestrator, ... |
 | 2 | 883 | 887 | cloud-offload |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -45,19 +45,16 @@ next_project_number: 938
 
 936 [NOT STARTED] — Give each task its own challenge snapshot slot
 
-### Push Grant Wrapper/Guard Class Parity
-
-937 [IMPLEMENTING] — Give git-push-granted.sh the push\_slice\_stack fallback arm...
-
 ## Tasks
 
 ### 937. Give git-push-granted.sh the push_slice_stack fallback arm the push guard already has
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: push-grant wrapper/guard class parity
 - **Dependencies**: None
 - **Research**: [937_give_gitpushgrantedsh_the_push_slice_stack_fallbac/reports/01_push-slice-stack-wrapper-fallback.md]
 - **Plan**: [937_give_gitpushgrantedsh_the_push_slice_stack_fallbac/plans/01_push-slice-stack-wrapper-fallback.md]
+- **Summary**: [937_give_gitpushgrantedsh_the_push_slice_stack_fallbac/summaries/01_push-slice-stack-wrapper-fallback-summary.md]
 
 **Description**: `scripts/git-push-granted.sh` cannot spend a `push_slice_stack` grant, so the landing push a typed `/slice --stack` is designed to perform is always refused — even though that same typed invocation just minted the covering grant.
 

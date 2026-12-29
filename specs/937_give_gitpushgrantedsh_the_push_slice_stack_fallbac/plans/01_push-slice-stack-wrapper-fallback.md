@@ -1,7 +1,7 @@
 # Implementation Plan: Task #937
 
 - **Task**: 937 - Give git-push-granted.sh the push_slice_stack fallback
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 1.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/937_give_gitpushgrantedsh_the_push_slice_stack_fallbac/reports/01_push-slice-stack-wrapper-fallback.md

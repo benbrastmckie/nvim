@@ -1,6 +1,87 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 3,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/937_give_gitpushgrantedsh_the_push_slice_stack_fallbac/summaries/01_push-slice-stack-wrapper-fallback-summary.md",
+      "summary": "All three plan phases landed: the push_slice_stack fallback arm and refusal-message edit in git-push-granted.sh, new wrapper-path test coverage, and a clean redeploy with the deployed mirror confirmed byte-identical to the source store."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added the push_slice_stack fallback arm and the /slice --stack refusal-message line to scripts/git-push-granted.sh, added 4 wrapper-path regression assertions to test-guard-git-push.sh, and redeployed cleanly (RESULT=landed_verify_clean). The dispatch's originally observed failure is now a passing regression case."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/git-push-granted.sh",
+    "agent-system/extensions/core/scripts/tests/test-guard-git-push.sh",
+    ".claude-extensions.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A deploy-regenerated, tracked (non-gitignored) root manifest like .claude-extensions.json is correctly dropped by git-commit-phase.sh's Containment Self-Check when it is not in the dispatching task's declared file_scope, even though the deploy run that rewrote it was a legitimate, required step of that same phase. The sanctioned two-step remedy is not optional ceremony: (1) widen file_scope via `update-task-status.sh preflight <N> implement <session> --file-scope-add='[\"<path>\"]'` (a no-status-transition call), then (2) classify the path via source_store_classify (scripts/lib/source-store-path-lib.sh) -- an IN_REPO result means land a scoped follow-up commit via git-commit-scoped.sh directly (never a second git-commit-phase.sh call for the same path, which would re-run the same now-satisfied Containment check for no benefit). Skipping step 1 and going straight to git-commit-scoped.sh fails: that script's own separate V10 containment guard vetoes a --task-scoped commit against the still-unwidened file_scope.",
+      "category": "PATTERN",
+      "source_artifact": "specs/937_give_gitpushgrantedsh_the_push_slice_stack_fallbac/summaries/01_push-slice-stack-wrapper-fallback-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "file_scope",
+        "containment-self-check",
+        "deploy-headless",
+        "proposed_file_scope",
+        "git-commit-phase",
+        "source_store_classify"
+      ]
+    },
+    {
+      "content": "When a plan literally specifies a fallback arm's gate condition (e.g. requiring an explicit `force = \"0\"` check), implement it exactly as specified even when the upstream guard being mirrored relies on a different mechanism for the same effect (the guard's push_slice_stack arm has no explicit force check at all -- it relies on pg_grant_consume's own FORCE-field exact-match failing for a lease/force request, since the grant's FORCE is always frozen at \"0\" at mint time). Both mechanisms produce the same refusal outcome for a force push, but the explicit gate is the one the plan's authoring already reasoned through against this call site's own test fixtures; deviating toward the guard's implicit mechanism would be an unrequested simplification, not a bug fix.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/937_give_gitpushgrantedsh_the_push_slice_stack_fallbac/summaries/01_push-slice-stack-wrapper-fallback-summary.md",
+      "confidence": 0.7,
+      "suggested_keywords": [
+        "push-grant-lib",
+        "gate-condition",
+        "force-field",
+        "plan-fidelity",
+        "mirrored-arm"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "git-push-granted.sh push_slice_stack fallback (task 937)",
+      "predicate": "finding is",
+      "value": "Before this task, scripts/git-push-granted.sh contained zero occurrences of push_slice_stack even though hooks/guard-git-push.sh already admitted that grant class for an ordinary branch push -- the two enforcement surfaces disagreed about the same live grant, and the sanctioned wrapper was the stricter (wrong) one.",
+      "ko_type": "finding",
+      "confidence": 0.9
+    },
+    {
+      "subject": "deploy-headless.sh default invocation",
+      "predicate": "finding is",
+      "value": "deploy-headless.sh's default run already passes --skip-slow internally, deferring the shell test suite battery (check 8 of 43) -- this is exactly the deferral a Batch Gate Deferral directive under a multi-task /orchestrate batch wants, with no extra flag needed from the calling dispatch.",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": ".claude-extensions.json classification",
+      "predicate": "finding is",
+      "value": ".claude-extensions.json at the repo root is a tracked, non-gitignored manifest regenerated wholesale by deploy-headless.sh; scripts/lib/source-store-path-lib.sh's source_store_classify reports it IN_REPO (not SOURCE_STORE), so a dropped-from-commit instance of it is remedied via the ordinary file_scope-widen-then-scoped-commit path, never commit-source-store-path.sh.",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "test-guard-git-push.sh fixture resolution",
+      "predicate": "finding is",
+      "value": "test-guard-git-push.sh resolves both HOOK and WRAPPER via SCRIPT_DIR-relative paths (../../hooks/... and ../../scripts/...) with no source-store/deployed branching, so running it from agent-system/extensions/core/scripts/tests/ exercises the source-store copy of git-push-granted.sh directly -- new wrapper-path assertions are meaningful before any redeploy.",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "git-push-granted.sh refusal message scope (task 937)",
+      "predicate": "decision is",
+      "value": "The wrapper's non-slice-shaped-ref refusal gained a flat, unconditional 'alternatively, run /slice --stack' line rather than importing the guard-only pg_stack_target_matches series-document dispatcher, because the wrapper's refusal path performs no series-document lookup at all -- a flat line is accurate for every non-slice-shaped ref, not only a confirmed stack-landing target.",
+      "ko_type": "decision",
+      "confidence": 0.8
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798521400_e52641",
     "agent_type": "general-implementation-agent",
@@ -9,9 +90,8 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
-  },
-  "proposed_file_scope": [
-    ".claude-extensions.json"
-  ]
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
+  }
 }
