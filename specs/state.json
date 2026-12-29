@@ -2014,7 +2014,8 @@
         "note": "798 leads the promoted consent-gate chain; 640 is the census pass's last open, prose-only member."
       },
       "review": {
-        "state": "none"
+        "state": "prepared",
+        "updated": "2026-12-29"
       },
       "batches": [
         {
