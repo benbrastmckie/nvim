@@ -507,19 +507,26 @@
     {
       "project_number": 934,
       "project_name": "give_the_owedverification_ledger_a_resolver_for_th",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "title": "Give the owed-verification ledger a resolver for the non-Lean path classes a repository actually carries",
       "description": "Give verify-touched.sh a real coverage answer for the non-Lean path classes, so a task touching documentation, shell, Lua, JSON, JSONL, Python, log or JavaScript paths stops leaving a standing owed obligation. This is the same gap verify_touched_lean_path_coverage closed for Lean paths, for the classes that work did not cover, and it should follow that task's own settled pattern rather than re-deciding it. That pattern is concretely visible as the `*.lean` row carrying the `__COVERED_BY_PROJECT_GATE__` sentinel in agent-system/extensions/core/scripts/tests/suite-selection-noclass.data.\n\nMEASURED, 2026-12-29, in this repository (/home/benjamin/.config/nvim, which holds the source store at agent-system/extensions/core/). records/full-sweep-owed.jsonl exists in 141 task directories and carries 329 rows in total. The number of rows ever discharged is ZERO of 329. Zero of the 329 name a .lean path, which is the positive evidence that the Lean resolver works. Every one of the 329 carries the identical reason string: 'no map row and no class row; ran the --cost-class free fallback set'. Those three facts together are the spine of this task: they show the discharge path is broken on its own terms, independently of any narrowing.\n\nTHE CLASSES ARE REPOSITORY-SPECIFIC AND MUST NOT BE HARD-CODED FROM ONE MEASUREMENT. This repository's 329-row residual is 191 .md, 81 .sh, 37 .lua, 12 .json, 3 .jsonl, 2 .py, 2 .log and 1 .js. A consumer repository's distribution differs: classes such as .typ, .tsv, .yml and .txt carry rows there and carry zero rows here, while .lua, .jsonl, .log and .js carry rows here and none there. .lua is not an edge case in this repository -- this is a Neovim configuration repository, so .lua is a first-class path class alongside .md and .sh. The resolver must therefore be driven by the classes a repository actually carries, discovered from its own ledger and tree, rather than by a fixed list copied from either measurement. Both repositories must work.\n\nTHE NARROWING IS NOT THE CAUSE, AND MUST NOT BE RE-OPENED HERE. orchestrate-batch-gate.sh narrows to --only-gate 10 when no task touched agent-system/** or .claude/**, and that predicate was built deliberately by narrow_batch_gate_stage_verify_deploy_invocation and made honest in a deploy consumer by the task titled 'Make the core gate suite and the batch-gate narrowing honest in a deploy consumer'. The source store is where narrowing cannot fire, and it discharges nothing either, so the discharge path is broken independently of narrowing. Treat the narrowing as settled and out of scope; the subject here is the resolver and the discharge write.\n\nWHERE THE DECLARATION ACTUALLY LIVES. `verification_scope` is ABSENT from .claude-extensions.json at every depth in this repository -- it is not an existing declaration point and must not be assumed to be one. The two declaration points that do exist are both checked-in TAB-separated data files under agent-system/extensions/core/scripts/tests/: suite-selection-map.data (per-path rows, `path_glob TAB suites TAB reason`, consulted via SUITE_RESOLVER_MAP_DATA) and suite-selection-noclass.data (per-class rows, `path_glob TAB lints TAB reason`, consulted via UNMAPPED_FALLBACK_NOCLASS_DATA, and the file that carries the reserved `__COVERED_BY_PROJECT_GATE__` sentinel defined in scripts/lib/unmapped-fallback-lib.sh). verify-touched.sh preflights both files before any resolution. Settle whether the per-class gate declaration belongs in suite-selection-noclass.data alongside the Lean precedent, or whether a new declaration surface is warranted; if the answer is a manifest key, that key has to be created, not referenced.\n\nWHAT TO SETTLE. For each class the repository actually carries, either a resolver that maps the path to a gate the repository already declares and discharges the row when that gate passes, or an explicit no-suite-by-class row so the path never enters the owed ledger in the first place. A path that genuinely has no gate should be recorded as having none, not as owed forever.\n\nEDIT TARGETS. All edits belong under the source store at agent-system/extensions/core/ -- principally scripts/verify-touched.sh, scripts/lib/unmapped-fallback-lib.sh, scripts/lib/suite-resolver-lib.sh, scripts/orchestrate-batch-gate.sh's discharge block, and the two .data files named above. Never hand-author under .claude/**, which is a disposable deploy artifact regenerated from that store.\n\nDone when: a task touching only non-Lean paths either discharges its owed rows against a gate that genuinely inspects them, or records per class that no gate exists and leaves no owed row; at least one row somewhere in the tree carries a non-null discharged_ts, demonstrating the write path works end to end; the identical-reason-string fallback no longer fires for a class that has a declared gate; and a test pins both the discharge path and the no-gate path. Never close the gap by writing discharged_ts without running a gate.",
       "topic": "orchestrator",
       "dependencies": [],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/934_give_the_owedverification_ledger_a_resolver_for_th/plans/01_non-lean-path-class-resolver.md",
+          "type": "plan",
+          "summary": "Four-phase light-tier plan: disposition (e) sentinel plus class census, tree-wide owed-sweep discharge, per-class declarations from the census, then redeploy and end-to-end discharge demonstration."
+        }
+      ],
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "One resolver seam plus its two libraries and their two existing suites; the pattern is already settled by the Lean-path task",
+        "verdict": "implement",
+        "rationale": "The task description is a specification with measured evidence and an explicit acceptance bar; the Lean precedent settles the pattern, so the plan is fully scoped with no further research, revision, or division needed.",
         "evidence": [
-          "verify-touched.sh and two named libraries",
-          "two existing test suites cover the same seam"
+          "Declaration surface confirmed in suite-selection-noclass.data (the *.lean row's __COVERED_BY_PROJECT_GATE__ sentinel) rather than any manifest key",
+          "Second root cause located: orchestrate-batch-gate.sh's owed-sweep loop iterates only mt_json.task_numbers, so an earlier cycle's row is unreachable",
+          "Tier Justification selector run once per phase file set; validate-artifact.sh reports no under-verification"
         ]
       },
       "route_verdict_history": [
@@ -529,9 +536,18 @@
           "dispatch_seq": 0,
           "timestamp": "2026-12-28T16:29:18Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 19,
+          "timestamp": "2026-12-29T23:46:29Z",
+          "disposition": "accepted"
         }
       ],
       "file_scope": [
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/standards/shell-script-testing.md",
         "agent-system/extensions/core/scripts/lib/full-sweep-cadence-lib.sh",
         "agent-system/extensions/core/scripts/lib/suite-resolver-lib.sh",
         "agent-system/extensions/core/scripts/lib/unmapped-fallback-lib.sh",
@@ -539,8 +555,13 @@
         "agent-system/extensions/core/scripts/tests/suite-selection-map.data",
         "agent-system/extensions/core/scripts/tests/suite-selection-noclass.data",
         "agent-system/extensions/core/scripts/tests/test-full-sweep-cadence.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-batch-gate.sh",
+        "agent-system/extensions/core/scripts/tests/test-suite-selection-data-shape.sh",
+        "agent-system/extensions/core/scripts/tests/test-suite-selection-dual-copy.sh",
+        "agent-system/extensions/core/scripts/tests/test-unmapped-fallback-lib.sh",
         "agent-system/extensions/core/scripts/tests/test-verify-touched.sh",
-        "agent-system/extensions/core/scripts/verify-touched.sh"
+        "agent-system/extensions/core/scripts/verify-touched.sh",
+        "specs/934_give_the_owedverification_ledger_a_resolver_for_th/records/full-sweep-owed.jsonl"
       ],
       "audit_verdict": {
         "proposal": {
@@ -564,8 +585,8 @@
         "overrides": 1,
         "consumed_seq": 0
       },
-      "last_updated": "2026-12-29T17:40:10Z",
-      "session_id": "sess_1798565192_d52b7e"
+      "last_updated": "2026-12-29T23:46:29Z",
+      "session_id": "sess_1798587474_58a5a5"
     },
     {
       "project_number": 935,
@@ -666,8 +687,8 @@
         "agent-system/extensions/core/scripts/task-landing-verify.sh"
       ],
       "audit_override": "Caller-supplied backlog audit (skill-meta, prompt mode) recorded disposition=create but emitted it in a non-audit-task-proposals.sh shape (keyed task_index, carrying no proposal.id), so it cannot cover the gate and is recorded here verbatim instead of being re-keyed into the script's own evidence format: 'Keyword probe over state.json for challenge|snapshot|landing|verify returns exactly one match, task 905 (lean_challenge_snapshot_dotted_and_variable), status completed. No open active task covers the shared-slot collision, so this is a create row, not an amend row.'",
-      "last_updated": "2026-12-29T18:40:18Z",
-      "session_id": "sess_1798565192_d52b7e"
+      "last_updated": "2026-12-29T23:38:22Z",
+      "session_id": "sess_1798587474_58a5a5_936"
     },
     {
       "project_number": 938,

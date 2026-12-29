@@ -1,0 +1,25 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Authored a four-phase light-tier plan for the non-Lean path-class resolver. It settles the per-class declaration in suite-selection-noclass.data (following the *.lean row's __COVERED_BY_PROJECT_GATE__ precedent, no new manifest key) and adds one new reserved sentinel __NO_GATE_EXISTS__ for disposition (e) NO-GATE-BY-CLASS, which the file's format cannot express today. Planning located a second, independent root cause the description's zero-of-329 measurement points at: orchestrate-batch-gate.sh's owed-sweep discharge loop iterates only this invocation's own mt_json.task_numbers, so a row written in an earlier cycle is never revisited by any later clean run regardless of declarations. Repository-independence is carried by a census function driven by the repo's own ledger and tree plus a live-corpus assertion that fails on an undeclared owed-carrying class, rather than a hard-coded class list.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/934_give_the_owedverification_ledger_a_resolver_for_th/plans/01_non-lean-path-class-resolver.md",
+      "summary": "Four-phase light-tier plan: disposition (e) sentinel plus class census, tree-wide owed-sweep discharge, per-class declarations from the census, then redeploy and end-to-end discharge demonstration."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "The task description is a specification with measured evidence and an explicit acceptance bar; the Lean precedent settles the pattern, so the plan is fully scoped with no further research, revision, or division needed.",
+    "evidence": [
+      "Declaration surface confirmed in suite-selection-noclass.data (the *.lean row's __COVERED_BY_PROJECT_GATE__ sentinel) rather than any manifest key",
+      "Second root cause located: orchestrate-batch-gate.sh's owed-sweep loop iterates only mt_json.task_numbers, so an earlier cycle's row is unreachable",
+      "Tier Justification selector run once per phase file set; validate-artifact.sh reports no under-verification"
+    ]
+  },
+  "dispatch_seq": 19
+}

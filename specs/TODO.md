@@ -26,7 +26,7 @@ next_project_number: 940
 ### Orchestrator
 
 815 [RESEARCHING] — Local build safety: make the memory refusal the default and...
-934 [PLANNING] — Give the owed-verification ledger a resolver for the non-Lean...
+934 [PLANNED] — Give the owed-verification ledger a resolver for the non-Lean...
 
 ### Cloud Offload
 
@@ -139,10 +139,11 @@ Done when: a load-bearing trivial proof can reach implemented status with its ju
 ---
 
 ### 934. Give the owed-verification ledger a resolver for the non-Lean path classes a repository actually carries
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
+- **Plan**: [934_give_the_owedverification_ledger_a_resolver_for_th/plans/01_non-lean-path-class-resolver.md]
 
 **Description**: Give verify-touched.sh a real coverage answer for the non-Lean path classes, so a task touching documentation, shell, Lua, JSON, JSONL, Python, log or JavaScript paths stops leaving a standing owed obligation. This is the same gap verify_touched_lean_path_coverage closed for Lean paths, for the classes that work did not cover, and it should follow that task's own settled pattern rather than re-deciding it. That pattern is concretely visible as the `*.lean` row carrying the `__COVERED_BY_PROJECT_GATE__` sentinel in agent-system/extensions/core/scripts/tests/suite-selection-noclass.data.
 
