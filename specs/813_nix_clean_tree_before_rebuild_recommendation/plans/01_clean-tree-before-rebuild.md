@@ -193,23 +193,27 @@ Confirm by re-measuring both at HEAD in this phase's first task before editing.
 
 ---
 
-### Phase 3: Redeploy and Confirm Reproduction [NOT STARTED]
+### Phase 3: Redeploy and Confirm Reproduction [COMPLETED]
 
 **Goal**: Regenerate this repository's `.claude/` tree and confirm the guidance reaches an agent
 through the deployed surfaces, discharging the drift gate Phases 1 and 2 deferred.
 
 **Tasks**:
-- [ ] Re-read every file this task edited immediately beforehand, confirming no sibling dispatch
-      has changed it since.
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` and confirm it completes.
-- [ ] Confirm reproduction in the regenerated tree: the new section in both deployed guides, the
+- [x] Re-read every file this task edited immediately beforehand, confirming no sibling dispatch
+      has changed it since. *(completed — all six files' last commit is this task's own Phase 1/2
+      commit; working tree clean)*
+- [x] Run `bash .claude/scripts/deploy-headless.sh` and confirm it completes. *(completed —
+      43 checks passed, RESULT=landed_verify_clean)*
+- [x] Confirm reproduction in the regenerated tree: the new section in both deployed guides, the
       new subsection in `.claude/rules/nix.md`, the new check in
       `.claude/scripts/nix-preflight.sh`, and the corrected `line_count` values in
-      `.claude/context/index.json`.
-- [ ] Re-run the original gap grep (`grep -niE "clean|dirty|uncommitted|git (status|tree)"`) over
-      the two deployed guides and confirm it now matches the new content.
-- [ ] Run `check-extension-docs.sh` and `generate-context-line-counts.sh --check`; confirm no
-      nix-extension finding.
+      `.claude/context/index.json`. *(completed — all four confirmed present/correct)*
+- [x] Re-run the original gap grep (`grep -niE "clean|dirty|uncommitted|git (status|tree)"`) over
+      the two deployed guides and confirm it now matches the new content. *(completed — now
+      matches the new "Before You Rebuild" sections in both deployed guides)*
+- [x] Run `check-extension-docs.sh` and `generate-context-line-counts.sh --check`; confirm no
+      nix-extension finding. *(completed — both report `[nix] OK` / 0 mismatch; the
+      deployed-vs-source drift gate deferred by Phases 1 and 2 is now discharged)*
 
 **Timing**: 0.5 hours
 
@@ -230,20 +234,40 @@ through the deployed surfaces, discharging the drift gate Phases 1 and 2 deferre
 - The reproduction checks above all pass, including the deployed-vs-source drift gate that
   Phases 1 and 2 deferred to this phase by name.
 
+## Decisions
+
+- The task description's GROUNDING framed the untracked-`.nix`-file failure mode as "fails
+  confusingly, or the previous configuration evaluates cleanly and the rebuild reports success
+  while omitting the change." Phase 1's probes (recorded in
+  `records/01-probe-transcript.md`) showed neither branch holds: both `nix flake check` and
+  `nixos-rebuild build --flake` (and, confirmed separately, `home-manager build --flake`) fail
+  immediately with `exit 1` and a specific, actionable error naming the untracked path and the
+  `git add` fix. The landed content states this corrected, verified behavior rather than the
+  original "confusing/silent" framing.
+- The description's implicit pairing of "untracked" with "tracked but modified" as both risky
+  was narrowed: probe (b) showed a tracked file's unstaged edits are evaluated correctly (Nix
+  copies the current working-tree content of tracked files regardless of staging state). The
+  landed guidance's risk claim is scoped to never-`git add`ed files specifically.
+- The one claim that IS genuinely silent — `self.rev or "unknown"` degrading to the literal
+  string `"unknown"` on a dirty tree, with no error — is confirmed by probe (c) and is the
+  recommendation's strongest motivating case, stated as such in both guides.
+
 ## Testing & Validation
 
-- [ ] Every GROUNDING claim in landed content has a recorded probe behind it; any claim the
-      probes contradict is corrected in the content and noted under `## Decisions`.
-- [ ] `nix-preflight.sh` stays non-fatal (`exit 0`) in all six probed conditions, its three
+- [x] Every GROUNDING claim in landed content has a recorded probe behind it; any claim the
+      probes contradict is corrected in the content and noted under `## Decisions`. *(completed)*
+- [x] `nix-preflight.sh` stays non-fatal (`exit 0`) in all six probed conditions, its three
       pre-existing verdict lines are byte-identical, and a dirty `.claude-extensions.json` alone
-      produces no finding.
-- [ ] The hard constraint — recommend and offer, never commit autonomously — appears verbatim at
-      all three guidance sites.
-- [ ] Recurring cost recorded: `rules/nix.md` byte delta and the before/after `nix-preflight.sh`
-      timing pair.
-- [ ] A redeploy reproduces every edit in the regenerated `.claude/` tree, with no
+      produces no finding. *(completed — records/02-recurring-cost-measurement.md)*
+- [x] The hard constraint — recommend and offer, never commit autonomously — appears verbatim at
+      all three guidance sites. *(completed — nixos-rebuild-guide.md, home-manager-guide.md,
+      rules/nix.md all state "never done automatically"/"never commit on your own"/"user
+      decides")*
+- [x] Recurring cost recorded: `rules/nix.md` byte delta and the before/after `nix-preflight.sh`
+      timing pair. *(completed — +1138 bytes; timing unchanged at ~5ms/run)*
+- [x] A redeploy reproduces every edit in the regenerated `.claude/` tree, with no
       nix-extension finding from `check-extension-docs.sh` or
-      `generate-context-line-counts.sh --check`.
+      `generate-context-line-counts.sh --check`. *(completed)*
 
 ## Artifacts & Outputs
 
