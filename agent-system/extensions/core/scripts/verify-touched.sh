@@ -37,6 +37,16 @@
 #                           --timings was given. Diagnostic only -- see "TIMINGS" below.
 #   --jobs N|auto           Forwarded to every run-all.sh invocation this script makes. Default:
 #                           auto.
+#   --class-census          REPORT-ONLY: print scripts/lib/unmapped-fallback-lib.sh's
+#                           `unmapped_fallback_class_census` for this repository -- every path
+#                           class it actually carries (from its own open owed rows AND its working
+#                           tree), each class's open-owed-row count, and what
+#                           suite-selection-noclass.data declares for a representative path of it --
+#                           then exit 0 WITHOUT running any suite, lint, or project gate, and
+#                           without writing or discharging any owed record. This is the surface
+#                           that makes the declared class set repository-driven rather than
+#                           hard-coded from one measurement: a consumer repository carrying
+#                           classes this one does not (.typ, .tsv, .yml, .txt) reports them here.
 #   --full-sweep            Opt-in STRICT MODE: skip resolution and classification entirely and
 #                           run the complete, unnarrowed battery at every declared root instead --
 #                           today's pre-this-record behaviour, for a caller that genuinely wants
@@ -111,7 +121,9 @@
 # full-battery pass)") -- see the final verdict block near the end of this file for the exact
 # text; a subset pass is never rendered as a full pass, in output or in any record.
 #   1. PASS (exit 0): "touched-path run complete -- ..." -- at least one real covering suite,
-#      NO-SUITE-BY-CLASS lint, or project gate ran (or there was nothing to verify at all).
+#      NO-SUITE-BY-CLASS lint, or project gate ran (or there was nothing to verify at all). The
+#      composition report also carries the NO-GATE-BY-CLASS count (disposition (e)); like
+#      COVERED-BY-GATE it is a classification, never a verdict of its own.
 #   2. FAILURE (exit 1): "touched-path run reported a failure -- ..." -- a genuine suite or
 #      project-gate command exited non-zero. Every run-all.sh invocation in this script passes
 #      --fail-on-new, so a suite failure already documented in tests/known-failures.txt as
@@ -119,7 +131,9 @@
 #      NEW (or a failing project-gate command) does.
 #   3. ZERO-COVERAGE REFUSAL (exit 3, `FINDING`-prefixed, per the convention this script's own
 #      preflight already uses): zero real covering suites were selected, zero project gates ran,
-#      and at least one touched path is owed -- the exact selection a plain exit 0 would make
+#      and at least one touched path is OWED. A touched set composed ENTIRELY of COVERED-BY-GATE
+#      and/or NO-GATE-BY-CLASS paths has zero owed paths and so never trips this refusal -- both
+#      dispositions are carved out of it for the same reason: neither is an unpaid debt -- the exact selection a plain exit 0 would make
 #      indistinguishable from verdict 1 above. Never reached when a genuine failure (verdict 2)
 #      already applies, and never reached under `--full-sweep` (which exits via its own branch
 #      before resolution/classification ever run). The `PROJECT-GATE` disposition itself is not a
@@ -143,7 +157,7 @@ done
 unset _vt_lib
 
 usage() {
-  sed -n '2,46p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,56p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 BASE_REF=""
@@ -154,6 +168,7 @@ DISPATCH_SEQ=""
 TIMINGS_FILE=""
 JOBS="auto"
 FULL_SWEEP=false
+CLASS_CENSUS=false
 EXPLICIT_PATHS=()
 
 while [ $# -gt 0 ]; do
@@ -180,6 +195,7 @@ while [ $# -gt 0 ]; do
       [ $# -ge 2 ] || { echo "ERROR: --jobs requires N or 'auto'" >&2; exit 2; }
       JOBS="$2"; shift 2 ;;
     --full-sweep) FULL_SWEEP=true; shift ;;
+    --class-census) CLASS_CENSUS=true; shift ;;
     -h|--help) usage; exit 0 ;;
     --) shift; while [ $# -gt 0 ]; do EXPLICIT_PATHS+=("$1"); shift; done ;;
     -*)
@@ -189,6 +205,70 @@ while [ $# -gt 0 ]; do
     *) EXPLICIT_PATHS+=("$1"); shift ;;
   esac
 done
+
+# ─── --class-census: REPORT-ONLY, strictly before any resolution, any suite, any gate, and any
+# owed-record write (see the header entry for this flag). Placed ahead of even the timings-file
+# mktemp below, because a mode that runs no suite has no timings to report and should leave no
+# temp file behind. Exits 0 unconditionally: a census is a report about declarations, never a
+# verdict about this tree's verification state, so it must never be mistakable for a pass.
+# ────────────────────────────────────────────────────────────────────────────────────────────────
+if [ "$CLASS_CENSUS" = "true" ]; then
+  _vt_cc_root="$(pwd)"
+  echo "verify-touched.sh --class-census: path classes this repository actually carries (report-only; NO suite, lint, or project gate runs, and no owed record is written or discharged)."
+  echo ""
+  printf '%-24s %12s  %s\n' "CLASS" "OPEN_OWED" "NOCLASS DECLARATION"
+  _vt_cc_undeclared_with_debt=0
+  while IFS=$'\t' read -r _vt_cc_class _vt_cc_count _vt_cc_disp; do
+    [ -n "$_vt_cc_class" ] || continue
+    printf '%-24s %12s  %s\n' "$_vt_cc_class" "$_vt_cc_count" "$_vt_cc_disp"
+    if [ "$_vt_cc_count" -gt 0 ] && [ "$_vt_cc_disp" = "UNDECLARED" ]; then
+      _vt_cc_undeclared_with_debt=$((_vt_cc_undeclared_with_debt + 1))
+    fi
+  done < <(unmapped_fallback_class_census "$_vt_cc_root")
+
+  # FULL-PIPELINE PROBE -- the part unmapped_fallback_class_census itself cannot speak for (see
+  # that function's "DELIBERATELY NOT 'OWED'" note). For every path still carrying an OPEN owed
+  # row in this repository's own active task directories, run the REAL resolver and report its
+  # end-to-end disposition. A class reported UNDECLARED above whose paths nonetheless resolve via
+  # an upstream stratum (basename pairing, the grep stratum, or an explicit map row) is NOT a
+  # coverage gap; only a path that reaches UNRESOLVED here genuinely needs a class declaration.
+  echo ""
+  echo "verify-touched.sh --class-census: full-pipeline probe over every OPEN owed row's own path"
+  declare -a _vt_cc_open_paths=()
+  if command -v jq >/dev/null 2>&1; then
+    while IFS= read -r _vt_cc_p; do
+      [ -n "$_vt_cc_p" ] && _vt_cc_open_paths+=("$_vt_cc_p")
+    done < <(
+      for _vt_cc_f in "${_vt_cc_root}"/specs/*/records/full-sweep-owed.jsonl; do
+        [ -f "$_vt_cc_f" ] || continue
+        jq -r 'select(.discharged_ts == null) | .path // empty' "$_vt_cc_f" 2>/dev/null
+      done | sort -u
+    )
+  fi
+  if [ "${#_vt_cc_open_paths[@]}" -eq 0 ]; then
+    echo "  (no open owed rows under specs/*/records/full-sweep-owed.jsonl -- nothing to probe)"
+  else
+    declare -a _vt_cc_still_unresolved=()
+    while IFS= read -r _vt_cc_line; do
+      case "$_vt_cc_line" in
+        "UNRESOLVED "*) _vt_cc_still_unresolved+=("${_vt_cc_line#UNRESOLVED }") ;;
+      esac
+    done < <(suite_resolver_resolve "$_vt_cc_root" "${_vt_cc_open_paths[@]}")
+    echo "  ${#_vt_cc_open_paths[@]} open owed path(s); ${#_vt_cc_still_unresolved[@]} still UNRESOLVED by the resolver's own strata."
+    if [ "${#_vt_cc_still_unresolved[@]}" -gt 0 ]; then
+      while IFS=$'\t' read -r _vt_cc_tag _vt_cc_path _vt_cc_rest; do
+        [ -n "$_vt_cc_tag" ] || continue
+        printf '      %-18s %s\n' "$_vt_cc_tag" "$_vt_cc_path"
+      # stderr suppressed deliberately: with the unwritable no-task-dir sentinel, an OWED path's
+      # own record write fails by design here. --class-census must write NO owed record, so the
+      # failed-append noise is the expected shape of "wrote nothing", not an error to surface.
+      done < <(unmapped_fallback_classify "/dev/null/no-task-dir" "" "" "${_vt_cc_still_unresolved[@]}" 2>/dev/null)
+    fi
+  fi
+  echo ""
+  echo "verify-touched.sh --class-census: ${_vt_cc_undeclared_with_debt} class(es) carry open owed rows with NO suite-selection-noclass.data declaration."
+  exit 0
+fi
 
 [ -z "$TIMINGS_FILE" ] && TIMINGS_FILE="$(mktemp -t verify-touched-timings.XXXXXX)"
 echo "verify-touched.sh: timings file (diagnostic-only; NOT an input to suite-cost-hints.txt): ${TIMINGS_FILE}"
@@ -339,6 +419,14 @@ _vt_preflight_check_data_file() {
     if [ "$_vt_col" = "lints" ] && [ "$_vt_names" = "${UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL}" ]; then
       continue
     fi
+    # The reserved NO-GATE-BY-CLASS sentinel (disposition (e)) takes the SAME two rules as the
+    # covered-by-gate sentinel above, for the same reasons: exempt from suite-existence checking
+    # when it is the ENTIRE field, and refused when MIXED with a real basename -- a mixed row
+    # falls through to the comma-split existence loop below, where the sentinel token itself fails
+    # `_vt_suite_exists` and the whole row is refused rather than half-honoured.
+    if [ "$_vt_col" = "lints" ] && [ "$_vt_names" = "${UNMAPPED_FALLBACK_NO_GATE_SENTINEL}" ]; then
+      continue
+    fi
     local -a _vt_name_arr=()
     IFS=',' read -r -a _vt_name_arr <<< "$_vt_names"
     local _vt_n
@@ -453,6 +541,7 @@ declare -a NOCLASS_SUITES=()
 declare -a OWED_PATHS=()
 declare -a NOCLASS_LINES=()
 declare -a COVERED_BY_GATE_LINES=()
+declare -a NO_GATE_BY_CLASS_LINES=()
 if [ "${#UNRESOLVED_PATHS[@]}" -gt 0 ]; then
   declare -a CLASSIFY_OUT=()
   mapfile -t CLASSIFY_OUT < <(unmapped_fallback_classify "${TASK_DIR:-/dev/null/no-task-dir}" "$SESSION_ID" "$DISPATCH_SEQ" "${UNRESOLVED_PATHS[@]}")
@@ -476,6 +565,12 @@ if [ "${#UNRESOLVED_PATHS[@]}" -gt 0 ]; then
         # declared gate is this phase's own and is never run here (see unmapped-fallback-lib.sh's
         # disposition (d) header).
         COVERED_BY_GATE_LINES+=("$_vt_line")
+        ;;
+      NO-GATE-BY-CLASS)
+        # Disposition (e): no suite and no gate anywhere reads this class -- recorded as such,
+        # never appended to NOCLASS_SUITES or MAIN_SUITES (there is nothing honest to run) and
+        # never owed (unmapped-fallback-lib.sh writes no record for it).
+        NO_GATE_BY_CLASS_LINES+=("$_vt_line")
         ;;
       OWED)
         OWED_PATHS+=("$_vt_path")
@@ -508,6 +603,10 @@ fi
 if [ "${#COVERED_BY_GATE_LINES[@]}" -gt 0 ]; then
   echo "  COVERED-BY-GATE (matched a covered-by-gate class row; the named gate is the phase's own, not run here):"
   printf '      %s\n' "${COVERED_BY_GATE_LINES[@]}"
+fi
+if [ "${#NO_GATE_BY_CLASS_LINES[@]}" -gt 0 ]; then
+  echo "  NO-GATE-BY-CLASS (matched a no-gate-by-class row; nothing in this repository reads the class, recorded rather than owed):"
+  printf '      %s\n' "${NO_GATE_BY_CLASS_LINES[@]}"
 fi
 if [ "${#PROJECT_GATE_SUMMARY[@]}" -gt 0 ]; then
   echo "  PROJECT-GATE (matched a declared verification_scope.project_gates entry; never reaches OWED):"
@@ -578,12 +677,15 @@ if [ "$overall_rc" -eq 0 ] && [ "${#MAIN_SUITES[@]}" -eq 0 ] && [ "$PROJECT_GATE
   if [ "${#COVERED_BY_GATE_LINES[@]}" -gt 0 ]; then
     echo "  (${#COVERED_BY_GATE_LINES[@]} other touched path(s) classified COVERED-BY-GATE -- not owed, listed in the resolution summary above; this refusal is solely for the owed path(s) named above, which genuinely ran nothing this invocation):" >&2
   fi
+  if [ "${#NO_GATE_BY_CLASS_LINES[@]}" -gt 0 ]; then
+    echo "  (${#NO_GATE_BY_CLASS_LINES[@]} other touched path(s) classified NO-GATE-BY-CLASS -- not owed either, and carved out of this refusal exactly as COVERED-BY-GATE is: a declared no-gate class is a RECORDED answer, not an unpaid debt. This refusal is solely for the owed path(s) named above):" >&2
+  fi
   exit "$ZERO_COVERAGE_REFUSAL_RC"
 fi
 
 # ─── Verdict (see header "VERDICT STRINGS") ─────────────────────────────────────────────────────
 if [ "$overall_rc" -eq 0 ]; then
-  echo "verify-touched.sh: touched-path run complete -- ${#MAIN_SUITES[@]} suite(s) selected, ${PROJECT_GATE_COUNT} project gate(s) run, ${#COVERED_BY_GATE_LINES[@]} covered-by-gate, ${#OWED_PATHS[@]} owed, ${#NOCLASS_LINES[@]} no-suite-by-class, across ${#TOUCHED[@]} touched path(s) -- touched-path narrowed via verify-touched.sh, NOT a full-battery pass."
+  echo "verify-touched.sh: touched-path run complete -- ${#MAIN_SUITES[@]} suite(s) selected, ${PROJECT_GATE_COUNT} project gate(s) run, ${#COVERED_BY_GATE_LINES[@]} covered-by-gate, ${#NO_GATE_BY_CLASS_LINES[@]} no-gate-by-class, ${#OWED_PATHS[@]} owed, ${#NOCLASS_LINES[@]} no-suite-by-class, across ${#TOUCHED[@]} touched path(s) -- touched-path narrowed via verify-touched.sh, NOT a full-battery pass."
 else
   echo "verify-touched.sh: touched-path run reported a failure -- see the run-all.sh output above (touched-path narrowed via verify-touched.sh, NOT a full-battery pass)."
 fi

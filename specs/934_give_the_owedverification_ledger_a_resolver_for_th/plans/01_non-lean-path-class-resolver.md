@@ -1,7 +1,7 @@
 # Implementation Plan: Non-Lean Path-Class Resolver and Owed-Ledger Discharge
 
 - **Task**: 934 - Give the owed-verification ledger a resolver for the non-Lean path classes
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5 hours
 - **Dependencies**: None
 - **Research Inputs**: None (no research artifact this round; stored route verdict `light_plan`)
@@ -64,27 +64,27 @@ regenerating `suite-cost-hints.txt` (authority is `measure-gate-costs.sh --regen
 
 Phases 1 and 2 are concurrently dispatchable: disjoint files, no ordering edge.
 
-### Phase 1: Disposition (e) sentinel and the repository-driven class census [NOT STARTED]
+### Phase 1: Disposition (e) sentinel and the repository-driven class census [IN PROGRESS]
 
 **Goal**: A second reserved sentinel expressing "no gate covers this class", plus a census that
 enumerates the classes this repository actually carries from its own ledger and tree.
 
 **Tasks**:
-- [ ] Add `UNMAPPED_FALLBACK_NO_GATE_SENTINEL` (default `__NO_GATE_EXISTS__`) beside the existing
+- [x] Add `UNMAPPED_FALLBACK_NO_GATE_SENTINEL` (default `__NO_GATE_EXISTS__`) beside the existing
       covered-by-gate sentinel, with a header block documenting (e) alongside (a)-(d) and stating
       why it is not collapsed into (d).
-- [ ] Extend `unmapped_fallback_classify` to emit `NO-GATE-BY-CLASS\t<path>\t<reason>` for a row
+- [x] Extend `unmapped_fallback_classify` to emit `NO-GATE-BY-CLASS\t<path>\t<reason>` for a row
       whose `lints` field is exactly the new sentinel, and never to call
       `unmapped_fallback_record_owed` for it.
-- [ ] Add `unmapped_fallback_class_census <project_root>`: enumerate distinct path classes from
+- [x] Add `unmapped_fallback_class_census <project_root>`: enumerate distinct path classes from
       open rows in `specs/*/records/full-sweep-owed.jsonl` **and** from the working tree; emit one
       `<class>\t<open_row_count>\t<disposition>` line per class. Read-only.
-- [ ] Add a `--class-census` report-only mode to `verify-touched.sh` printing the census and
+- [x] Add a `--class-census` report-only mode to `verify-touched.sh` printing the census and
       exiting without running any suite.
-- [ ] Extend `_vt_preflight_check_data_file` to exempt an exact match of the new sentinel from the
+- [x] Extend `_vt_preflight_check_data_file` to exempt an exact match of the new sentinel from the
       suite-existence check and refuse a row mixing it with a real basename — the two rules already
       applied to `__COVERED_BY_PROJECT_GATE__`.
-- [ ] Carve `NO-GATE-BY-CLASS` paths out of the zero-coverage refusal (exit 3) exactly as
+- [x] Carve `NO-GATE-BY-CLASS` paths out of the zero-coverage refusal (exit 3) exactly as
       `COVERED_BY_GATE_LINES` is carved out, under their own summary heading.
 - [ ] Extend `test-unmapped-fallback-lib.sh`: (e) classification, no owed row written, mixed row
       rejected, census enumerates a fixture ledger's classes.

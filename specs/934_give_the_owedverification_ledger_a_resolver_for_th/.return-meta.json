@@ -1,31 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/934_give_the_owedverification_ledger_a_resolver_for_th/plans/01_non-lean-path-class-resolver.md",
-      "summary": "Four-phase light-tier plan adding a __NO_GATE_EXISTS__ disposition and a repository-driven class census to the suite resolver, authoring per-class declarations from that census, and widening orchestrate-batch-gate.sh's owed-sweep discharge beyond its own batch."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "The task description is a specification with measured evidence and an explicit acceptance bar; the Lean precedent settles the pattern, so the plan is fully scoped with no further research, revision, or division needed.",
-    "evidence": [
-      "Declaration surface confirmed in suite-selection-noclass.data (the *.lean row's __COVERED_BY_PROJECT_GATE__ sentinel) rather than any manifest key",
-      "Second root cause located: orchestrate-batch-gate.sh's owed-sweep loop iterates only mt_json.task_numbers, so an earlier cycle's row is unreachable",
-      "Tier Justification selector run once per phase file set; validate-artifact.sh reports no under-verification"
-    ]
-  },
-  "next_steps": "Run /orchestrate 934 to execute the plan",
-  "memory_candidates": [],
-  "phase_count": 4,
-  "estimated_hours": 5,
-  "dependency_waves": 3,
+  "status": "in_progress",
+  "dispatch_seq": 21,
   "metadata": {
-    "session_id": "sess_1798587474_58a5a5_934",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 19
+    "session_id": "sess_1798587474_58a5a5",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
