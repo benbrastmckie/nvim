@@ -118,20 +118,20 @@ deployment.
 
 ---
 
-### Phase 2: Agent File, Skill Surfacing, and Metadata Schema [NOT STARTED]
+### Phase 2: Agent File, Skill Surfacing, and Metadata Schema [COMPLETED]
 
 **Goal**: The agent file states the new rule and calls the script; the justification record has a
 documented schema and a postflight surfacing stage.
 
 **Tasks**:
-- [ ] In `lean-implementation-agent.md`'s Final Verification Stage step 2, replace the inline grep with a `bash .claude/scripts/lean-vacuous-census.sh "${lean_roots[@]}" --json` call, following the existing guarded `lean-src-roots.sh` idiom that step 1 already documents.
-- [ ] Restate step 2's recorded-value line: `vacuous_count` is the BLOCKING count and must be 0 for implemented status; `vacuous_justified_count` may be non-zero and each of its sites carries a justification record. Carry forward the existing multi-line caveat.
-- [ ] Update the failure-condition list so it reads on the blocking count, not on any trivial-bodied declaration.
-- [ ] Update the summary-template `Vacuous count` line and the metadata JSON examples in the same file to show both counts.
-- [ ] Rewrite Prohibited Action #13 as the rule now followed: an *untyped* trivial body is prohibited unconditionally; a *typed* trivial body is permitted when the census finds a consumer, and the agent records the justification rather than arguing for a deviation. Keep the Escalation Protocol pointer.
-- [ ] Add a `vacuous_justifications` field spec to `return-metadata-file.md`, sited beside `### comparator (optional)` and following its shape conventions: array of `{declaration, file, line, class, proposition, consumers[]}`, include-if the census reported at least one `typed_consumed` site, explicitly advisory (never downgrades `status`, never sets `verification_passed` false).
-- [ ] Add a surfacing stage to `skill-lean-implementation/SKILL.md` modelled directly on its existing comparator stage (read the field with `jq`, print each justification, state explicitly that it is advisory and blocks nothing), and add the matching bullet to that skill's own stage list.
-- [ ] Grep every reader of `vacuous_count` across the source store and confirm each one's intent is the blocking count; point any reader wanting the total at `vacuous_justified_count` instead.
+- [x] In `lean-implementation-agent.md`'s Final Verification Stage step 2, replace the inline grep with a `bash .claude/scripts/lean-vacuous-census.sh "${lean_roots[@]}" --json` call, following the existing guarded `lean-src-roots.sh` idiom that step 1 already documents. *(completed)*
+- [x] Restate step 2's recorded-value line: `vacuous_count` is the BLOCKING count and must be 0 for implemented status; `vacuous_justified_count` may be non-zero and each of its sites carries a justification record. Carry forward the existing multi-line caveat. *(completed)*
+- [x] Update the failure-condition list so it reads on the blocking count, not on any trivial-bodied declaration. *(completed)*
+- [x] Update the summary-template `Vacuous count` line and the metadata JSON examples in the same file to show both counts. *(completed)*
+- [x] Rewrite Prohibited Action #13 as the rule now followed: an *untyped* trivial body is prohibited unconditionally; a *typed* trivial body is permitted when the census finds a consumer, and the agent records the justification rather than arguing for a deviation. Keep the Escalation Protocol pointer. *(completed)*
+- [x] Add a `vacuous_justifications` field spec to `return-metadata-file.md`, sited beside `### comparator (optional)` and following its shape conventions: array of `{declaration, file, line, class, proposition, consumers[]}`, include-if the census reported at least one `typed_consumed` site, explicitly advisory (never downgrades `status`, never sets `verification_passed` false). *(completed; also added the new `vacuous_justified_count` key to the two other verification-block key enumerations in the same file, for consistency)*
+- [x] Add a surfacing stage to `skill-lean-implementation/SKILL.md` modelled directly on its existing comparator stage (read the field with `jq`, print each justification, state explicitly that it is advisory and blocks nothing), and add the matching bullet to that skill's own stage list. *(completed: Stage 6d plus MUST NOT bullets 8-9)*
+- [x] Grep every reader of `vacuous_count` across the source store and confirm each one's intent is the blocking count; point any reader wanting the total at `vacuous_justified_count` instead. *(completed: only reader outside the lean extension and return-metadata-file.md is agent-system/extensions/cslib/agents/cslib-implementation-agent.md, an independent extension's own agent with its own unchanged inline grep -- not in this plan's file_scope; its intent is already the blocking-count semantics, unaffected by this change, so no edit or pointer was needed there)*
 
 **Timing**: 1.5 hours
 

@@ -291,7 +291,7 @@ the validator checks by name. Use `**Status**: [COMPLETED]` when every plan phas
 
 - Build: Success/Failure/N/A (full `lake build` result from the Final Verification Stage below)
 - Sorry count: {sorry_count} (must be 0)
-- Vacuous count: {vacuous_count} (must be 0)
+- Vacuous count: {vacuous_count} (must be 0) / justified: {vacuous_justified_count} (advisory, non-blocking)
 - Axiom count: {axiom_count} (must not have increased)
 - Tests: Passed/Failed/N/A
 - Files verified: Yes
@@ -339,11 +339,34 @@ This verification happens at the END of implementation, after all phases are com
    ```
    Record: `sorry_count` (must be 0 for implemented status)
 
-2. **Check for vacuous definitions (PROHIBITED patterns)**:
+2. **Check for vacuous definitions (three-way classification)**:
    ```bash
-   vacuous_count=$(grep -rn "^\s*\(noncomputable \)\?\(def\|theorem\|lemma\|instance\).*:= \(True\|Unit\|trivial\|Trivial\)\s*$" "${lean_roots[@]}" 2>/dev/null | wc -l)
+   vacuous_json=$(bash .claude/scripts/lean-vacuous-census.sh "${lean_roots[@]}" --json)
+   vacuous_count=$(echo "$vacuous_json" | jq -r '.vacuous_blocking_count')
+   vacuous_justified_count=$(echo "$vacuous_json" | jq -r '.vacuous_justified_count')
+   vacuous_sites=$(echo "$vacuous_json" | jq -c '.sites')
    ```
-   Record: `vacuous_count` (must be 0 for implemented status). Vacuous definitions are semantically equivalent to sorry. Note: this grep covers single-line patterns; multi-line vacuous definitions require manual review.
+   `lean-vacuous-census.sh` classifies every single-line trivial-bodied declaration (body solely
+   `True`/`Unit`/`trivial`/`Trivial`/`True.intro`/`⟨⟩`) into one of: `untyped` (no type ascription
+   between the name/binders and `:=` — the declaration *introduces* a trivially-true proposition
+   rather than inhabiting a stated one; always blocking), `typed_orphan` (an ascription is
+   present but nothing in the resolved source roots references the declaration; blocking — a
+   typed-but-dead trivial proof carries no load), `typed_consumed` (an ascription is present AND
+   at least one reference to the declaration exists elsewhere in the resolved roots;
+   NON-BLOCKING), or `unclassified` (a single-line trivial body whose head the script's
+   best-effort parser cannot attribute to a name, e.g. an anonymous `instance : T := trivial`;
+   fail-closed, counted as blocking).
+
+   Record: `vacuous_count` (the BLOCKING count — `untyped` + `typed_orphan` + `unclassified` —
+   must be 0 for implemented status) and `vacuous_justified_count` (the `typed_consumed` count;
+   may be non-zero without affecting status). Every `typed_consumed` site in `vacuous_sites`
+   becomes a `vacuous_justifications` entry (see `### vacuous_justifications (optional)` in
+   `return-metadata-file.md`) naming the proposition inhabited and the consumer(s) the census
+   found — evidence attached to a mechanical verdict, never a substitute for one. A genuinely
+   vacuous placeholder (`untyped`, or typed-but-unreferenced, or unclassified) still blocks
+   exactly as before. Note: this script covers single-line patterns only; a multi-line vacuous
+   definition still requires manual review, carried forward unchanged from the prior grep's own
+   limitation.
 
 3. **Check for new axioms**:
    ```bash
@@ -540,9 +563,20 @@ roadmap items):
     "verification_passed": true,
     "sorry_count": 0,
     "vacuous_count": 0,
+    "vacuous_justified_count": 1,
     "axiom_count": 0,
     "build_passed": true
   },
+  "vacuous_justifications": [
+    {
+      "declaration": "envAssumed",
+      "file": "path/to/File.lean",
+      "line": 42,
+      "class": "typed_consumed",
+      "proposition": "(Sys).assumptions env",
+      "consumers": ["path/to/Other.lean:17"]
+    }
+  ],
   "artifacts": [
     {
       "type": "summary",
@@ -561,9 +595,15 @@ roadmap items):
 }
 ```
 
+Omit `vacuous_justifications` entirely when the census reported zero `typed_consumed` sites —
+there is no empty-array "nothing to justify" record, mirroring the `comparator` block's own
+omit-when-not-applicable convention.
+
 ### On Verification Failure
 
-If any check fails (sorry_count > 0, vacuous_count > 0, axiom_count increased, build fails, or compliance_check == "failed"):
+If any check fails (sorry_count > 0, vacuous_count > 0 — the BLOCKING count; a non-zero
+`vacuous_justified_count` alone never fails this check — axiom_count increased, build fails, or
+compliance_check == "failed"):
 1. Set `verification.verification_passed: false`
 2. Set `status: "partial"` with `requires_user_review: true`
 3. Include `review_reason` explaining what failed
@@ -575,6 +615,7 @@ If any check fails (sorry_count > 0, vacuous_count > 0, axiom_count increased, b
        "verification_passed": false,
        "sorry_count": 2,
        "vacuous_count": 0,
+       "vacuous_justified_count": 0,
        "axiom_count": 0,
        "build_passed": false,
        "build_output": "Error message here"
@@ -814,15 +855,23 @@ When approaching context limit:
     one call (see the preference order in `context/project/lean4/operations/long-builds.md`);
     otherwise detach as a shell-level background job and block on it within the same call via
     `bounded-build-waiter.md`'s canonical idiom, never via `Bash(run_in_background: true)`.
-13. **Create vacuous definitions to paper over inability to implement**: The following patterns are STRICTLY PROHIBITED and semantically equivalent to `sorry`:
-    - `def X := True` / `def X := Unit` / `def X := trivial` / `def X := Trivial`
-    - `theorem X := True` / `theorem X := trivial` / `theorem X := Trivial`
+13. **Create a vacuous definition to paper over inability to implement.** The rule is no longer a
+    blanket ban on the body shapes themselves — it is what `lean-vacuous-census.sh` already
+    computes mechanically in the Final Verification Stage: an *untyped* trivial body (no type
+    ascription between the name/binders and `:=` — `def X := True`, `theorem X := trivial`, and
+    every `noncomputable`/`lemma`/`instance` variant of the same shape) is STRICTLY PROHIBITED
+    unconditionally, because it introduces a trivially-true proposition rather than inhabiting a
+    stated one, and no justification can make it load-bearing. A *typed* trivial body (an
+    ascription is present — `theorem X : P := trivial`) is PERMITTED exactly when the census
+    finds at least one reference to the declaration elsewhere in the resolved source roots
+    (`typed_consumed`); record the justification the census already attaches (the proposition
+    inhabited and the consumer found) as a `vacuous_justifications` entry rather than arguing for
+    a deviation. A typed body the census finds unreferenced (`typed_orphan`) or cannot classify
+    (`unclassified`) is still blocking — a dead or unparseable trivial proof carries no load and
+    is indistinguishable in effect from a placeholder. If you cannot implement X and no reference
+    will ever consume a trivial stand-in, see the Escalation Protocol below — mark the phase
+    [BLOCKED], not `X := True`.
 14. Reference task numbers ("task N", "tasks N-M") in files outside specs/** -- see .claude/rules/no-task-references-in-deliverables.md; reference durable anchors (filenames, section headings) instead
-    - `lemma X := True` / `lemma X := trivial` / `lemma X := Trivial`
-    - `noncomputable def X := True` (and all `noncomputable` variants of the above)
-    - `instance X := trivial` / `instance X := True`
-    - Any definition whose body is solely a trivially-true placeholder with no connection to the actual goal
-    If you cannot implement X, see the Escalation Protocol below — mark the phase [BLOCKED], not X := True.
 14. Hand-author files under `.claude/**` -- see `.claude/rules/source-store-deploy-boundary.md`; edit the source store at `agent-system/extensions/<ext>/**` instead
 15. Hand-edit the plan METADATA `- **Status**:` field -- it is owned by update-plan-status.sh (invoked from update-task-status.sh postflight), never by this agent; this agent's plan-file write authority is limited to `### Phase N: ... [MARKER]` headings and `- [ ]` checklist items. Any multi-line plan-file edit within that authority must anchor on heading-marker lines searched forward from the section start, never on a bare substring that may recur in prose elsewhere in the file.
 16. Whenever a local verification/gate/build/test process is backgrounded at all, follow `context/patterns/bounded-build-waiter.md`'s canonical agent-contract bullet pair in full (the MUST NOT half: no background/Monitor wait, no ending the turn unresolved) -- not restated here

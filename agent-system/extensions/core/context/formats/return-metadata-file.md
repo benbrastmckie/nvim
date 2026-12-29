@@ -449,7 +449,7 @@ Final Verification Stage (the sole surviving lean4 implementation agent — its 
 contract injection on this same agent) against the snapshot Challenge
 and the implemented Solution, scoped to the plan's named theorems. This block is lean-only and
 does not alter the pre-existing `verification` block's keys (`verification_passed`,
-`sorry_count`, `vacuous_count`, `axiom_count`, `build_passed`).
+`sorry_count`, `vacuous_count`, `vacuous_justified_count`, `axiom_count`, `build_passed`).
 
 | Field | Type | Required | Description |
 |-------|------|----------|--------------|
@@ -481,6 +481,45 @@ does not alter the pre-existing `verification` block's keys (`verification_passe
   **Include if** line above.
 - This section documents a lean-only block. It does not alter the `verification` block's keys.
 
+### vacuous_justifications (optional)
+
+**Type**: array of objects
+**Include if**: `lean-implementation-agent.md`'s Final Verification Stage ran
+`lean-vacuous-census.sh` and it reported at least one `typed_consumed` site. Omitted entirely
+when the census reported zero `typed_consumed` sites — there is no empty-array "nothing to
+justify" record, mirroring the `comparator` block's own omit-when-not-applicable convention
+documented above.
+
+Carries the per-site evidence for every trivial-bodied declaration the census classified
+`typed_consumed`: a type ascription is present (the declaration inhabits a *stated* proposition
+rather than introducing one) and at least one reference to the declaration exists elsewhere in
+the resolved source roots. This is the NON-BLOCKING class in the census's three-way
+classification (`untyped`, `typed_orphan`, and `unclassified` are all BLOCKING and are never
+represented here — only the `verification.vacuous_count` key, which already excludes them,
+reflects their presence). This block is lean-only and does not alter the pre-existing
+`verification` block's keys (`verification_passed`, `sorry_count`, `vacuous_count`,
+`vacuous_justified_count`, `axiom_count`, `build_passed`).
+
+| Field | Type | Required | Description |
+|-------|------|----------|--------------|
+| `declaration` | string | Yes | The name of the declaration the census found `typed_consumed`. |
+| `file` | string | Yes | Repo-relative path of the file declaring it. |
+| `line` | number | Yes | 1-indexed line number of the declaration within `file`. |
+| `class` | string | Yes | Always `typed_consumed` in this array — the other three census classes are blocking and never appear here. |
+| `proposition` | string | Yes | The type ascription as written (the proposition the trivial body inhabits). |
+| `consumers` | array of strings | Yes | Every `file:line` reference the census found to this declaration's name, outside its own defining line. At least one entry, by construction of the `typed_consumed` class. |
+
+**Notes**:
+- **Advisory only**: this block, whatever it records, MUST NOT cause `verification_passed` to be
+  set `false`, MUST NOT downgrade `status` to `partial`, and MUST NOT block completion — the
+  mechanical verdict (typed, and referenced) already settled the disposition; this array is the
+  evidence attached to that verdict, never a second gate on top of it. This is a binding
+  constraint restated here so a reader of this schema alone, without the design record, still
+  gets it.
+- A run where the census reported zero `typed_consumed` sites records no `vacuous_justifications`
+  block at all — see the **Include if** line above.
+- This section documents a lean-only block. It does not alter the `verification` block's keys.
+
 ### gate (optional)
 
 **Type**: object
@@ -498,7 +537,7 @@ no `hard_contracts` block of its own) via `books-gate.sh --json`: the cheap rege
 plus the `Books.Meta` import-closure
 check. The tier sits between `lake build` (which invokes neither) and the fail-closed full gate.
 This block does not alter the pre-existing `verification` block's keys
-(`verification_passed`, `sorry_count`, `vacuous_count`, `axiom_count`, `build_passed`).
+(`verification_passed`, `sorry_count`, `vacuous_count`, `vacuous_justified_count`, `axiom_count`, `build_passed`).
 
 | Field | Type | Required | Description |
 |-------|------|----------|--------------|

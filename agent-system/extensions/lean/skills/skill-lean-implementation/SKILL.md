@@ -245,6 +245,44 @@ branch above, which sets `status="partial"`, this stage MUST NOT assign `status`
 
 ---
 
+### Stage 6d: Vacuous-Justification Surface (Read from Metadata)
+
+Read the agent-recorded `vacuous_justifications` array, if any, from metadata and surface it.
+The three-way vacuous-definition census (`lean-vacuous-census.sh`) was run by the agent in its
+Final Verification Stage — this stage reads that recorded result and MUST NOT re-run the
+census, per `context/standards/postflight-tool-restrictions.md`, exactly as Stage 6c above reads
+the `comparator` block rather than re-running it.
+
+```bash
+vacuous_justified_count=$(jq -r '.verification.vacuous_justified_count // 0' "$metadata_file" 2>/dev/null)
+
+if [ "$vacuous_justified_count" -gt 0 ] 2>/dev/null; then
+    echo "Stage 6d: *** VACUOUS-DEFINITION JUSTIFICATION(S) ***"
+    jq -c '.vacuous_justifications // [] | .[]' "$metadata_file" 2>/dev/null | while read -r entry; do
+        echo "  declaration: $(echo "$entry" | jq -r '.declaration')"
+        echo "    at: $(echo "$entry" | jq -r '.file'):$(echo "$entry" | jq -r '.line')"
+        echo "    proposition: $(echo "$entry" | jq -r '.proposition')"
+        echo "    consumers: $(echo "$entry" | jq -c '.consumers')"
+    done
+    echo "  This is ADVISORY ONLY — completion is proceeding regardless. Each site was found"
+    echo "  typed_consumed by the census (a type ascription is present and at least one"
+    echo "  reference exists), so it blocks nothing. See the implementation summary's"
+    echo "  Verification section for full detail."
+else
+    echo "Stage 6d: INFO — no vacuous_justifications recorded (census found zero typed_consumed sites); proceeding"
+fi
+```
+
+**Asymmetry note (deliberate, not an omission, mirroring Stage 6c's own)**: this stage MUST NOT
+assign `status` on any `vacuous_justifications` entry, and MUST NOT treat a non-zero
+`vacuous_justified_count` as a finding requiring remediation — the mechanical verdict (typed,
+and referenced) already settled the disposition before this stage ever runs; `verification.
+vacuous_count` (the BLOCKING count) is the only field this status decision reads, unaffected by
+`vacuous_justified_count`. See `### vacuous_justifications (optional)` in
+`return-metadata-file.md`.
+
+---
+
 ### Stage 6: Update Task Status (Postflight)
 
 **If status is "implemented" AND verification_passed is true**:
@@ -385,6 +423,11 @@ After the agent returns, this skill MUST NOT:
    recorded `comparator` block (Stage 6c)
 7. **Downgrade status on a Comparator verdict** - The gate is advisory-only by binding design
    decision; see Stage 6c's asymmetry note
+8. **Re-run the vacuous-definition census** - The three-way classification is agent work; this
+   skill only reads the recorded `vacuous_justifications` array and `vacuous_justified_count`
+   (Stage 6d)
+9. **Downgrade status on a `vacuous_justifications` entry** - A `typed_consumed` site is
+   advisory-only by binding design decision; see Stage 6d's asymmetry note
 
 See `context/standards/postflight-tool-restrictions.md` § "MUST NOT Section Template"
 for the full PROHIBITION clause (the lead skill must not continue, complete, or "fill in" a
