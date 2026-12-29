@@ -21,7 +21,7 @@ next_project_number: 938
 
 ### Extensions
 
-935 [PLANNING] — Make the vacuous-definition check distinguish a load-bearing...
+935 [PLANNED] — Make the vacuous-definition check distinguish a load-bearing...
 
 ### Neovim
 
@@ -59,10 +59,11 @@ next_project_number: 938
 ---
 
 ### 935. Make the vacuous-definition check distinguish a load-bearing trivial proof from a placeholder
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
+- **Plan**: [935_make_the_vacuousdefinition_check_distinguish_a_loa/plans/01_vacuous-check-load-bearing-split.md]
 
 **Description**: Replace the vacuous-definition hard-zero requirement with a check that can tell a load-bearing trivial proof from a papered-over placeholder, because no grep over the body text can.
 

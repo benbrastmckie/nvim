@@ -1,0 +1,31 @@
+{
+  "status": "planned",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/935_make_the_vacuousdefinition_check_distinguish_a_loa/plans/01_vacuous-check-load-bearing-split.md",
+      "summary": "Three-phase light plan replacing the vacuous-definition hard-zero rule with a three-way census classification (untyped/typed_consumed/typed_orphan), a per-site justification record surfaced advisorily to postflight, and the agent file restated to match."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "The task description already carried the defect, the measured false positive, and both candidate remedies; the contract is settled in the plan and every edit site is named and confirmed to exist.",
+    "evidence": [
+      "route_verdict light_plan read from specs/state.json",
+      "Tier Justification selector call run once over the whole declared path set",
+      "every named edit site confirmed on disk at plan time"
+    ]
+  },
+  "phase_count": 3,
+  "estimated_hours": 4,
+  "dependency_waves": 3,
+  "next_steps": "Run /orchestrate 935 to execute the plan",
+  "memory_candidates": [],
+  "metadata": {
+    "session_id": "sess_1798525808_ee5d4b_935",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 17
+}

@@ -545,19 +545,26 @@
     {
       "project_number": 935,
       "project_name": "make_the_vacuousdefinition_check_distinguish_a_loa",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "title": "Make the vacuous-definition check distinguish a load-bearing trivial proof from a placeholder",
       "description": "Replace the vacuous-definition hard-zero requirement with a check that can tell a load-bearing trivial proof from a papered-over placeholder, because no grep over the body text can.\n\nTHE CHECK. The Lean implementation agent's Final Verification Stage greps for a declaration whose body is True, Unit, trivial or Trivial and requires vacuous_count to be 0 for an implemented status, on the stated ground that such a definition is semantically equivalent to sorry.\n\nMEASURED FALSE POSITIVE, 2026-12-28. The term 'theorem envAssumed : (Sys).assumptions env := trivial' was flagged in a book whose Veil model declares no assumption. The proposition genuinely IS True there, confirmed by True.intro type-checking against it, and the term is load-bearing because modelOf consumes the proof. The dispatched agent handled it correctly, by naming the term after the proposition it inhabits rather than restating the body, and recorded the flag as a verification gap rather than suppressing it. The case recurs for every book whose model declares no assumption, so it is structural rather than a one-off.\n\nWHY A PATTERN CHANGE ALONE DOES NOT SETTLE IT. What distinguishes the two cases is whether the proposition is genuinely True at that instantiation and whether anything consumes the proof. Neither fact is visible in the body text the grep reads, so narrowing the alternation can only move the boundary, never remove the ambiguity.\n\nWHAT TO SETTLE. Decide the contract: keep the detection but require a per-site recorded justification naming the proposition inhabited and its consumer, surfaced to postflight rather than blocking; or narrow by the declared type where that is decidable; or both. Make the correct handling the sanctioned path rather than a deviation an agent has to argue for. A genuinely vacuous placeholder must still block.\n\nDone when: a load-bearing trivial proof can reach implemented status with its justification recorded and visible to postflight; a genuinely vacuous placeholder still blocks; the two are separated by something checkable rather than the agent's assertion alone; and the agent file states the rule it now follows.",
       "topic": "extensions",
       "dependencies": [],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/935_make_the_vacuousdefinition_check_distinguish_a_loa/plans/01_vacuous-check-load-bearing-split.md",
+          "type": "plan",
+          "summary": "Three-phase light plan for the vacuous-definition load-bearing split."
+        }
+      ],
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "One agent file's verification stage and the contract it states; self-contained, one edit site named",
+        "verdict": "implement",
+        "rationale": "The task description already carried the defect, the measured false positive, and both candidate remedies; the contract is settled in the plan and every edit site is named and confirmed to exist.",
         "evidence": [
-          "single declared path",
-          "the defect and both candidate remedies are already stated"
+          "route_verdict light_plan read from specs/state.json",
+          "Tier Justification selector call run once over the whole declared path set",
+          "every named edit site confirmed on disk at plan time"
         ]
       },
       "route_verdict_history": [
@@ -567,10 +574,25 @@
           "dispatch_seq": 0,
           "timestamp": "2026-12-28T16:29:26Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 17,
+          "timestamp": "2026-12-29T06:40:46Z",
+          "disposition": "accepted"
         }
       ],
       "file_scope": [
-        "agent-system/extensions/lean/agents/lean-implementation-agent.md"
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/formats/return-metadata-file.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/lean/agents/lean-implementation-agent.md",
+        "agent-system/extensions/lean/manifest.json",
+        "agent-system/extensions/lean/scripts/lean-vacuous-census.sh",
+        "agent-system/extensions/lean/scripts/tests/fixtures/vacuous/",
+        "agent-system/extensions/lean/scripts/tests/test-lean-vacuous-census.sh",
+        "agent-system/extensions/lean/skills/skill-lean-implementation/SKILL.md"
       ],
       "audit_verdict": {
         "proposal": {
@@ -594,8 +616,8 @@
         "overrides": 1,
         "consumed_seq": 0
       },
-      "last_updated": "2026-12-29T06:30:58Z",
-      "session_id": "sess_1798525808_ee5d4b_935"
+      "last_updated": "2026-12-29T06:40:46Z",
+      "session_id": "sess_1798525808_ee5d4b"
     },
     {
       "project_number": 936,
