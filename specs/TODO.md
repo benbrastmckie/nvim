@@ -40,16 +40,16 @@ next_project_number: 938
 
 ### Nix Extension
 
-813 [PLANNED] — Recommend a clean git tree before a NixOS rebuild in the nix...
+813 [IMPLEMENTING] — Recommend a clean git tree before a NixOS rebuild in the nix...
 
 ### Per Task Challenge Snapshot Slots
 
-936 [RESEARCHING] — Give each task its own challenge snapshot slot
+936 [BLOCKED] — Give each task its own challenge snapshot slot
 
 ## Tasks
 
 ### 936. Give each task its own challenge snapshot slot
-- **Status**: [RESEARCHING]
+- **Status**: [BLOCKED]
 - **Task Type**: meta
 - **Topic**: Per-task challenge snapshot slots
 - **Dependencies**: None
@@ -180,7 +180,7 @@ DONE WHEN. A local build refuses to start under the threshold, with the derivati
 ---
 
 ### 813. Recommend a clean git tree before a NixOS rebuild in the nix extension
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: nix
 - **Topic**: nix-extension
 - **Dependencies**: None

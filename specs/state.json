@@ -416,7 +416,7 @@
     {
       "project_number": 813,
       "project_name": "nix_clean_tree_before_rebuild_recommendation",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "nix",
       "title": "Recommend a clean git tree before a NixOS rebuild in the nix extension",
       "description": "Make the nix extension recommend a clean git tree before a NixOS rebuild, so the user does not have to ask for a commit each time.\n\nEFFICIENCY CLASS: (c) recurring cost at sites 2 and 3 -- `rules/nix.md` loads whenever a `.nix` file is touched and `nix-preflight.sh` runs at every nix dispatch; the guides alone are class (a).\n\nWHY. After a four-file change in a consuming repository the user had to ask for a commit before switching; the extension prompted nothing. Verified gap: `grep -niE \"clean|dirty|uncommitted|git (status|tree)\"` over `nixos-rebuild-guide.md` returns nothing.\n\nGROUNDING, which research must confirm against current Nix and must not ship unverified. For a git-tracked flake, Nix copies the git tree into the store and untracked files are excluded from evaluation. A new `.nix` module that was never `git add`ed is invisible to `nixos-rebuild --flake` and `nix flake check`: evaluation fails confusingly, or the previous configuration evaluates cleanly and the rebuild reports success while omitting the change. A dirty tree also leaves `system.configurationRevision` unrecorded. Check the same reasoning for `home-manager switch`.\n\nEDIT TARGETS (under `agent-system/extensions/nix/`); the plan chooses among them.\n1. `context/project/nix/tools/nixos-rebuild-guide.md`: the documentation home.\n2. `rules/nix.md`: its \"Testing and Verification / The Gate\" section already names `nix flake check`, and its `paths: **/*.nix` frontmatter auto-loads it whenever a `.nix` file is touched, so it reaches an agent mid-edit.\n3. `scripts/nix-preflight.sh`: an existing non-fatal hook that already tests for `.git` and `flake.nix`; a `git status --porcelain` check naming untracked `.nix` files is a cheap mechanical signal. It fires at task start, so it needs pairing with 1 and 2.\n4. `context/project/nix/tools/home-manager-guide.md`: the parallel guidance, so the two guides do not drift.\n`agents/nix-implementation-agent.md` is deliberately out of scope: the bounded-wait record (task 552) rewrites a bullet in every agent contract. If the contract must change, that is a follow-up ordered after 552.\n\nHARD CONSTRAINT. A recommendation or prompt, never an autonomous commit. The agent surfaces the clean-tree step and offers to commit; the user decides. Say so explicitly in the landed content.\n\nALSO. `deploy-headless.sh` regenerates `.claude-extensions.json` in a consuming repository; the guidance must not raise a false alarm on that.\n\nDONE WHEN. The guidance is at the chosen sites with the untracked-file claim verified; the extension's content lints pass; a deploy into the consuming repository reproduces the guidance in its regenerated `.claude/` tree. For each recurring site chosen, its cost is recorded: bytes added to `rules/nix.md`, and before-and-after timings of `nix-preflight.sh`, with a check that its verdicts are unchanged and stay non-fatal.",
@@ -439,7 +439,7 @@
         }
       ],
       "created": "2026-12-11T18:05:59Z",
-      "last_updated": "2026-12-29T06:40:40Z",
+      "last_updated": "2026-12-29T06:41:37Z",
       "audit_verdict": {
         "proposal": {
           "id": "nix_clean_tree_before_rebuild_recommendation",
@@ -485,8 +485,8 @@
       ],
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 0
+        "overrides": 2,
+        "consumed_seq": 13
       },
       "session_id": "sess_1798525808_ee5d4b"
     },
@@ -625,8 +625,8 @@
       },
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 0
+        "overrides": 2,
+        "consumed_seq": 17
       },
       "last_updated": "2026-12-29T06:40:46Z",
       "session_id": "sess_1798525808_ee5d4b"
@@ -634,7 +634,7 @@
     {
       "project_number": 936,
       "project_name": "give_each_task_its_own_challenge_snapshot_slot",
-      "status": "researching",
+      "status": "blocked",
       "task_type": "meta",
       "title": "Give each task its own challenge snapshot slot",
       "description": "lean-challenge-snapshot.sh writes every task's challenge statements into ONE shared repo-root Challenge.lean, committed under an attributed 'task {N}: snapshot lean challenge statements' subject. Because the path is shared, each later task's snapshot deletes the earlier task's added lines. task-landing-verify.sh's V4 check tests blob equality for intactness, and a wholesale-replaced shared slot denies that exemption, so the landing verification refuses with exit 12 and the completion status write is withheld from tasks whose implementations are complete and verified green. Three tasks in a consumer repository are refused this way today; their work is landed and green in git, and the refusal's named remedy cannot be taken honestly, because restoring one task's Challenge.lean bytes clobbers the next task's in-flight snapshot and moves the identical refusal onto it. Give each task its own snapshot slot (a per-task CHALLENGE_MODULE) so that no snapshot ever overwrites another's, which removes the cause rather than excusing its effect. Establish first which readers resolve the challenge module path and what naming scheme keeps a per-task slot discoverable to each of them, then change the writer and every reader together. Primary edit target: agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh. Read, and change only if the per-task scheme requires it: agent-system/extensions/core/scripts/task-landing-verify.sh, the V4 consumer whose blob-equality check the collision trips. Out of scope: clearing the three tasks already refused, which the operator handles with single-use task_status_write grants.",
@@ -646,8 +646,12 @@
         "agent-system/extensions/core/scripts/task-landing-verify.sh"
       ],
       "audit_override": "Caller-supplied backlog audit (skill-meta, prompt mode) recorded disposition=create but emitted it in a non-audit-task-proposals.sh shape (keyed task_index, carrying no proposal.id), so it cannot cover the gate and is recorded here verbatim instead of being re-keyed into the script's own evidence format: 'Keyword probe over state.json for challenge|snapshot|landing|verify returns exactly one match, task 905 (lean_challenge_snapshot_dotted_and_variable), status completed. No open active task covers the shared-slot collision, so this is a create row, not an amend row.'",
-      "last_updated": "2026-12-29T06:31:03Z",
-      "session_id": "sess_1798525808_ee5d4b_936"
+      "last_updated": "2026-12-29T06:41:14Z",
+      "session_id": "sess_1798525808_ee5d4b",
+      "blocked_cause": {
+        "kind": "failed",
+        "detail": "task #936 (research) dispatch reported verdict=failed (dispatch_seq=18)"
+      }
     }
   ],
   "completed_projects": [],

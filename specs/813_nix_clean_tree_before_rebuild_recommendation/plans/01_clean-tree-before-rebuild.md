@@ -1,7 +1,7 @@
 # Implementation Plan: Clean Git Tree Before a NixOS Rebuild
 
 - **Task**: 813 - Make the nix extension recommend a clean git tree before a NixOS rebuild
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3 hours
 - **Dependencies**: None
 - **Research Inputs**: None (route verdict `light_plan`; no research report was produced)
@@ -56,34 +56,40 @@ configuration.
 | 2 | 2 | 1 |
 | 3 | 3 | 2 |
 
-### Phase 1: Verify the Claims and Write the Guide Guidance [NOT STARTED]
+### Phase 1: Verify the Claims and Write the Guide Guidance [COMPLETED]
 
 **Goal**: Establish empirically what a dirty or partly-untracked git tree actually does to
 `nixos-rebuild --flake` and `home-manager switch`, then write that into the two guides.
 
 **Tasks**:
-- [ ] In a scratch git repository with a minimal flake (session scratchpad), probe and record:
+- [x] In a scratch git repository with a minimal flake (session scratchpad), probe and record:
       (a) an imported but never-`git add`ed `.nix` module against `nix flake check` and
       `nixos-rebuild build --flake` / `nix eval`; (b) by contrast, a *tracked but modified* `.nix`
       file — the claim is specifically about untracked files and the two must not be conflated;
       (c) whether `system.configurationRevision` is left unrecorded on a dirty tree, and under
-      which expression (`self.rev` vs `self.dirtyRev`).
-- [ ] Repeat probe (a) for a standalone `home-manager switch --flake`; write down the answer
-      either way, since the two guides must not drift.
-- [ ] Add a `## Before You Rebuild: Commit or Stage First` section to
+      which expression (`self.rev` vs `self.dirtyRev`). *(completed — records/01-probe-transcript.md;
+      corrected the description's "confusing/silent" framing to the empirically observed loud,
+      specific `exit 1` error)*
+- [x] Repeat probe (a) for a standalone `home-manager switch --flake`; write down the answer
+      either way, since the two guides must not drift. *(completed — identical exit 1 / error shape
+      via `home-manager build --flake`)*
+- [x] Add a `## Before You Rebuild: Commit or Stage First` section to
       `context/project/nix/tools/nixos-rebuild-guide.md` ahead of `## Flake Usage`, stating only
       what the probes established, the `git status --porcelain -- '*.nix'` check, and the hard
       constraint verbatim: the agent surfaces the step and offers to commit; the user decides, and
-      the agent never commits on its own.
-- [ ] Add the parallel section to `context/project/nix/tools/home-manager-guide.md`, phrased from
+      the agent never commits on its own. *(completed)*
+- [x] Add the parallel section to `context/project/nix/tools/home-manager-guide.md`, phrased from
       the home-manager probe's own result and cross-referencing the rebuild guide rather than
-      duplicating its reasoning.
-- [ ] Review both guides' registration descriptions against the new content and record a stated
+      duplicating its reasoning. *(completed)*
+- [x] Review both guides' registration descriptions against the new content and record a stated
       conclusion on each: the `index-entries.json` `summary` for both entries, and the
       `EXTENSION.md` descriptions at its lines 29-30 (respecting its 60-line limit). Record "no
-      change required" only after reading each against the new section.
-- [ ] Correct both `line_count` values with `generate-context-line-counts.sh --write --only
+      change required" only after reading each against the new section. *(completed — index-entries.json
+      summaries: no change required (already generic); EXTENSION.md lines 29-30: changed, appended
+      clean-tree-check mention; see records/01-probe-transcript.md)*
+- [x] Correct both `line_count` values with `generate-context-line-counts.sh --write --only
       <the two guide paths>` — the narrowed form, so no sibling's drift is swept into the commit.
+      *(completed — 211→241, 245→265)*
 
 **Timing**: 1.5 hours
 

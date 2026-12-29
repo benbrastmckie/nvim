@@ -132,7 +132,7 @@
           "nix"
         ]
       },
-      "line_count": 211,
+      "line_count": 241,
       "domain": "project",
       "subdomain": "nix",
       "summary": "NixOS system rebuild commands and workflows"
@@ -145,7 +145,7 @@
           "nix"
         ]
       },
-      "line_count": 245,
+      "line_count": 265,
       "domain": "project",
       "subdomain": "nix",
       "summary": "Home Manager CLI commands and configuration workflows"

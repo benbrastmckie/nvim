@@ -41,6 +41,26 @@ Switch user config independently:
 home-manager switch --flake .#user
 ```
 
+## Before You Rebuild: Commit or Stage First
+
+The same git-tree-copy mechanism `nixos-rebuild-guide.md`'s "Before You Rebuild: Commit or Stage
+First" section documents for `nixos-rebuild --flake` applies unchanged to `home-manager
+build`/`switch --flake` — both read the flake through the same Nix evaluator. Confirmed directly
+against a standalone `homeConfigurations` flake: a never-tracked `.nix` module imported from
+`home.nix` makes `home-manager build --flake` fail with the identical `exit 1` and the identical
+"not tracked by Git" error naming the path and the `git add` fix.
+
+Check before a rebuild:
+
+```bash
+git status --porcelain -- '*.nix' 'flake.lock'
+```
+
+**This is a recommendation, not an autonomous action**: surface the check's result and offer to
+commit or stage; the user decides. See the rebuild guide's section for the full reasoning
+(including why a tracked file's unstaged edits are unaffected, and why a dirty
+`.claude-extensions.json` alone is not a reason to raise this) rather than duplicating it here.
+
 ## Commands
 
 ### switch
