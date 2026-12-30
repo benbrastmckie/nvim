@@ -1,0 +1,68 @@
+{
+  "status": "researched",
+  "task_number": 940,
+  "dispatch_seq": 1,
+  "metadata": {
+    "session_id": "sess_1798598865_79075b_940",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 9
+  },
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/940_fix_slice_series_merged_slice_validation_bind/reports/01_merged-slice-validation-bind.md",
+      "summary": "Reproduces the 25/26/29 merged-slice validation bind in slice-series.sh, refutes the depends_on remedy as a silent build stall, and specifies the glob_empty merged-slice exemption with its two companion doc corrections and test coverage."
+    }
+  ],
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "The fix is settled and prototype-verified but spans four edit sites across three files, so a short plan naming each site and the verification command adds value without needing phases.",
+    "evidence": [
+      "one edit site in ss_check_assignment_and_globs, prototype passes 340/340 existing cases",
+      "two further sites in the same script: the 25 glob_empty exit-code table entry and the function doc comment",
+      "a required correction in commands/slice.md STEP 6, verified false against live code",
+      "two new cases in test-slice-series.sh, one needing a fixture helper the suite does not have",
+      "no dependency ordering between the sites and no shared territory with a live sibling dispatch"
+    ]
+  },
+  "claim_invalidations": [
+    {
+      "declaration_names": ["ss_check_depends_on", "depends_on_unknown"],
+      "kind": "refutation",
+      "claim": "Letting ss_check_depends_on treat a depends_on target absent from the candidate but recorded merged in the durable document as satisfied does NOT unblock the series: check then passes but build reports 'waiting unmerged_depends_on' and builds nothing at exit 0, because build's own dstate lookup and ss_resolve_unmerged_base read the candidate, not the durable document.",
+      "evidence_path": "specs/940_fix_slice_series_merged_slice_validation_bind/records/remedy-b-build-stall-probe.sh"
+    },
+    {
+      "declaration_names": ["locked_slice_paths"],
+      "kind": "refutation",
+      "claim": "commands/slice.md STEP 6's assertion that check 'never refuses any of these three' is false for dropping a merged id: when a still-declared slice depends on the dropped merged id, check refuses 26 depends_on_unknown.",
+      "evidence_path": "specs/940_fix_slice_series_merged_slice_validation_bind/records/three-way-bind-probe.sh"
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "slice-series.sh's merged-slice validation bind: once a paths-mode slice merges, its declared globs match zero paths of the target->work_ref difference (content already landed), so ss_check_assignment_and_globs refuses 25 glob_empty; dropping it refuses 26 depends_on_unknown if anything still depends on it; editing the dependent's depends_on refuses 29 locked_slice_paths under D9. The viable exit is exempting a merged slice from the zero-hit glob_empty refusal -- NOT the depends_on-side fix, because build's own dstate lookup and ss_resolve_unmerged_base read the candidate rather than the durable document, so a dropped merged dep leaves build permanently reporting 'waiting unmerged_depends_on' at exit 0.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/940_fix_slice_series_merged_slice_validation_bind/reports/01_merged-slice-validation-bind.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["slice-series", "glob_empty", "depends_on_unknown", "locked_slice_paths", "merged slice", "validation bind"]
+    },
+    {
+      "content": "To test a prototype patch to a deployed script without disturbing a repository where other agents are live, mirror only the needed extension source trees into the scratchpad (cp -r agent-system/extensions/{core,git}), confirm the UNPATCHED mirror reproduces the real suite's pass count first, then patch the mirror. The slice-series suite resolves its subject deploy-tree-first with a source-store fallback, so a mirror carrying no .claude/scripts/ copy automatically exercises the patched source-store script. Confirming mirror fidelity before patching is what makes the post-patch result mean anything.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/940_fix_slice_series_merged_slice_validation_bind/reports/01_merged-slice-validation-bind.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["hermetic test mirror", "prototype verification", "common_test_resolve_subject", "deploy-tree-first", "concurrent agents"]
+    },
+    {
+      "content": "slice-series.sh already treats 'an accurate declaration with nothing left to match' as information rather than a fault in two places: a zero-hit not_landing glob became a reported no-op with a disclosure line (ss_print_degraded_notes) after once being a refusal, and _ss_plan_is_spent's limb 2 reads the very same zero-hit fact that 25 glob_empty reports as a plan-retirement signal. Both cite glob_empty explicitly. When converting a third such refusal, follow that precedent: exempt AND print a disclosure line, never a silent skip.",
+      "category": "PATTERN",
+      "source_artifact": "specs/940_fix_slice_series_merged_slice_validation_bind/reports/01_merged-slice-validation-bind.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["refusal to no-op", "not_landing degraded", "plan is spent", "disclosure line", "slice-series"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 940 to create implementation plan"
+}
