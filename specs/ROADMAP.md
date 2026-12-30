@@ -106,4 +106,4 @@ Replace the Himalaya-CLI-backed email plugin with a notmuch.nvim data layer unde
 
 ## Open tasks in no batch
 
-941
+941, 942

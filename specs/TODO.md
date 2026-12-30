@@ -1,5 +1,5 @@
 ---
-next_project_number: 942
+next_project_number: 943
 ---
 
 # TODO
@@ -14,7 +14,7 @@ next_project_number: 942
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
 | 1 | 718,887,941 | -- | neovim, git, cloud-offload |
-| 2 | 883 | 887 | cloud-offload |
+| 2 | 883,942 | 887,941 | git, cloud-offload |
 | 3 | 808 | 883 | cloud-offload |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -26,6 +26,7 @@ next_project_number: 942
 ### Git
 
 941 [NOT STARTED] — Give /slice a batched, operator-selected force-with-lease...
+  └─ 942 [NOT STARTED] — Give a pushed or open slice a supported route back to a...
 
 ### Cloud Offload
 
@@ -34,6 +35,25 @@ next_project_number: 942
     └─ 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 
 ## Tasks
+
+### 942. Slice nondeletion locked repair
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #941 (not_started)
+- **Task Type**: general
+- **Topic**: git
+- **Dependencies**: Task 941
+
+**Description**: Give a pushed or open slice a supported route back to a correct declaration when its gap is NOT deletion-shaped, so a partial-content slice can be repaired without a human closing its pull request. The deletion-shaped half of this problem was solved: ss_check_locked_slice_paths in agent-system/extensions/git/scripts/slice-series.sh admits a redeclaration of a pushed or open slice's paths and old_path_claims when nothing is dropped and every added entry is deletion-shaped, and records it as a supersession. The non-deletion half was left unsolved and is now measured live, twice in one /slice run against the sf1-engine repository's integration-work-by-folder series.
+
+FIRST OCCURRENCE: the work ref modified a top-level .gitignore that no slice's paths claimed. The owning slice by every other integration-area path, the-record, was already open as a request, so the file could not be added to it (exit 29 locked_slice_paths, because the addition is a live modification rather than a deletion), and the only admitting declaration was not_landing, which defers the change rather than landing it.
+
+SECOND OCCURRENCE, the costly one: that same not_landing deferral was applied to roughly sixty unassigned paths at once, and it split a coupled source change. The slice sessions-and-launcher declares its opencode-plugin sources by literal filename, so a rebuild landed the work ref's new sf1-v2/opencode-plugin/src/modelpolicy.ts and sf1-v2/bin/sf1.ts while sf1-v2/opencode-plugin/src/config.ts, src/curator.ts and src/outputlimit.ts stayed deferred. The landed half asks for the model anthropic/claude-sonnet-5.6; the deferred half is what makes that model available. Verified by direct measurement: sf1-v2/opencode-plugin/src/routing.ts is byte-identical on the target and the work ref, test/modelpin1104.test.ts passes on the work ref and on the slice's own pre-rebuild commit, and fails on the rebuilt slice commit, so the failure is caused by the partition and by nothing else. The request went red and cannot be made green, because every repair is a non-deletion change to a locked slice's paths and is refused, build only ever re-derives the same partial content from those same declared paths, and abandon refuses while any request in the series is open.
+
+The freeze is sound as a property and must stay: a reviewer must not have the ground move under them silently. But a slice whose declaration is incomplete is already serving its reviewer wrong content, and the live evidence is that the lock as written converts a declaration gap into a closed request and a re-cut series. Consider admitting a non-deletion repair under the same supersession discipline the deletion case already uses, bounded so that it can only ADD paths already present in the target-to-work-ref difference and never drop or retarget anything, and so that every such repair is disclosed on the document and, where a forge comment is permitted, on the request itself, so the reviewer learns the ground moved rather than not learning it. An alternative worth weighing in the same breath is a narrower rule that makes the partition itself refuse to split a coupled set, by treating a directory whose files a slice declares individually as claiming that directory's other changed files too, or by refusing a not_landing entry that would separate a path from a sibling the same slice already claims; that would have prevented both occurrences at declaration time rather than repairing them afterwards.
+
+Settle which of the two routes to take before implementing, cover whichever is chosen with cases in agent-system/extensions/git/scripts/tests/test-slice-series.sh, and state the outcome in agent-system/extensions/git/context/contracts/slice-landing-modes.md and in the command's own STEP 5 and STEP 6 text in agent-system/extensions/git/commands/slice.md.
+
+---
 
 ### 941. Slice batched force repush selection
 - **Status**: [NOT STARTED]
