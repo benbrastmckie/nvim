@@ -48,8 +48,10 @@
 #                          project_root at invocation time.
 #   --challenge-module NAME
 #                          The Lean module name (and, with a .lean suffix, the file name) the
-#                          assembled Challenge is written as. Default: Challenge -- matching the
-#                          vendored tests/fixtures/comparator/*/Challenge.lean fixtures.
+#                          assembled Challenge is written as. Default: Challenge<task_number>,
+#                          one slot per task, so no task's snapshot can overwrite another's.
+#                          The default is computed after the task number is validated, not at
+#                          variable-initialisation time; an explicit NAME always wins.
 #   --force                Bypass the status-gate refusal (task status past `planned`) and the
 #                          existing-manifest-overwrite refusal. Always prints a loud,
 #                          incident-shaped warning when used past `planned` -- never a silent
@@ -126,7 +128,14 @@ FORCE=false
 JSON_OUT=false
 COMPILE=false
 COMMIT_REF=""
-CHALLENGE_MODULE="Challenge"
+# Deliberately EMPTY, not "Challenge": the default is PER-TASK and so cannot be computed before
+# TASK_NUMBER is parsed and validated below, where `CHALLENGE_MODULE="Challenge${TASK_NUMBER}"`
+# fills it in. One shared repo-root Challenge.lean meant every later task's snapshot
+# wholesale-replaced the previous task's committed lines on the same path, which both made the
+# landing verification refuse a task whose work was complete and broke the Comparator preflight's
+# tip-hash check for every task but the newest snapshot-taker. An explicit --challenge-module
+# still wins, since it is only ever set by the argument loop above this line.
+CHALLENGE_MODULE=""
 TASK_NUMBER=""
 PROJECT_ROOT=""
 
@@ -166,6 +175,15 @@ if ! [[ "$TASK_NUMBER" =~ ^[0-9]+$ ]]; then
   echo "ERROR: task_number must be a positive integer, got: $TASK_NUMBER" >&2
   usage
 fi
+
+# The per-task slot. Flat and single-component on purpose: `Challenge936` is one Lean identifier,
+# so `CHALLENGE_REL_PATH="${CHALLENGE_MODULE}.lean"`, the --compile scratch path,
+# lean-comparator-run.sh's `lakefile_declares_lib` grep and its synthesised
+# `[[lean_lib]] name = "$CHALLENGE_MODULE"` block all keep working with no module-to-path
+# translation; a dotted `Challenge.Task936` would need one at every such site. It is also
+# deterministic from the task number alone, which is what the one reader that passes no
+# --challenge-module (lean-challenge-observe.sh) needs in order to find the slot at all.
+[ -n "$CHALLENGE_MODULE" ] || CHALLENGE_MODULE="Challenge${TASK_NUMBER}"
 if [ ! -d "$PROJECT_ROOT" ]; then
   echo "ERROR: project_root does not exist or is not a directory: $PROJECT_ROOT" >&2
   usage
@@ -348,12 +366,40 @@ do_check() {
     exit 71
   fi
 
-  python3 - "$PROJECT_ROOT" "$challenge_path" "$names_csv" "$pinned_module_file" <<'PYEOF'
+  # EVERY challenge slot any task has recorded, not only this task's own. Per-task slots are
+  # co-resident at the project root, so a sibling task's slot is an identifier-resolution
+  # candidate for THIS task's pinned names and would trip the "resolves to more than one
+  # declaration" refusal below -- measured, not hypothetical: bare names recur across several
+  # tasks' theorem_names in a real repository. The exclusion is driven by the same source the
+  # slots themselves are -- the manifests -- rather than by a root-level `Challenge[0-9]+\.lean`
+  # name pattern, which would re-hardcode the naming scheme in a second place and silently stop
+  # working the moment an explicit --challenge-module is used.
+  #
+  # A manifest recorded for a DIFFERENT project_root contributes a path that simply does not
+  # exist under this one, so no filter on `project_root` is needed: an absent path excludes
+  # nothing. The task's own challenge_path is seeded first so the exclusion is never weaker than
+  # it was before this widening, whatever the glob finds.
+  local slots_file manifest_file
+  slots_file=$(mktemp)
+  printf '%s\n' "$challenge_path" > "$slots_file"
+  for manifest_file in specs/*/challenge/manifest.json specs/archive/*/challenge/manifest.json; do
+    [ -f "$manifest_file" ] || continue
+    python3 -I -c 'import json, sys
+try:
+    with open(sys.argv[1], encoding="utf-8") as f:
+        value = json.load(f).get("challenge_path")
+    if isinstance(value, str) and value:
+        print(value)
+except Exception:
+    pass' "$manifest_file" >> "$slots_file" 2>/dev/null || true
+  done
+
+  python3 - "$PROJECT_ROOT" "$challenge_path" "$names_csv" "$pinned_module_file" "$slots_file" <<'PYEOF'
 import os
 import re
 import sys
 
-project_root, challenge_path, names_csv, pinned_module_file = sys.argv[1:5]
+project_root, challenge_path, names_csv, pinned_module_file, slots_file = sys.argv[1:6]
 names = [n for n in names_csv.split(",") if n]
 with open(pinned_module_file, encoding="utf-8") as f:
     pinned_module = f.read()
@@ -436,10 +482,21 @@ def find_lean_files(root):
 TASK_DIR_RE = re.compile(os.environ["LEAN_TASK_DIR_PATH_RE"])
 
 current_headers = {}  # name -> list of (path, header)
-challenge_abs = os.path.normpath(os.path.join(project_root, challenge_path))
+# Every recorded challenge slot, this task's own first: see the shell-side comment that builds
+# slots_file for why a sibling task's slot must be excluded too, and why the exclusion is driven
+# by the manifests rather than by a name pattern.
+excluded_abs = {os.path.normpath(os.path.join(project_root, challenge_path))}
+try:
+    with open(slots_file, encoding="utf-8") as f:
+        for slot in f:
+            slot = slot.strip()
+            if slot:
+                excluded_abs.add(os.path.normpath(os.path.join(project_root, slot)))
+except OSError:
+    pass  # the seeded own-path exclusion above still holds -- never weaker than before
 for path in find_lean_files(project_root):
-    if os.path.normpath(path) == challenge_abs:
-        continue  # exclude the pinned Challenge artifact itself from the comparison target
+    if os.path.normpath(path) in excluded_abs:
+        continue  # exclude every recorded Challenge artifact from the comparison target
     rel = os.path.relpath(path, project_root).replace(os.sep, "/")
     if TASK_DIR_RE.match(rel):
         continue  # exclude .lean files under a numbered task directory -- see LEAN_TASK_DIR_PATH_RE
@@ -497,7 +554,7 @@ sys.stdout.write("no drift: every named statement matches its pinned Challenge s
 sys.exit(0)
 PYEOF
   local check_status=$?
-  rm -f "$pinned_module_file"
+  rm -f "$pinned_module_file" "$slots_file"
   return $check_status
 }
 

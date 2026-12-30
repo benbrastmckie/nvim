@@ -613,12 +613,16 @@ out=$(run_tool "$repo" 905 "$repo" 2>&1)
 rc=$?
 manifest="$repo/specs/905_proj/challenge/manifest.json"
 if [ "$rc" -eq 0 ] && [ -f "$manifest" ]; then
-  sha=$(python3 -c "import json; print(json.load(open('$manifest'))['commit'])")
-  committed=$(git -C "$repo" show "${sha}:Challenge.lean" 2>/dev/null)
-  if [ -n "$sha" ] && echo "$committed" | grep -q ":= sorry"; then
-    pass "M1: snapshot commits the Challenge and the manifest's SHA retrieves exactly that content"
+  # The path comes from the manifest, never hardcoded: the manifest is the discovery mechanism
+  # every reader but the observer uses, so asserting it is self-describing is the stronger test
+  # -- and it is what keeps this case correct under the per-task Challenge{N} slot.
+  sha=$(python3 -I -c "import json, sys; print(json.load(open(sys.argv[1]))['commit'])" "$manifest")
+  cpath=$(python3 -I -c "import json, sys; print(json.load(open(sys.argv[1]))['challenge_path'])" "$manifest")
+  committed=$(git -C "$repo" show "${sha}:${cpath}" 2>/dev/null)
+  if [ -n "$sha" ] && [ "$cpath" = "Challenge905.lean" ] && echo "$committed" | grep -q ":= sorry"; then
+    pass "M1: snapshot commits the Challenge at its per-task slot and the manifest's SHA retrieves exactly that content"
   else
-    fail "M1: manifest SHA did not retrieve the expected committed content"
+    fail "M1: manifest SHA/path did not retrieve the expected committed content (path=$cpath)"
   fi
 else
   fail "M1: expected a successful snapshot with a manifest, got rc=$rc: $out"
@@ -643,11 +647,13 @@ fi
 # ===========================================================================
 # Case M3: --force incident warning; original SHA content survives the bypass
 # ===========================================================================
-original_sha=$(python3 -c "import json; print(json.load(open('$repo/specs/906_proj/challenge/manifest.json'))['commit'])")
+original_manifest="$repo/specs/906_proj/challenge/manifest.json"
+original_sha=$(python3 -I -c "import json, sys; print(json.load(open(sys.argv[1]))['commit'])" "$original_manifest")
+original_path=$(python3 -I -c "import json, sys; print(json.load(open(sys.argv[1]))['challenge_path'])" "$original_manifest")
 out=$(run_tool "$repo" 906 "$repo" --force 2>&1)
 rc=$?
 if [ "$rc" -eq 0 ] && echo "$out" | grep -qi "INCIDENT" && echo "$out" | grep -q "906"; then
-  survived=$(git -C "$repo" show "${original_sha}:Challenge.lean" 2>/dev/null)
+  survived=$(git -C "$repo" show "${original_sha}:${original_path}" 2>/dev/null)
   if echo "$survived" | grep -q ":= sorry"; then
     pass "M3: --force past 'planned' succeeds with an incident warning; original SHA content survives"
   else
@@ -656,6 +662,97 @@ if [ "$rc" -eq 0 ] && echo "$out" | grep -qi "INCIDENT" && echo "$out" | grep -q
 else
   fail "M3: expected --force to succeed with an incident warning, got rc=$rc: $out"
 fi
+
+# ===========================================================================
+# Cases S1-S2: the per-task Challenge{N} slot, and co-resident sibling slots
+# ===========================================================================
+
+# make_repo_two <name> <task_a> <task_b> -- ONE repository carrying two lean tasks, each with its
+# own plan, so both can snapshot into the same project root. Two snapshots in one repository is
+# exactly what the per-task slot makes possible: on a single shared repo-root Challenge.lean the
+# second overwrote the first, which is the defect these cases guard.
+make_repo_two() {
+  local name="$1" a="$2" b="$3" dir pa pb
+  dir="$WORKDIR/repo-$name"
+  pa=$(printf '%03d' "$a")
+  pb=$(printf '%03d' "$b")
+  mkdir -p "$dir/specs/${pa}_proj/plans" "$dir/specs/${pb}_proj/plans"
+  sed "s/{N}/$a/" "$FIXTURES_DIR/plan_r1.md" > "$dir/specs/${pa}_proj/plans/01_test.md"
+  sed "s/{N}/$b/" "$FIXTURES_DIR/plan_r1.md" > "$dir/specs/${pb}_proj/plans/01_test.md"
+  cat > "$dir/specs/state.json" <<EOF
+{"active_projects":[{"project_number": $a, "project_name": "proj", "status": "planned"},
+                    {"project_number": $b, "project_name": "proj", "status": "planned"}]}
+EOF
+  ( cd "$dir" \
+    && git init -q \
+    && git config user.email test@test.com \
+    && git config user.name test \
+    && git add specs/ \
+    && git commit -q -m "init" )
+  echo "$dir"
+}
+
+manifest_field() { # <manifest> <field>
+  python3 -I -c "import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])" "$1" "$2"
+}
+
+# --- S1: two task numbers produce two slots, and neither snapshot touches the other's file ---
+slot_repo=$(make_repo_two "slots" 910 911)
+run_tool "$slot_repo" 910 "$slot_repo" >/dev/null 2>&1
+s1_rc_a=$?
+m910="$slot_repo/specs/910_proj/challenge/manifest.json"
+s1_sha_a=$(manifest_field "$m910" commit 2>/dev/null)
+s1_path_a=$(manifest_field "$m910" challenge_path 2>/dev/null)
+run_tool "$slot_repo" 911 "$slot_repo" >/dev/null 2>&1
+s1_rc_b=$?
+m911="$slot_repo/specs/911_proj/challenge/manifest.json"
+s1_sha_b=$(manifest_field "$m911" commit 2>/dev/null)
+s1_path_b=$(manifest_field "$m911" challenge_path 2>/dev/null)
+if [ "$s1_rc_a" -eq 0 ] && [ "$s1_rc_b" -eq 0 ] \
+   && [ "$s1_path_a" = "Challenge910.lean" ] && [ "$s1_path_b" = "Challenge911.lean" ]; then
+  pass "S1a: two task numbers default to two distinct per-task slots"
+else
+  fail "S1a: expected Challenge910.lean/Challenge911.lean, got '$s1_path_a'/'$s1_path_b' (rc $s1_rc_a/$s1_rc_b)"
+fi
+if [ -f "$slot_repo/$s1_path_a" ] && [ -f "$slot_repo/$s1_path_b" ] \
+   && git -C "$slot_repo" show "${s1_sha_a}:${s1_path_a}" 2>/dev/null | grep -q ":= sorry" \
+   && git -C "$slot_repo" show "${s1_sha_b}:${s1_path_b}" 2>/dev/null | grep -q ":= sorry"; then
+  pass "S1b: both slots exist on disk and both pinned retrievals still resolve after the later snapshot"
+else
+  fail "S1b: a slot or a pinned retrieval did not survive the later snapshot"
+fi
+if git -C "$slot_repo" show --name-only --format= "$s1_sha_b" 2>/dev/null | grep -qxF "$s1_path_a"; then
+  fail "S1c: the later snapshot commit touched the earlier task's slot"
+else
+  pass "S1c: the later snapshot commit does not touch the earlier task's file"
+fi
+
+# --- S2: co-resident slots sharing a bare theorem name do not make --check ambiguous ---
+# Both slots carry `comm` (plan_r1.md's one goal), so before the exclusion was widened to every
+# manifest-recorded challenge_path, the first fixture task's --check saw `comm` in the sibling's
+# root-level slot as well as in the working tree and refused with exit 71 -- turning a fix for one
+# task's landing refusal into a new refusal for every task sharing a bare name.
+mkdir -p "$slot_repo/Theories"
+cp "$FIXTURES_DIR/solution_honest.lean" "$slot_repo/Theories/Basic.lean"
+out=$(run_tool "$slot_repo" --check 910 "$slot_repo" 2>&1)
+s2_rc=$?
+if [ "$s2_rc" -eq 0 ] && ! echo "$out" | grep -q "resolves to more than one declaration"; then
+  pass "S2a: two co-resident slots sharing a bare theorem name do not produce exit 71"
+else
+  fail "S2a: expected exit 0 with no ambiguity for co-resident slots, got rc=$s2_rc: $out"
+fi
+# The exclusion is proved to be doing the work, not merely absent-by-luck: with the sibling's
+# manifest moved aside, its slot is no longer manifest-recorded, so it becomes a resolution
+# candidate again and the ambiguity returns. A fixture that passes either way proves nothing.
+mv "$m911" "$m911.aside"
+out=$(run_tool "$slot_repo" --check 910 "$slot_repo" 2>&1)
+s2_rc=$?
+if [ "$s2_rc" -eq 71 ] && echo "$out" | grep -q "resolves to more than one declaration"; then
+  pass "S2b: OBSERVED-FAILING -- with the sibling's manifest absent, its slot is a candidate again and --check refuses 71"
+else
+  fail "S2b: expected exit 71 once the sibling slot is no longer manifest-recorded, got rc=$s2_rc: $out"
+fi
+mv "$m911.aside" "$m911"
 
 # ===========================================================================
 # Cases C1-C4: --check statement-drift mode

@@ -222,39 +222,39 @@ extended (see D-P1 and D-P2).
 
 ---
 
-### Phase 2: Per-task `Challenge{N}` slot and the `--check` resolution exclusion [NOT STARTED]
+### Phase 2: Per-task `Challenge{N}` slot and the `--check` resolution exclusion [COMPLETED]
 
 **Goal**: Each task writes its challenge statements to its own slot, and co-resident sibling slots
 do not make any task's `--check` ambiguous.
 
 **Tasks**:
 
-- [ ] Widen `do_check`'s working-tree resolution exclusion (`lean-challenge-snapshot.sh:438-446`)
+- [x] Widen `do_check`'s working-tree resolution exclusion (`lean-challenge-snapshot.sh:438-446`)
       **before** changing the default, so sibling slots are excluded from identifier resolution the
       moment they can exist. Drive the exclusion from the same source the slots are: every
       `challenge_path` recorded by any manifest under `specs/*/challenge/manifest.json` and
       `specs/archive/*/challenge/manifest.json`, unioned with the task's own `challenge_abs`. Keep
       the existing `LEAN_TASK_DIR_PATH_RE` exclusion unchanged. Do not fall back to a root-level
-      `Challenge[0-9]+\.lean` pattern — that re-hardcodes the naming scheme in a second place.
-- [ ] Change `CHALLENGE_MODULE="Challenge"` (`:129`) to `CHALLENGE_MODULE=""`, and add, immediately
+      `Challenge[0-9]+\.lean` pattern — that re-hardcodes the naming scheme in a second place. *(completed: driven by every manifest-recorded `challenge_path`, the task's own seeded first)*
+- [x] Change `CHALLENGE_MODULE="Challenge"` (`:129`) to `CHALLENGE_MODULE=""`, and add, immediately
       after `TASK_NUMBER` is validated at `:165-166`,
       `[ -n "$CHALLENGE_MODULE" ] || CHALLENGE_MODULE="Challenge${TASK_NUMBER}"`. An explicit
       `--challenge-module` continues to win. This is a separate body of work from the exclusion
-      task above and is ordered after it within this phase.
-- [ ] Confirm by reading, not by assumption, that the four path-derivation sites need no change
+      task above and is ordered after it within this phase. *(completed)*
+- [x] Confirm by reading, not by assumption, that the four path-derivation sites need no change
       under a flat single-component name: `CHALLENGE_REL_PATH="${CHALLENGE_MODULE}.lean"` (`:1148`),
       the `--compile` scratch path (`:984`), `lean-comparator-run.sh:305`'s `lakefile_declares_lib`
       grep, and `lean-comparator-run.sh:382`'s synthesised `[[lean_lib]] name = "$CHALLENGE_MODULE"`.
-      Record the conclusion for each.
-- [ ] Add a fixture asserting two different task numbers produce two different slots and that
-      neither snapshot commit changes the other's file.
-- [ ] Add a fixture asserting two co-resident slots sharing a bare `theorem_names` entry do **not**
+      Record the conclusion for each. *(completed: all four confirmed to need no change — see the phase-2 progress file's objective-3 note for the per-site conclusion)*
+- [x] Add a fixture asserting two different task numbers produce two different slots and that
+      neither snapshot commit changes the other's file. *(completed: cases S1a/S1b/S1c)*
+- [x] Add a fixture asserting two co-resident slots sharing a bare `theorem_names` entry do **not**
       trip the exit-71 "resolves to more than one declaration" check — this is the guard for the
-      blocking-prerequisite risk above, and the phase is not green without it.
-- [ ] Change `test-lean-challenge-snapshot.sh` cases **M1** (`:617`) and **M3** (`:650`) to read
+      blocking-prerequisite risk above, and the phase is not green without it. *(completed: case S2a, with S2b proving the exclusion is load-bearing)*
+- [x] Change `test-lean-challenge-snapshot.sh` cases **M1** (`:617`) and **M3** (`:650`) to read
       `challenge_path` from the manifest instead of hard-coding
       `git show "${sha}:Challenge.lean"` — a better test regardless, since it asserts the manifest
-      is self-describing.
+      is self-describing. *(completed: both read `challenge_path` from the manifest)*
 
 **Timing**: 2.5 hours
 
