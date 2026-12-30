@@ -541,18 +541,37 @@ echo "[orchestrate-batch-gate] summary: gate_exit_code=${gate_exit_code} confirm
 # / scripts/lib/unmapped-fallback-lib.sh's OWED-NOT-PAID fallback). Discharge fires ONLY when
 # gate_exit_code -eq 0 (this run was clean, including the all-flaky-dropped case above) AND this
 # is not a --dry-run -- a failing or skipped run discharges nothing, and a dry-run mutates
-# nothing, in both cases leaving every open row exactly as it was and reported as still open. ───
+# nothing, in both cases leaving every open row exactly as it was and reported as still open.
+#
+# WHY THE SWEEP IS TREE-WIDE, NOT SCOPED TO THIS INVOCATION'S OWN BATCH: the obligation an owed
+# row carries, stated verbatim by unmapped-fallback-lib.sh's disposition (c), is "a later
+# complete, unnarrowed batch-gate run" -- exactly the event the three gating conditions below
+# test for. The row's ORIGINATING TASK NUMBER is no part of that obligation. Scoping the loop to
+# `mt_json.task_numbers` (this invocation's own batch) therefore made the obligation
+# undischargeable in practice: a row written in one cycle is never revisited by any later clean
+# run, because a later cycle's batch almost never contains the earlier cycle's task. The run that
+# pays the debt is a property of the RUN, not of who incurred it -- so the loop enumerates every
+# owed ledger under PROJECT_ROOT/specs/ instead.
+#
+# `specs/*/records/` deliberately does NOT reach `specs/archive/<task>/records/`: an archived task
+# is closed, and its ledger is history rather than a live obligation. Stamping an archived row
+# would rewrite a settled record to no one's benefit.
+#
+# Every gating condition below is byte-identical to the batch-scoped version this replaced. Only
+# WHICH DIRECTORIES the loop visits changed -- never when it is allowed to write. ────────────────
 owed_discharge_ts="$(common_timestamp_iso 2>/dev/null || date -u +%Y-%m-%dT%H:%M:%SZ)"
 owed_discharged_total=0
 owed_open_roster_json="[]"
 
-while IFS= read -r _bg_t; do
-  [ -z "$_bg_t" ] && continue
-  _bg_padded="$(printf '%03d' "$_bg_t" 2>/dev/null)" || continue
-  _bg_task_dir="$(find "${PROJECT_ROOT}/specs" -maxdepth 1 -type d -name "${_bg_padded}_*" 2>/dev/null | head -1)"
-  [ -z "$_bg_task_dir" ] && continue
-  _bg_owed_file="${_bg_task_dir}/records/full-sweep-owed.jsonl"
+while IFS= read -r _bg_owed_file; do
+  [ -z "$_bg_owed_file" ] && continue
   [ -f "$_bg_owed_file" ] || continue
+  # Derive the owning task number from the ledger's own directory name for the still-open roster's
+  # `task` field, so that field keeps its existing unpadded shape. A directory whose name carries
+  # no leading numeric segment yields an empty tag rather than being skipped -- the row's debt is
+  # real whatever its directory is called, and dropping it would silently un-report an obligation.
+  _bg_task_dir="$(dirname "$(dirname "$_bg_owed_file")")"
+  _bg_t="$(basename "$_bg_task_dir" | sed -n 's/^0*\([0-9][0-9]*\)_.*/\1/p')"
 
   _bg_open_before="$(jq -s '[.[] | select(.discharged_ts == null)] | length' "$_bg_owed_file" 2>/dev/null)"
   case "$_bg_open_before" in ''|*[!0-9]*) _bg_open_before=0 ;; esac
@@ -570,7 +589,16 @@ while IFS= read -r _bg_t; do
     [ -z "$_bg_still_open_json" ] && _bg_still_open_json="[]"
     owed_open_roster_json="$(jq -c -n --argjson a "$owed_open_roster_json" --argjson b "$_bg_still_open_json" '$a + $b')"
   fi
-done < <(echo "$mt_json" | jq -r '(.task_numbers // [])[]' 2>/dev/null)
+done < <(
+  # Tree-wide enumeration (see the block comment above for why this is not batch-scoped).
+  # `-mindepth 3 -maxdepth 3` from PROJECT_ROOT/specs reaches exactly
+  # specs/<task_dir>/records/full-sweep-owed.jsonl and stops short of
+  # specs/archive/<task>/records/full-sweep-owed.jsonl, which sits one level deeper -- the
+  # archive exclusion is therefore STRUCTURAL, not a name filter a future directory could slip
+  # past. Sorted so the discharge order, and so the still-open roster, is deterministic.
+  find "${PROJECT_ROOT}/specs" -mindepth 3 -maxdepth 3 -type f \
+    -path '*/records/full-sweep-owed.jsonl' 2>/dev/null | sort
+)
 
 owed_open_total="$(echo "$owed_open_roster_json" | jq 'length' 2>/dev/null)"
 case "$owed_open_total" in ''|*[!0-9]*) owed_open_total=0 ;; esac

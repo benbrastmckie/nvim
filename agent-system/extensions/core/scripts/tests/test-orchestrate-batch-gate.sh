@@ -1850,6 +1850,152 @@ else
   common_test_fail "Case 48: expected exactly 2 argv lines: $(cat "$argv_log_48" 2>/dev/null || echo MISSING)"
 fi
 
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 49: TREE-WIDE owed discharge -- an open row in a task directory OUTSIDE this invocation's
+# own batch is discharged by a clean, unnarrowed, non-dry-run run. This is the defect the
+# batch-scoped loop caused: a row written in an earlier cycle was never revisited by any later
+# clean run, because a later cycle's batch almost never contains the earlier cycle's task, so the
+# obligation ("a later complete, unnarrowed batch-gate run") was undischargeable in practice.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 49: a clean full run discharges an owed row from a task OUTSIDE its own batch"
+setup_sandbox
+# 981 is in the batch; 982 is NOT -- it stands for an earlier cycle's task.
+mkdir -p "$WORKDIR/sandbox/specs/981_in_batch/records" "$WORKDIR/sandbox/specs/982_out_of_batch/records"
+printf '%s\n' '{"recorded_ts": "2026-01-01T00:00:00Z", "discharged_ts": null, "path": "docs/in-batch.md"}' \
+  > "$WORKDIR/sandbox/specs/981_in_batch/records/full-sweep-owed.jsonl"
+printf '%s\n' '{"recorded_ts": "2026-01-01T00:00:00Z", "discharged_ts": null, "path": "docs/out-of-batch.md"}' \
+  > "$WORKDIR/sandbox/specs/982_out_of_batch/records/full-sweep-owed.jsonl"
+# An ARCHIVED task's ledger must stay untouched: an archived task is closed, and its ledger is
+# history rather than a live obligation.
+mkdir -p "$WORKDIR/sandbox/specs/archive/099_archived/records"
+printf '%s\n' '{"recorded_ts": "2026-01-01T00:00:00Z", "discharged_ts": null, "path": "docs/archived.md"}' \
+  > "$WORKDIR/sandbox/specs/archive/099_archived/records/full-sweep-owed.jsonl"
+write_state <<'EOF'
+{
+  "task_numbers": [981],
+  "implement_agents": {"981": "general-implementation-agent"},
+  "invocation_modified_files": {"981": ["agent-system/extensions/core/scripts/in-batch.sh"]}
+}
+EOF
+write_fake_verify_two_call 0 "" ""
+run_sut --session sess_test --state-file "$STATE_FILE"
+if jq -e '.discharged_ts != null' "$WORKDIR/sandbox/specs/982_out_of_batch/records/full-sweep-owed.jsonl" >/dev/null 2>&1; then
+  common_test_pass "Case 49: an out-of-batch task's owed row IS discharged by a clean full run (tree-wide sweep)"
+else
+  common_test_fail "Case 49: the out-of-batch owed row was left open: $(cat "$WORKDIR/sandbox/specs/982_out_of_batch/records/full-sweep-owed.jsonl")"
+fi
+if jq -e '.discharged_ts != null' "$WORKDIR/sandbox/specs/981_in_batch/records/full-sweep-owed.jsonl" >/dev/null 2>&1; then
+  common_test_pass "Case 49: the in-batch task's own owed row is still discharged (no regression)"
+else
+  common_test_fail "Case 49: the in-batch owed row regressed: $(cat "$WORKDIR/sandbox/specs/981_in_batch/records/full-sweep-owed.jsonl")"
+fi
+if jq -e '.discharged_ts == null' "$WORKDIR/sandbox/specs/archive/099_archived/records/full-sweep-owed.jsonl" >/dev/null 2>&1; then
+  common_test_pass "Case 49: an ARCHIVED task's ledger is never stamped (specs/*/records/ excludes specs/archive/<task>/records/)"
+else
+  common_test_fail "Case 49: an archived task's settled ledger was rewritten: $(cat "$WORKDIR/sandbox/specs/archive/099_archived/records/full-sweep-owed.jsonl")"
+fi
+if jq -e '.batch_gate.owed_discharged_count == 2 and .batch_gate.owed_open_count == 0' "$STATE_FILE" >/dev/null 2>&1; then
+  common_test_pass "Case 49: batch_gate reports owed_discharged_count=2 (both live ledgers, not the archived one)"
+else
+  common_test_fail "Case 49: unexpected owed-sweep counts: $(cat "$STATE_FILE")"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 50: NEGATIVE -- a RED run discharges the out-of-batch row too, i.e. not at all. Widening
+# WHICH directories the loop visits must not widen WHEN it is allowed to write; every gating
+# condition stayed byte-identical.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 50: a RED run leaves an out-of-batch owed row open"
+setup_sandbox
+mkdir -p "$WORKDIR/sandbox/specs/983_in_batch/records" "$WORKDIR/sandbox/specs/984_out_of_batch/records"
+printf '%s\n' '{"recorded_ts": "2026-01-01T00:00:00Z", "discharged_ts": null, "path": "docs/red-in.md"}' \
+  > "$WORKDIR/sandbox/specs/983_in_batch/records/full-sweep-owed.jsonl"
+printf '%s\n' '{"recorded_ts": "2026-01-01T00:00:00Z", "discharged_ts": null, "path": "docs/red-out.md"}' \
+  > "$WORKDIR/sandbox/specs/984_out_of_batch/records/full-sweep-owed.jsonl"
+write_state <<'EOF'
+{
+  "task_numbers": [983],
+  "implement_agents": {"983": "general-implementation-agent"},
+  "invocation_modified_files": {"983": ["agent-system/extensions/core/scripts/red.sh"]}
+}
+EOF
+# The seeded finding must take the shape deploy_baseline_confirm_new_findings actually parses
+# (the form Case 42 already proves red), or the candidate is dropped as unparseable, the
+# confirmed set is empty, and gate_exit_code falls to 0 -- making this case silently vacuous.
+write_fake_verify_two_call 1 "FINDING gate10 a real red finding" "FINDING gate10 a real red finding"
+run_sut --session sess_test --state-file "$STATE_FILE"
+# Non-vacuousness guard: assert the fixture really did produce a red close before concluding
+# anything from the row having stayed open.
+if jq -e '.batch_gate.gate_exit_code != 0' "$STATE_FILE" >/dev/null 2>&1; then
+  common_test_pass "Case 50: the fixture's own run is indeed red (sanity check -- the assertion below is not vacuous)"
+else
+  common_test_fail "Case 50: expected a non-zero gate_exit_code for this red fixture: $(cat "$STATE_FILE")"
+fi
+if jq -e '.discharged_ts == null' "$WORKDIR/sandbox/specs/984_out_of_batch/records/full-sweep-owed.jsonl" >/dev/null 2>&1; then
+  common_test_pass "Case 50: a RED run discharges no out-of-batch owed row (gate_exit_code gating intact)"
+else
+  common_test_fail "Case 50: a red run stamped an out-of-batch owed row: $(cat "$WORKDIR/sandbox/specs/984_out_of_batch/records/full-sweep-owed.jsonl")"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 51: NEGATIVE -- a --dry-run run leaves the out-of-batch row open and mutates nothing.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 51: a --dry-run run leaves an out-of-batch owed row open"
+setup_sandbox
+mkdir -p "$WORKDIR/sandbox/specs/985_in_batch/records" "$WORKDIR/sandbox/specs/986_out_of_batch/records"
+printf '%s\n' '{"recorded_ts": "2026-01-01T00:00:00Z", "discharged_ts": null, "path": "docs/dry-in.md"}' \
+  > "$WORKDIR/sandbox/specs/985_in_batch/records/full-sweep-owed.jsonl"
+printf '%s\n' '{"recorded_ts": "2026-01-01T00:00:00Z", "discharged_ts": null, "path": "docs/dry-out.md"}' \
+  > "$WORKDIR/sandbox/specs/986_out_of_batch/records/full-sweep-owed.jsonl"
+owed_before_51="$(cat "$WORKDIR/sandbox/specs/986_out_of_batch/records/full-sweep-owed.jsonl")"
+write_state <<'EOF'
+{
+  "task_numbers": [985],
+  "implement_agents": {"985": "general-implementation-agent"},
+  "invocation_modified_files": {"985": ["agent-system/extensions/core/scripts/dry.sh"]}
+}
+EOF
+write_fake_verify_two_call 0 "" ""
+run_sut --session sess_test --state-file "$STATE_FILE" --dry-run
+owed_after_51="$(cat "$WORKDIR/sandbox/specs/986_out_of_batch/records/full-sweep-owed.jsonl")"
+if [ "$owed_before_51" = "$owed_after_51" ]; then
+  common_test_pass "Case 51: --dry-run leaves an out-of-batch owed ledger byte-unchanged"
+else
+  common_test_fail "Case 51: --dry-run mutated an out-of-batch owed ledger: before='$owed_before_51' after='$owed_after_51'"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 52: NEGATIVE -- a clean NARROWED run (specs-only batch, scope=narrowed) leaves the
+# out-of-batch row open. The narrowed tier runs gate 10 alone, which is not the complete,
+# unnarrowed run the obligation names, so it pays nothing however many ledgers the loop visits.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 52: a clean NARROWED run leaves an out-of-batch owed row open"
+setup_sandbox
+mkdir -p "$WORKDIR/sandbox/specs/987_in_batch/records" "$WORKDIR/sandbox/specs/988_out_of_batch/records"
+printf '%s\n' '{"recorded_ts": "2026-01-01T00:00:00Z", "discharged_ts": null, "path": "docs/narrow-in.md"}' \
+  > "$WORKDIR/sandbox/specs/987_in_batch/records/full-sweep-owed.jsonl"
+printf '%s\n' '{"recorded_ts": "2026-01-01T00:00:00Z", "discharged_ts": null, "path": "docs/narrow-out.md"}' \
+  > "$WORKDIR/sandbox/specs/988_out_of_batch/records/full-sweep-owed.jsonl"
+write_state <<'EOF'
+{
+  "task_numbers": [987],
+  "implement_agents": {"987": "general-implementation-agent"},
+  "invocation_modified_files": {"987": ["specs/987_in_batch/plans/01_narrow.md"]}
+}
+EOF
+write_fake_verify_two_call 0 "" ""
+run_sut --session sess_test --state-file "$STATE_FILE"
+if jq -e '.discharged_ts == null' "$WORKDIR/sandbox/specs/988_out_of_batch/records/full-sweep-owed.jsonl" >/dev/null 2>&1; then
+  common_test_pass "Case 52: a clean NARROWED run discharges no out-of-batch owed row (bg_scope gating intact)"
+else
+  common_test_fail "Case 52: a narrowed run stamped an out-of-batch owed row: $(cat "$WORKDIR/sandbox/specs/988_out_of_batch/records/full-sweep-owed.jsonl")"
+fi
+if jq -e '.batch_gate.owed_open_count == 2 and .batch_gate.owed_discharged_count == 0 and .batch_gate.scope == "narrowed"' "$STATE_FILE" >/dev/null 2>&1; then
+  common_test_pass "Case 52: a narrowed run reports BOTH ledgers' rows as still open (tree-wide reporting, zero discharge)"
+else
+  common_test_fail "Case 52: unexpected owed-sweep/scope fields: $(cat "$STATE_FILE")"
+fi
+
 echo ""
 echo "========================================"
 echo "test-orchestrate-batch-gate.sh Summary"

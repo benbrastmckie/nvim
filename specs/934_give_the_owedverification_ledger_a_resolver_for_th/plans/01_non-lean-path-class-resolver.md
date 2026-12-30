@@ -116,24 +116,24 @@ existing structure. Confirm at HEAD by reading `unmapped_fallback_classify` and
 
 ---
 
-### Phase 2: Make the owed-sweep discharge write actually fire [NOT STARTED]
+### Phase 2: Make the owed-sweep discharge write actually fire [COMPLETED]
 
 **Goal**: A clean, unnarrowed, non-dry-run batch-gate invocation discharges open owed rows across
 the tree, not only in its own batch's task directories.
 
 **Tasks**:
-- [ ] Re-read the owed-sweep discharge block at HEAD (the `owed_discharge_ts` /
+- [x] Re-read the owed-sweep discharge block at HEAD (the `owed_discharge_ts` /
       `owed_discharged_total` region) before editing.
-- [ ] Replace the loop's input — this invocation's `mt_json.task_numbers` — with an enumeration of
+- [x] Replace the loop's input — this invocation's `mt_json.task_numbers` — with an enumeration of
       every `specs/*/records/full-sweep-owed.jsonl` under `PROJECT_ROOT`, so an earlier cycle's row
       is reachable. Keep the per-file open-row count and still-open roster accumulation as they are.
-- [ ] Leave every gating condition byte-identical: discharge only when `gate_exit_code -eq 0` AND
+- [x] Leave every gating condition byte-identical: discharge only when `gate_exit_code -eq 0` AND
       `dry_run != true` AND `bg_scope = full`. A failing, dry-run, or narrowed invocation still
       discharges nothing and reports every row as open.
-- [ ] Record in the block's comment why tree-wide scoping is correct: the obligation a row carries
+- [x] Record in the block's comment why tree-wide scoping is correct: the obligation a row carries
       is "a later complete, unnarrowed batch-gate run", exactly the event this branch gates on — the
       row's originating task number is no part of that obligation.
-- [ ] Extend `test-orchestrate-batch-gate.sh`: a row in a task directory outside the invocation's
+- [x] Extend `test-orchestrate-batch-gate.sh`: a row in a task directory outside the invocation's
       batch is discharged on a clean full run, and left open on a red run, a dry run, and a narrowed
       run.
 
