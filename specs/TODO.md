@@ -1,5 +1,5 @@
 ---
-next_project_number: 941
+next_project_number: 942
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 941
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,815,887 | -- | neovim, orchestrator, cloud-offload |
+| 1 | 718,815,887,941 | -- | neovim, orchestrator, git, ... |
 | 2 | 883 | 887 | cloud-offload |
 | 3 | 808 | 883 | cloud-offload |
 
@@ -25,7 +25,11 @@ next_project_number: 941
 
 ### Orchestrator
 
-815 [RESEARCHED] — Local build safety: make the memory refusal the default and...
+815 [PLANNING] — Local build safety: make the memory refusal the default and...
+
+### Git
+
+941 [NOT STARTED] — Give /slice a batched, operator-selected force-with-lease...
 
 ### Cloud Offload
 
@@ -34,6 +38,22 @@ next_project_number: 941
     └─ 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 
 ## Tasks
+
+### 941. Slice batched force repush selection
+- **Status**: [NOT STARTED]
+- **Task Type**: general
+- **Topic**: git
+- **Dependencies**: None
+
+**Description**: Give /slice a batched, operator-selected force-with-lease re-push path, so a series whose slices were rebuilt after being pushed can be re-pushed from inside the command on one approval instead of N hand-typed lines. This deliberately revisits a prior ruling, and the implementer must know that before starting: the work that made a typed /slice --pr and /slice --stack perform their own pushes explicitly carved force OUT, stating that the force-with-lease push of a rebuilt, already-pushed slice keeps its own typed line, and its completion criterion required that a force push be refused under the new grant. That carve-out was reasonable when written and is now measurably expensive. Measured live on an eleven-slice series against origin/main: the work ref advanced under the open slices, eight rebuilt in a single /slice invocation, and because agent-system/extensions/git/commands/slice.md STEP 6 item 4 returns every rebuilt-and-already-pushed slice to the operator as its own manual line, the operator had to have a throwaway shell script written and run to perform the eight pushes, with no selection surface and no approval surface anywhere in the command. The cost scales with how far the work ref has moved, which is exactly when a series is least safe to leave half-pushed.
+
+The capability is missing rather than prohibited, and the existing library already admits its shape. pg_categorical_excluded in agent-system/extensions/core/scripts/lib/push-grant-lib.sh refuses a bare --force/-f on any ref, refuses any force form under the push_slice_series class on the stated ground that one series-scoped grant covers N pushes from a single typed prompt so admitting force there multiplies blast radius, and refuses even --force-with-lease on the default branch; it does not refuse --force-with-lease generally, and pg_grant_write already accepts a granted FORCE value of lease. So the remedy is a new action class, provisionally push_slice_force, carrying FORCE=lease, never covering a bare force and never covering the default branch, minted one grant per unmerged rebuilt slice and bound to both that slice's own slice/<series_id>/<id> ref pattern and its freshly built commit. push_slice_series must keep refusing force exactly as it does today; this class is added beside it, not loosened into it.
+
+Settle the mint token as part of this work: hooks/please-grant.sh mints only from a literally typed word and a bare /slice mints nothing, so the class needs its own typed token rather than riding on --pr. The selection mechanism is already proven by push_slice_series, which mints N grants from one typed prompt and spends them selectively, so STEP 6 item 4 gains an AskUserQuestion with multiSelect true, chunked to the documented four-option ceiling, listing each rebuilt slice with its old and new short shas, and then performs only the selected pushes itself through scripts/git-push-granted.sh, reporting each result inline and never appending a bare force on any refusal, exactly as STEP 6 item 7 already does for the non-force series pushes. An unselected slice keeps its manual line, so the operator never loses the per-slice escape hatch.
+
+The lease is the safety property that makes a batch admissible at all: a slice whose remote moved since the last fetch refuses rather than overwrites, so a stale selection fails closed per slice instead of silently discarding a reviewer's commit. Update rules/pr-prohibition.md section 3 with the new scoped exception beside the push_slice_series and push_slice_stack ones and correct the sentence there that currently reads the force case as never grant-authorizable, document the class in agent-system/extensions/git/context/contracts/slice-landing-modes.md, carry the same correction into the push-consent contract under agent-system/extensions/core/context/standards/push-consent-relay.md, verify hooks/guard-git-push.sh admits the class only on a live, matching, fresh grant and still refuses a bare force form and any ref outside the series pattern, and cover the mint, the per-slice commit binding, the lease-refusal path and every retained categorical exclusion with cases under agent-system/extensions/git/scripts/tests/.
+
+---
 
 ### 940. Fix slice series merged slice validation bind
 - **Status**: [COMPLETED]
@@ -229,7 +249,7 @@ DONE WHEN. Each part's cases pass in the suites with a stub provider where one a
 ---
 
 ### 815. Local build safety: make the memory refusal the default and reconcile the guard ratio model with a derived absolute floor
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
