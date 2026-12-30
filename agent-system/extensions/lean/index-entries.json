@@ -927,7 +927,7 @@
     },
     {
       "path": "project/lean4/domain/challenge-snapshot.md",
-      "line_count": 463,
+      "line_count": 517,
       "load_when": {
         "agents": [
           "lean-implementation-agent",
@@ -939,7 +939,7 @@
       },
       "domain": "project",
       "subdomain": "lean",
-      "summary": "Challenge statement snapshot design record: R1-vs-R2 decision, git-SHA immutability mechanism, surviving model-layer fixtures (abbrev/anonymous instance/variable), dotted declaration names, manifest schema, exit-code vocabulary, advisory-only gate decision",
+      "summary": "Challenge statement snapshot design record: R1-vs-R2 decision, git-SHA immutability mechanism, surviving model-layer fixtures (abbrev/anonymous instance/variable), dotted declaration names, the PER-TASK Challenge{task_number} storage slot (flat and single-component so no path-derivation site needs module-to-path translation; defaulted after task-number validation; an explicit --challenge-module still wins) and why one shared root-level path both made landing verification refuse completed work and broke the Comparator preflight tip-hash check for every task but the newest snapshot-taker, the --check resolution exclusion widened to every manifest-recorded challenge_path so co-resident sibling slots cannot trip the exit-71 ambiguity refusal, the manifest schema with its read-the-path-from-the-manifest rule and the standing resolution of pre-slot manifests, exit-code vocabulary, advisory-only gate decision",
       "keywords": [
         "challenge",
         "snapshot",

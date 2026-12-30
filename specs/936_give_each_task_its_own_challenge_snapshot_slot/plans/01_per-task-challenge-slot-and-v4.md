@@ -296,7 +296,7 @@ recorded with `challenge_module: "Challenge"`, and every documentation and regis
 
 ---
 
-### Phase 3: Declarations, documentation, redeploy, and the acceptance measurement [NOT STARTED]
+### Phase 3: Declarations, documentation, redeploy, and the acceptance measurement [IN PROGRESS]
 
 **Goal**: The new declaration key and the per-task slot are documented where a future reader finds
 them, both deployed trees agree with the source store again, and both already-refused consumer
@@ -304,32 +304,32 @@ tasks pass `task-landing-verify.sh --check` with no `task_status_write` grant.
 
 **Tasks**:
 
-- [ ] Document the new key in `repo-level-declarations.md`: its own section (entry schema, the
+- [x] Document the new key in `repo-level-declarations.md`: its own section (entry schema, the
       fail-open reader, and the explicit statement that this key — unlike
       `coupled_generated_surfaces` — is read by a landing-verification consumer and can decide a
-      verdict), plus a `generator_owned_paths` row in the Sibling-Key Index table at `:26-41`.
-- [ ] Update `challenge-snapshot.md`'s "Where the Challenge Is Stored" section and its "Manifest
+      verdict), plus a `generator_owned_paths` row in the Sibling-Key Index table at `:26-41`. *(completed: own section, Sibling-Key Index row, and the Overview enumeration)*
+- [x] Update `challenge-snapshot.md`'s "Where the Challenge Is Stored" section and its "Manifest
       Schema" section (~`:357`, which records `"challenge_module": "Challenge"` /
       `"challenge_path": "Challenge.lean"`) to the per-task slot, and state in the design record
-      that manifests written before the change keep the old values and keep resolving.
-- [ ] Review `repo-level-declarations.md`'s registration descriptions against its new content and
+      that manifests written before the change keep the old values and keep resolving. *(completed: both sections, plus the standing resolution of pre-slot manifests)*
+- [x] Review `repo-level-declarations.md`'s registration descriptions against its new content and
       reach a stated conclusion about each. Measured at plan time: its `index-entries.json`
       `summary` (core `index-entries.json:4318`) enumerates every key the document records, so it
       needs the new key added; `grep -n "repo-level-declarations" agent-system/extensions/core/README.md`
       returns **no row**, so there is no README row to update — record that finding rather than
-      assuming a row exists.
-- [ ] Review `challenge-snapshot.md`'s registration descriptions against its rewritten content and
+      assuming a row exists. *(completed: index summary extended; core README confirmed to carry no row — see the phase-3 progress file's objective-3 note)*
+- [x] Review `challenge-snapshot.md`'s registration descriptions against its rewritten content and
       reach a stated conclusion about each rather than assuming either is stable: its
       `index-entries.json` `summary` (lean `index-entries.json:941` — currently "...dotted
       declaration names, manifest schema, exit-code vocabulary, advisory-only gate decision", which
       now understates a changed manifest schema), and the lean extension's `README.md` row at
       `:141`, whose own enumeration ("registration rationale, re-plan behaviour, the `project_root`
       single-repo limitation, and the declined `--check` promotion ruling") names neither storage
-      nor manifest schema — so state whether it is still accurate rather than editing it reflexively.
-- [ ] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write --only
+      nor manifest schema — so state whether it is still accurate rather than editing it reflexively. *(completed: index summary rewritten; lean README:141 reviewed and found still accurate, so left unedited)*
+- [x] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write --only
       agent-system/extensions/core/context/standards/repo-level-declarations.md,agent-system/extensions/lean/context/project/lean4/domain/challenge-snapshot.md`
       to bring both declared `line_count` values back into agreement with the edited files, then
-      confirm with `generate-context-line-counts.sh --check`.
+      confirm with `generate-context-line-counts.sh --check`. *(completed: 2 changed, then --check PASSED with 657/657 exact)*
 - [ ] Redeploy this repository's own `.claude/` tree so Gate 5, deferred by both earlier phases, has
       a tree to pass against.
 - [ ] Redeploy the consumer repository `/home/benjamin/Projects/Sapience/lean-agents`, bringing both
