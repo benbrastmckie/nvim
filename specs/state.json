@@ -518,6 +518,11 @@
           "path": "specs/934_give_the_owedverification_ledger_a_resolver_for_th/plans/01_non-lean-path-class-resolver.md",
           "type": "plan",
           "summary": "Four-phase light-tier plan: disposition (e) sentinel plus class census, tree-wide owed-sweep discharge, per-class declarations from the census, then redeploy and end-to-end discharge demonstration."
+        },
+        {
+          "path": "specs/934_give_the_owedverification_ledger_a_resolver_for_th/summaries/01_non-lean-path-class-resolver-summary.md",
+          "type": "summary",
+          "summary": "Disposition (e) sentinel, the repository-driven class census, per-class declarations, and tree-wide owed discharge"
         }
       ],
       "route_verdict": {
