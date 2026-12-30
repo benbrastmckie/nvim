@@ -114,31 +114,31 @@ the exemption disclosed and covered by two tests.
 
 ---
 
-### Phase 2: Correct the two prose surfaces that document the old behavior [NOT STARTED]
+### Phase 2: Correct the two prose surfaces that document the old behavior [COMPLETED]
 
 **Goal**: STEP 6 stops directing the operator into refusal 26, and the repair-direction standard
 carries the merged-slice carve-out.
 
 **Tasks**:
-- [ ] Correct `commands/slice.md` STEP 6's claim that `check` "never refuses any of these three"
+- [x] Correct `commands/slice.md` STEP 6's claim that `check` "never refuses any of these three"
       (line 822): dropping a merged id whose dependent still declares it refuses 26. Invert the
       guidance to **keep** a merged slice declared, since the exemption now makes that the
-      passing configuration.
-- [ ] Add a one-sentence carve-out at `repo-level-declarations.md:778-787`, where the repair
+      passing configuration. *(completed: also corrected the same claim where the D9 "re-derive, never rebase" subsection repeats it in the same declared file)*
+- [x] Add a one-sentence carve-out at `repo-level-declarations.md:778-787`, where the repair
       direction for `25 glob_empty` is stated as "always fixed at the candidate level, by
-      narrowing `paths`" — still true for a `proposed` slice, now incomplete for a merged one.
-- [ ] Review `repo-level-declarations.md`'s registration descriptions against the amended text
+      narrowing `paths`" — still true for a `proposed` slice, now incomplete for a merged one. *(completed)*
+- [x] Review `repo-level-declarations.md`'s registration descriptions against the amended text
       and record a stated conclusion for each. Its `index-entries.json` `summary` itself asserts
       "a glob_empty or path_in_two_slices refusal is fixed at the candidate" — read that sentence
       against the new carve-out and decide. A grep of `agent-system/extensions/core/README.md`
       found no row for this file: re-confirm and record "no row exists". If a row is found
       contrary to that grep, it is outside this phase's declared scope — record a follow-up
-      rather than editing an undeclared path.
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to reconcile the source
+      rather than editing an undeclared path. *(completed: `summary` left unedited -- its "fixed at the candidate" clause stays accurate as the general rule the carve-out qualifies; core README re-confirmed to carry no row)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to reconcile the source
       `index-entries.json` `line_count` (1327 at authoring time) that this phase's doc edit moves.
       The regenerator is already deployed and writes to the source store, so it runs here rather
       than waiting for Phase 3.
-
+ *(completed: 1327 -> 1332, the only change in the file)*
 **Timing**: 0.5 hours
 
 **Depends on**: none

@@ -781,7 +781,12 @@ only the first zero-hit entry it finds, so hand-dropping that one entry simply s
 
 The corollary is the repair direction, which is the part that gets reached for backwards: a
 `glob_empty` or `path_in_two_slices` refusal is **always** fixed at the candidate level, by
-narrowing `paths`, and **never** by editing the implicated task's `file_scope`. Deleting a
+narrowing `paths`, and **never** by editing the implicated task's `file_scope`. One slice state
+is outside the `glob_empty` half of that direction entirely: a slice the durable series document
+records as `merged` has already landed its content, so its globs matching zero paths of the
+difference is the accurate reading of an accurate declaration with nothing left to narrow — it is
+exempt from `25 glob_empty` and disclosed as a `merged_slice_glob_exempt=` line, and narrowing
+its `paths` would be a repair to a declaration that is not wrong. Deleting a
 zero-hit or shared entry from `file_scope` would destroy an accurate record of what that task
 touched in order to satisfy one cut, and would then break the next cut against a different
 target, where that same entry is live.

@@ -820,7 +820,17 @@ Ask via `AskUserQuestion`:
      `merged` id (no outstanding review to lock against), and the one narrow exception admitting a
      locked slice's declared paths growing by a missing deletion alone (see "The visible stack and
      re-derive, never rebase" below) — `check` never refuses any of these three, so no dedicated
-     branch is needed for them. On refusal — most commonly `29 locked_slice_paths` (a
+     branch is needed for them. **KEEP a `merged` slice declared whenever any still-open slice
+     declares a `depends_on` edge to it.** Dropping it there is refused, and so is every repair
+     that follows from dropping it: the fresh draft refuses `26 depends_on_unknown`, because
+     `ss_check_depends_on` resolves every `depends_on` target against the candidate's own
+     `slices[]` alone and the dependent's edge is now dangling; and editing that dependent's
+     `depends_on` to drop the dangling id refuses `29 locked_slice_paths` in turn, since D9 makes
+     `depends_on` immutable for a `pushed`/`open` slice. Retaining the merged slice costs nothing
+     and is what `check` admits: its own globs match zero paths of the difference — its content
+     has already landed, so the difference legitimately excludes them — and that zero hit is
+     exempt from `25 glob_empty`, disclosed as a `merged_slice_glob_exempt=` line rather than
+     refused. On refusal — most commonly `29 locked_slice_paths` (a
      `pushed`/`open` slice's `paths` or id actually changed) — print `status`
      (`bash .claude/scripts/slice-series.sh status specs/.orchestration/slices/<series_id>.json`)
      first so the operator sees what is locked and why, then `check`'s own refusal verbatim, then:
@@ -1230,6 +1240,15 @@ case.** Once a slice's content has landed on the target and its unit is closed, 
 simply omitting it is ordinary continuation, never a `locked_slice_paths` refusal: nobody is
 still reviewing content that has already landed, and STEP 5's generic "check passes, write and
 build" path handles it the same way it handles any other passing candidate.
+
+**Except when a still-open slice depends on it — then keep it declared.** D9 is not what refuses
+the drop in that case; `ss_check_depends_on` is, with `26 depends_on_unknown`, because it
+resolves every `depends_on` target against the candidate's own `slices[]` alone and the drop
+leaves the dependent's edge dangling. Editing that dependent's `depends_on` to remove the
+dangling id is refused too, by `29 locked_slice_paths` this time, since `depends_on` is immutable
+for a `pushed`/`open` slice. Keeping the merged slice declared is the configuration `check`
+admits, and it costs nothing: the slice's own globs match zero paths of the difference, and that
+zero hit is exempt from `25 glob_empty` and disclosed as a `merged_slice_glob_exempt=` line.
 
 **`abandon`'s read-only forge reconciliation.** Once the operator has closed a blocking request on
 the forge by hand, re-running `abandon` no longer refuses on it: inside the `request_url` refusal
