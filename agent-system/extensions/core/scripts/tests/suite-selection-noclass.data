@@ -40,9 +40,9 @@
 # An EMPTY `lints` field is INERT, not a zero-suite declaration: _umf_noclass_lookup
 # (unmapped-fallback-lib.sh) returns the field verbatim, and unmapped_fallback_classify tests it
 # with `[ -n ... ]`, so an empty middle field falls the path through to OWED exactly as if no row
-# existed at all. A path class that genuinely affects no suite's outcome cannot be declared here
-# today -- it needs a real suite that reads the class (see test-specs-artifact-corpus.sh below,
-# added specifically so the four artifact-subpath rows below are not inert placeholders).
+# existed at all. An empty field is therefore never the way to say "no suite reads this class" --
+# that statement has its own reserved sentinel (see THE NO-GATE SENTINEL below); an empty field
+# says nothing and is indistinguishable from a missing row.
 #
 # THE COVERED-BY-GATE SENTINEL: a row's `lints` field may ALTERNATIVELY hold
 # UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL (scripts/lib/unmapped-fallback-lib.sh,
@@ -56,6 +56,32 @@
 # real, checked zero-suite-here declaration, the one case this file's format can express without
 # a real suite reading the path class.
 #
+# THE NO-GATE SENTINEL: a row's `lints` field may ALTERNATIVELY hold
+# UNMAPPED_FALLBACK_NO_GATE_SENTINEL (scripts/lib/unmapped-fallback-lib.sh, `__NO_GATE_EXISTS__`
+# by default) -- the second reserved, slashless token, shaped exactly after the covered-by-gate
+# sentinel above and subject to the SAME two preflight rules (exempt from suite-existence
+# checking when it is the ENTIRE field; refused when MIXED with a real basename). It declares
+# disposition (e) NO-GATE-BY-CLASS: NOTHING in this repository -- no suite, no lint, and no
+# declared project gate -- genuinely reads the path class, and the row's own `reason` field
+# states why, naming the evidence (which registry rows were checked, which lint pattern lists
+# were read). Runs nothing and writes NO owed record.
+#
+# (d) AND (e) ARE OPPOSITES, NOT SYNONYMS, and must never be collapsed: (d) asserts a mandatory
+# gate elsewhere in the same phase close DOES inspect the class; (e) asserts nothing does. Both
+# avoid an owed row, but for contrary reasons, and every downstream reader (the resolution
+# summary's own headings, the zero-coverage refusal's carve-outs, any future coverage audit)
+# distinguishes them. A class with no honest gate takes (e) -- a path that genuinely has no gate
+# is RECORDED as having none, never carried as a standing debt no later event can ever pay, and
+# never dressed up as (d).
+#
+# CHOOSING BETWEEN A SUITE LIST, (d), AND (e): prefer a real suite list whenever a suite's own
+# PASS/FAIL is genuinely sensitive to the class. Reach for (d) when the only thing that reads the
+# class live is a verify-deploy.sh gate rather than a suite -- the common case for a lint whose
+# own test suite is fixture-driven and so, by this header's own rule above, may not be named.
+# Reach for (e) only after checking BOTH gate-registry.data (no row declares a corpus covering
+# the class) AND every corpus-scanning lint's own pattern list in scripts/lint/ (none passes the
+# class's glob to lint_corpus_scan_collect_files), and record that evidence in the reason.
+#
 # ROW-ORDER PRECEDENCE: rows are first-match-wins (see above). If a future row ever needs to
 # narrow one of the four `specs/*/.../*` globs below to something more specific (e.g. a single
 # task's own artifact subdirectory), that narrower row MUST be placed BEFORE the broader glob it
@@ -67,4 +93,11 @@ specs/*/plans/*	test-specs-artifact-corpus.sh	per-task plan artifacts have no pe
 specs/*/summaries/*	test-specs-artifact-corpus.sh	per-task summary artifacts have no per-file basename-paired suite; test-specs-artifact-corpus.sh's own live-corpus assertions (artifacts[].path existence against specs/state.json, and the zero-length check) read every file under a summaries/ directory anywhere under specs/, confirmed against that suite's own source. Probed UNRESOLVED by the default backend before this row was added
 specs/*/handoffs/*	test-specs-artifact-corpus.sh	per-task handoff artifacts have no per-file basename-paired suite and are not declared in specs/state.json's artifacts[] array; test-specs-artifact-corpus.sh's own zero-length-file assertion reads every file under a handoffs/ directory anywhere under specs/, confirmed against that suite's own source. Probed UNRESOLVED by the default backend before this row was added
 agent-system/extensions/*/commands/*.md	test-lint-branch-gated-sections.sh,test-lint-dead-command-recommendations.sh,test-lint-task-lookup-adoption.sh,test-lint-scoped-commit-boundary.sh,test-lint-state-writer-boundary.sh	dispatchable command definition markdown has no per-file basename-paired suite; these five lints were each individually confirmed this dispatch to genuinely scan the whole agent-system/extensions tree for commands/*.md as part of their own corpus-wide checks -- the first three via explicit commands-scoped enumeration in their own source, the latter two via lint_corpus_scan_collect_files's generic *.md/*.sh corpus-wide scan (which includes commands/*.md). test-lint-roadmap-batch-proposals.sh was considered and DROPPED: confirmed from its own source and its fixture suite's header that it reads only specs/state.json's authored roadmap entries and never scans or references commands/*.md at all, so naming it here would be the dishonest coverage this file's own header forbids
+agent-system/extensions/*/scripts/tests/fixtures/*	__COVERED_BY_PROJECT_GATE__	a checked-in suite FIXTURE has no per-file basename-paired suite, but gate 8 (the shell test suite runner, tests/run-all.sh) declares @extensions as its own input corpus and runs every suite under it -- and a fixture's content directly determines the PASS/FAIL of the suite that consumes it, so gate 8 genuinely reads this class. Confirmed against gate-registry.data row 8, not inferred from the directory name. Placed FIRST among this record's rows so a fixture of any extension (.jsonl, .log, .json, .sh) is matched here rather than by the broader per-extension rows below.
+agent-system/extensions/*.py	__NO_GATE_EXISTS__	NO GATE EXISTS: no row in agent-system/extensions/core/scripts/gate-registry.data declares a *.py corpus at any scope, and no lint under scripts/lint/ passes '*.py' to lint_corpus_scan_collect_files (every corpus-scanning lint's pattern list is confined to *.md, *.sh, *.json and *.jq). The repository's Python files are helper libraries invoked by shell entry points whose own suites cover the shell side only. Recorded as having no gate rather than carried as a standing debt no later event could ever pay.
+agent-system/extensions/*.json	__COVERED_BY_PROJECT_GATE__	a checked-in JSON file under the extensions tree has no per-file basename-paired suite; gate 24 (dead-command-recommendation lint) passes '*.json' to lint_corpus_scan_collect_files with DEFAULT_SCAN = the extensions root and declares @extensions in gate-registry.data, so every tracked *.json under agent-system/extensions/** is in its live scan corpus. Gate 5 (manifest-driven category parity + content-hash equality, @extensions,.claude) additionally hashes every deployed category member. Both confirmed from gate-registry.data and the lint's own collect_files call, not from filename pairing.
+agent-system/extensions/*.md	__COVERED_BY_PROJECT_GATE__	extension markdown outside the agents/ and commands/ subtrees already rowed above (context/**, docs/**, rules/**, skills/**, scripts/**) has no per-file basename-paired suite; it is read live by gate 3 (doc-lint, @extensions,.claude), gate 4 (task-reference lint, @repo,!specs/** -- which covers every tracked *.md outside specs/), gate 12, gate 17, gate 23, gate 24 and gate 28, each declaring @extensions in gate-registry.data and each run over the LIVE tree by verify-deploy.sh. CONSIDERED AND DROPPED: test-lint-scoped-commit-boundary.sh, test-lint-state-writer-boundary.sh and test-lint-directory-pathspec-boundary.sh -- each suite's own header states it runs against synthetic fixtures in a scratch directory and 'never depends on the live tree', so its PASS/FAIL is not sensitive to any real file of this class; naming one would be the dishonest coverage this file's header forbids. The LINTS do read the live corpus, but only as verify-deploy.sh gates, which is why this row is disposition (d) and not a suite list.
+docs/*.md	__COVERED_BY_PROJECT_GATE__	repository-root documentation has no per-file basename-paired suite and sits outside the extensions tree every @extensions gate scans; gate 4 (task-reference lint, check-task-references.sh) declares @repo,!specs/**, a git ls-files enumeration of the WHOLE repository minus specs/**, so every tracked *.md under docs/ is in its live corpus. Confirmed from gate-registry.data row 4 and that file's own @repo/!entry semantics documentation.
+lua/*.lua	__NO_GATE_EXISTS__	NO GATE EXISTS: this is a Neovim configuration repository, so *.lua is a first-class path class rather than an edge case -- and nothing in the gate battery reads it. No row in gate-registry.data declares a lua/** or *.lua corpus (the only 'lua' token in that file is the verify.lua SCRIPT NAME in row 5, whose own corpus is @extensions,.claude), and no lint passes '*.lua' to lint_corpus_scan_collect_files. The repository's own Lua test commands (:TestFile/:TestSuite over *_spec.lua, per CLAUDE.md's Testing Protocols) are editor-invoked and are not wired into verify-deploy.sh or run-all.sh. Recorded as having no gate: a path that genuinely has no gate is recorded as having none, never as owed forever.
+*.sh	__COVERED_BY_PROJECT_GATE__	any shell script anywhere in the repository, including one outside the extensions tree (specs/*/records/*.sh, repository-root helpers), is read live by gate 22 (shellcheck lint, lint-shellcheck.sh), whose gate-registry.data row declares the corpus **/*.sh -- a repo-relative glob over every tracked shell script, not an extensions-scoped view. Deliberately the BROADEST non-Lean glob in this file and therefore placed LAST among this record's rows: a future narrower shell-path row MUST be placed before it or it will never be reached.
 *.lean	__COVERED_BY_PROJECT_GATE__	the whole-library `lake build` lean-implementation-agent.md's Final Verification Stage makes mandatory at every Lean phase-end and again before an `implemented` return already covers every Lean path; `*` crosses `/` so this one row covers a nested Lean source path too. Placed LAST (the broadest unqualified glob in this file) -- a future narrower Lean-path row (e.g. a single consumer-declared per-file exception) MUST be placed BEFORE this one or it will never be reached. lakefile.lean and lean-toolchain were probed via suite_resolver_resolve and already resolve via the default backend's own basename/grep-reference pairing (never UNRESOLVED), so no row is added for either.

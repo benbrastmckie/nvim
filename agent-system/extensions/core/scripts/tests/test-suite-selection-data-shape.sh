@@ -45,6 +45,7 @@ REPO_ROOT="$(common_test_repo_root "$SCRIPT_DIR")"
 # shellcheck source=/dev/null
 source "$SCRIPT_DIR/../lib/unmapped-fallback-lib.sh"
 COVERED_BY_GATE_SENTINEL="${UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL:-__COVERED_BY_PROJECT_GATE__}"
+NO_GATE_SENTINEL="${UNMAPPED_FALLBACK_NO_GATE_SENTINEL:-__NO_GATE_EXISTS__}"
 
 if [ -z "$REPO_ROOT" ]; then
   echo "ERROR: test-suite-selection-data-shape.sh: could not resolve repo root from $SCRIPT_DIR" >&2
@@ -110,6 +111,14 @@ check_shape() {
     # a real basename does NOT match this exact-equality test and falls through to the ordinary
     # existence loop, where the sentinel token itself fails existence and the row is rejected.
     if [ "$field_label" = "lints" ] && [ "$middle" = "$COVERED_BY_GATE_SENTINEL" ]; then
+      continue
+    fi
+
+    # The reserved NO-GATE sentinel (disposition (e), unmapped-fallback-lib.sh) takes the SAME
+    # exemption on the SAME two conditions: entire-field-only, and a mixed row still falls
+    # through to the existence loop below and is rejected there. (d) and (e) are opposite
+    # assertions about coverage but identical in shape, so they are identical here too.
+    if [ "$field_label" = "lints" ] && [ "$middle" = "$NO_GATE_SENTINEL" ]; then
       continue
     fi
 
@@ -208,6 +217,80 @@ else
   common_test_pass "sentinel-mixed row (noclass.data): mixing the sentinel with a real basename is rejected"
 fi
 rm -f "$sentinel_mixed_copy"
+
+# ─── Sentinel polarities for the NO-GATE sentinel (noclass.data only): identical in shape to the
+# covered-by-gate polarities above, because the two sentinels are shape-identical even though
+# they assert opposite things about coverage. ───────────────────────────────────────────────────
+nogate_accept_copy="$WORKDIR/$(basename "$NOCLASS_DATA").nogate-accept.$$.tmp"
+cp "$NOCLASS_DATA" "$nogate_accept_copy"
+printf '%s\n' "agent-system/extensions/*/does-not-exist/nogate-accept/*.fixtureext	${NO_GATE_SENTINEL}	fixture: no-gate sentinel row, nothing reads this class" \
+  >> "$nogate_accept_copy"
+if check_shape "$nogate_accept_copy" "lints" >/dev/null 2>&1; then
+  common_test_pass "sentinel-only row (noclass.data, NO-GATE): a no-gate-sentinel-only row is ACCEPTED, not treated as a missing suite"
+else
+  common_test_fail "sentinel-only row (noclass.data, NO-GATE): a no-gate-sentinel-only row was rejected (expected acceptance)"
+fi
+rm -f "$nogate_accept_copy"
+
+nogate_mixed_copy="$WORKDIR/$(basename "$NOCLASS_DATA").nogate-mixed.$$.tmp"
+cp "$NOCLASS_DATA" "$nogate_mixed_copy"
+printf '%s\n' "agent-system/extensions/*/does-not-exist/nogate-mixed/*.fixtureext	${NO_GATE_SENTINEL},test-verify-touched.sh	fixture: no-gate sentinel MIXED with a real basename" \
+  >> "$nogate_mixed_copy"
+if check_shape "$nogate_mixed_copy" "lints" >/dev/null 2>&1; then
+  common_test_fail "sentinel-mixed row (noclass.data, NO-GATE): mixing the no-gate sentinel with a real basename was NOT rejected (expected a violation)"
+else
+  common_test_pass "sentinel-mixed row (noclass.data, NO-GATE): mixing the no-gate sentinel with a real basename is rejected"
+fi
+rm -f "$nogate_mixed_copy"
+
+# ─── LIVE-CORPUS CLASS COVERAGE: unlike every shape assertion above, this one reads this
+# repository's OWN state -- the open rows in its own specs/*/records/full-sweep-owed.jsonl -- and
+# fails when a path class that has demonstrably accrued real debt here carries no declaration at
+# all. The shape checks above would happily pass a file that declares nothing for a class filling
+# the ledger every cycle; this is the check that notices.
+#
+# WHAT COUNTS AS COVERED: any disposition other than OWED. A NO-GATE-BY-CLASS (disposition (e))
+# class is named EXPLICITLY in the output rather than silently counted as resolved, because (e)
+# is a recorded statement that nothing reads the class -- genuine, reviewable information, not
+# coverage. Conflating the two is the one way this assertion could lie.
+#
+# REPOSITORY-DRIVEN, NOT HARD-CODED: the class list comes from this repository's own ledger and
+# tree via unmapped_fallback_class_census, never from a fixed list. A consumer repository
+# carrying classes this one does not (.typ, .tsv, .yml, .txt) is checked against ITS own
+# distribution by the same assertion, and a class carrying zero rows anywhere is not asserted on.
+#
+# NON-BLOCKING ON AN ABSENT LEDGER: a repository with no specs/*/records/full-sweep-owed.jsonl at
+# all (a fresh checkout, or one that has never run the touched-path entry point) has nothing to
+# assert and reports an explicit skip rather than a vacuous pass.
+if ! command -v jq >/dev/null 2>&1; then
+  common_test_info "live-corpus class coverage: jq unavailable; skipping (the census reads JSONL rows)"
+else
+  live_census="$(unmapped_fallback_class_census "$REPO_ROOT" 2>/dev/null)"
+  live_with_debt="$(printf '%s\n' "$live_census" | awk -F'\t' '$2 + 0 > 0')"
+  if [ -z "$live_with_debt" ]; then
+    common_test_info "live-corpus class coverage: no class carries an open owed row in this repository; nothing to assert"
+  else
+    undeclared_classes=""
+    nogate_classes=""
+    while IFS=$'\t' read -r cls cnt disp; do
+      [ -n "$cls" ] || continue
+      case "$disp" in
+        UNDECLARED)       undeclared_classes="${undeclared_classes}${cls}(${cnt} open) " ;;
+        NO-GATE-BY-CLASS) nogate_classes="${nogate_classes}${cls}(${cnt} open) " ;;
+      esac
+    done <<< "$live_with_debt"
+
+    if [ -n "$nogate_classes" ]; then
+      common_test_info "live-corpus class coverage: declared NO-GATE-BY-CLASS (nothing reads these classes; recorded, not covered): ${nogate_classes}"
+    fi
+    if [ -z "$undeclared_classes" ]; then
+      common_test_pass "live-corpus class coverage: every path class carrying open owed rows in this repository has a suite-selection-noclass.data declaration"
+    else
+      common_test_fail "live-corpus class coverage: these path classes carry open owed rows with NO declaration in $(basename "$NOCLASS_DATA"): ${undeclared_classes}"
+      common_test_info "Repair: add a row for each class -- a real lint suite whose own PASS/FAIL is sensitive to the class, the COVERED-BY-GATE sentinel naming a mandatorily-run gate, or the NO-GATE sentinel with evidence that nothing reads it. Never leave a class accruing debt no later event can pay."
+    fi
+  fi
+fi
 
 echo ""
 echo "==================================================================="

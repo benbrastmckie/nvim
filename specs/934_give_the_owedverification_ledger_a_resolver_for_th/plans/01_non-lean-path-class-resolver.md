@@ -159,26 +159,26 @@ Confirm by diffing the block and checking only the `done < <(...)` input and the
 
 ---
 
-### Phase 3: Author the per-class declarations and the coverage check [NOT STARTED]
+### Phase 3: Author the per-class declarations and the coverage check [COMPLETED]
 
 **Goal**: Every class this repository's own census reports carries a declaration, and an
 undeclared owed-carrying class fails a suite rather than accruing silently.
 
 **Tasks**:
-- [ ] Run `verify-touched.sh --class-census` at HEAD and treat its output — not any count in this
+- [x] Run `verify-touched.sh --class-census` at HEAD and treat its output — not any count in this
       plan or the task description — as the authoritative class list.
-- [ ] Resolve a representative path per class through `suite_resolver_resolve` first; a class
+- [x] Resolve a representative path per class through `suite_resolver_resolve` first; a class
       already resolving via the default backend's basename or grep stratum gets no row (the
       existing rows document this probe-before-adding discipline).
-- [ ] For each remaining class, confirm from the candidate suite's own source whether it genuinely
+- [x] For each remaining class, confirm from the candidate suite's own source whether it genuinely
       reads the class corpus-wide, then author either a `suite-selection-noclass.data` row naming
       that suite, or a `__NO_GATE_EXISTS__` row whose `reason` states why nothing covers the class.
       Record dropped candidates and why, as the existing rows do.
-- [ ] Place every new row BEFORE the trailing `*.lean` row — that row is the file's broadest
+- [x] Place every new row BEFORE the trailing `*.lean` row — that row is the file's broadest
       unqualified glob and anything after it is unreachable.
-- [ ] Add a `suite-selection-map.data` row for any class where a real covering suite exists
+- [ ] *(deviation: skipped -- no class needed a per-path row; every touched path already resolves via an existing map row or basename pairing, and the file's own header forbids unreachable rows)* Add a `suite-selection-map.data` row for any class where a real covering suite exists
       per-path rather than per-class.
-- [ ] Add a live-corpus assertion to `test-suite-selection-data-shape.sh`: for every class the
+- [x] Add a live-corpus assertion to `test-suite-selection-data-shape.sh`: for every class the
       census reports with open owed rows, the resolver must return a disposition other than OWED;
       name (e)-classified classes explicitly in the failure text rather than counting them covered.
 
