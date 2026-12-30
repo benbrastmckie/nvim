@@ -1,7 +1,7 @@
 # Implementation Plan: Task #936
 
 - **Task**: 936 - Give each task its own challenge snapshot slot, and decide what V4 asserts for a regenerated path
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 7.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/936_give_each_task_its_own_challenge_snapshot_slot/reports/01_per-task-challenge-slot-and-v4.md
