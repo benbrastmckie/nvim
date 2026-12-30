@@ -703,6 +703,7 @@
       "file_scope": [
         "/home/benjamin/Projects/Sapience/lean-agents/.claude-extensions.json",
         "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md",
         "agent-system/extensions/core/context/standards/repo-level-declarations.md",
         "agent-system/extensions/core/index-entries.json",
         "agent-system/extensions/core/scripts/lib/landing-pin-lib.sh",

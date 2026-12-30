@@ -11,7 +11,10 @@ and the two call sites that consume it); `uncommittable_paths`, the repo-declare
 touched, in-repository run-output path that must never be staged (see
 `scripts/lib/uncommittable-path-lib.sh` for the reader and `scripts/git-commit-phase.sh`'s
 Uncommittable-Path Classification, its one consumer) described below; `coupled_generated_surfaces`,
-the repo-declared, advisory plan-authoring completeness check described below; `verification_scope`,
+the repo-declared, advisory plan-authoring completeness check described below;
+`generator_owned_paths`, the repo-declared globs of paths a generator rather than a hand owns,
+read inline by `scripts/task-landing-verify.sh`'s V4 check and -- unlike every other key in this
+list -- able to participate in deciding a verdict, described below; `verification_scope`,
 the repo-declared touched-path-verification topology (tree roots, project-owned suite roots, and a
 declarable resolver backend) described below; `integration_branch`, the name of the branch the
 repository treats as its long-lived integration branch, whose declaration arms the
@@ -34,6 +37,7 @@ whole file:
 | `derived_artifact_probes` | Repo-declared, build-free staleness probes for derived artifacts |
 | `uncommittable_paths` | Repo-declared drop list for touched, in-repository run-output paths that must never be staged |
 | `coupled_generated_surfaces` | Repo-declared, advisory plan-authoring completeness check |
+| `generator_owned_paths` | Repo-declared globs of paths a generator owns, read by landing verification; **can decide a verdict** |
 | `verification_scope` | Repo-declared touched-path-verification topology |
 | `integration_branch` | The repository's long-lived integration branch; arms orchestration admission |
 | `worktree_isolation` | Per-repository isolation mode read by the same admission gate |
@@ -222,6 +226,70 @@ which forecasts per-slice predicted gate status by intersecting this reader's de
 with `verification_scope.project_gates[].input_corpus`. Both consumers source the library and
 call the same four functions (`_cgs_find_repo_root`, `_cgs_resolve_repo_root`,
 `_cgs_load_entries_json`, `_cgs_entries`); neither copies the reader.
+
+## The `generator_owned_paths` Entry Schema
+
+```json
+{
+  "generator_owned_paths": [
+    "<repo-root-relative glob identifying a path a generator, not a hand, owns>",
+    "..."
+  ]
+}
+```
+
+A flat array of globs — not objects. Each glob names a path whose content a generator rewrites
+wholesale on every run, so a later regeneration replacing the bytes a task committed is an
+expected event rather than evidence that the task's work was lost.
+
+- Each member (string, required, non-empty) — a repo-root-relative glob. Matching is bash `case`
+  glob matching, under which `*` CROSSES `/`, exactly as `coupled_generated_surfaces`'
+  `trigger_glob` already matches; `books/*/cert.json` and `books/**/cert.json` are therefore
+  equally broad.
+
+**Reader and consumer.** Read inline by `scripts/task-landing-verify.sh`'s V4 check
+(`landing_load_generator_owned` / `v4_generator_owned`), not by a shared library: this is its one
+consumer, and `coupled-surface-lib.sh` was deliberately not extended (see the asymmetry below).
+Should a second consumer appear, the recorded trigger is the same one `coupled_generated_surfaces`
+followed — promote the reader out of its single consumer and into `scripts/lib/`.
+
+**Fail-open-on-absence guarantee** (same shape as the two schemas above):
+
+| Condition | Result |
+|-----------|--------|
+| No `.claude-extensions.json` file | nothing declared, zero effect |
+| `jq` unavailable | nothing declared, zero effect |
+| Key absent | nothing declared, zero effect |
+| Key present, empty array | nothing declared, zero effect |
+| Key present, not an array | nothing declared, zero effect |
+| One member not a string, or an empty string | that one member is DROPPED; every other member still applies |
+
+"Zero effect" here means the landing verification behaves exactly as it did before this key
+existed: a diverged path is refused unless some other V4 disposition covers it. Every absence
+condition resolves to "not declared", which forgives nothing.
+
+**The declaration alone never forgives a divergence.** `v4_generator_owned` is a conjunct, never
+a verdict: V4 forgives a declared path only when the path ALSO parses as JSON at both the task's
+end commit and the branch tip with every structural leaf POINTER of the task's version still
+present at the tip (`v4_structure_survived`). A truncated, emptied, or format-changed artifact
+loses pointers and is refused however it is declared.
+
+**The asymmetry against `coupled_generated_surfaces`, stated rather than left to be discovered.**
+That key is read at PLAN-ACCEPTANCE time by an advisory check with no blocking behaviour. This one
+is read at LANDING-VERIFICATION time by a check that can decide a verdict: a declaration here
+participates in whether a completed task's landing passes or refuses. The two keys were kept
+separate for exactly that reason — adding a verdict-deciding consumer to
+`coupled_generated_surfaces` would contradict that key's own stated contract and would require
+amending it, where a sibling key leaves the advisory contract intact at the cost of one index row
+and this section. The near-duplicate schema is the accepted price.
+
+**What a declaration here does and does not assert.** It asserts that a generator, not a hand,
+owns the path. It does NOT assert that any particular regeneration is CORRECT. The landing
+verification asks whether a task's work is REPRESENTED on the branch, not whether it is right; a
+wrong regeneration is a regression, which is a different gate's question. Pointer presence is
+correspondingly a weak assertion — a regeneration that preserved every pointer while changing
+every value would be forgiven — and the declaration requirement is what bounds that weakness to
+paths a repository has explicitly said a generator owns.
 
 ## The `verification_scope` Entry Schema
 

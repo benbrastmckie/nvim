@@ -51,13 +51,51 @@ never a silently incomplete Challenge (see "Fail-loud on partial resolution" bel
 **Storage**: the authoritative artifact is a **git commit in the target project's own
 repository** — the same mechanism `lean-comparator-run.sh --commit REF` already assumes when it
 `git worktree add --detach`s a checked-out commit. `lean-challenge-snapshot.sh` writes the
-assembled module (e.g. `Challenge.lean`) at the target project's root, `git add`s it, and commits
-it as an isolated commit. A pointer to that commit — never a copy of its content treated as
-authoritative — is recorded in a manifest at `specs/{NNN}_{SLUG}/challenge/manifest.json` (see
-schema below). The specs-side manifest is a pointer, not the trust boundary: the trust boundary
-is that `git show <SHA>:<path>` (and therefore `lean-comparator-run.sh --commit <SHA>`) always
-retrieves exactly the bytes committed at that SHA regardless of what the working tree or `HEAD`
-looks like afterward.
+assembled module at the target project's root, `git add`s it, and commits it as an isolated
+commit. A pointer to that commit — never a copy of its content treated as authoritative — is
+recorded in a manifest at `specs/{NNN}_{SLUG}/challenge/manifest.json` (see schema below). The
+specs-side manifest is a pointer, not the trust boundary: the trust boundary is that
+`git show <SHA>:<path>` (and therefore `lean-comparator-run.sh --commit <SHA>`) always retrieves
+exactly the bytes committed at that SHA regardless of what the working tree or `HEAD` looks like
+afterward.
+
+**One slot per task.** The module name defaults to `Challenge{task_number}`, so the file is
+`Challenge{task_number}.lean` and each task's snapshot lands on a path no other task writes.
+The default is computed after the task number is validated rather than at variable-initialisation
+time, and an explicit `--challenge-module NAME` still wins. The name is flat and
+single-component, not dotted: `Challenge{task_number}` needs no module-to-path translation at any
+of the four sites that derive a path or a `lean_lib` name from it (`CHALLENGE_REL_PATH`, the
+`--compile` scratch path, `lean-comparator-run.sh`'s `lakefile_declares_lib` grep, and its
+synthesised `[[lean_lib]] name = ...` block), where a dotted `Challenge.Task{task_number}` would
+need one at each. It is also deterministic from the task number alone, which is what
+`lean-challenge-observe.sh` — the one reader that passes no `--challenge-module` — needs in order
+to find the slot at all.
+
+A single shared root-level `Challenge.lean` is what the per-task slot replaces, and the reason is
+not tidiness. On one shared path every later snapshot wholesale-replaced the previous task's
+committed lines, which (a) made the landing verification refuse a task whose implementation was
+complete and verified, because none of its added lines survived at the branch tip, and (b) broke
+the Comparator preflight's tip-hash check for every task but the newest snapshot-taker, since the
+tip copy no longer hashed to any earlier task's recorded `content_sha256`. Both follow from the
+shared path alone; neither needed any task to do anything wrong.
+
+**Manifests recorded before the change keep resolving.** An existing manifest carrying
+`"challenge_module": "Challenge"` / `"challenge_path": "Challenge.lean"` keeps working wherever
+the path is read from the manifest and the bytes from the pinned commit: `--check` and
+`lean-plan-compliance-check.sh` both do exactly that, and the pinned retrieval is unaffected by
+what the tip copy looks like. The one thing a writer change cannot retroactively repair is
+`--compare`'s Preflight 3 for those older manifests, which hashes the *tip* copy of the recorded
+path; that stays as it was, which is no worse than before the change.
+
+**`--check` excludes every recorded slot, not only the task's own.** Because per-task slots are
+co-resident at the project root, a sibling task's slot is an identifier-resolution candidate for
+this task's pinned names, and a bare name recurring across tasks would otherwise trip `--check`'s
+"resolves to more than one declaration" refusal (exit `71`). The exclusion set is therefore every
+`challenge_path` recorded by any manifest under `specs/*/challenge/manifest.json` and
+`specs/archive/*/challenge/manifest.json`, unioned with the task's own — driven by the same source
+the slots themselves are, rather than by a root-level `Challenge[0-9]+\.lean` name pattern, which
+would re-hardcode the naming scheme in a second place and stop working the moment an explicit
+`--challenge-module` is used.
 
 **What stops regeneration**, at two independent layers:
 
@@ -354,8 +392,8 @@ for `--check`, carrying the same advisory standing (see `## Gate Strength: Advis
   "task_number": 154,
   "plan_path": "specs/154_.../plans/01_....md",
   "project_root": "/absolute/path/to/target/project",
-  "challenge_module": "Challenge",
-  "challenge_path": "Challenge.lean",
+  "challenge_module": "Challenge154",
+  "challenge_path": "Challenge154.lean",
   "theorem_names": ["comm", "assoc"],
   "route": "plan-declared",
   "commit": "<40-char SHA>",
@@ -366,6 +404,22 @@ for `--check`, carrying the same advisory standing (see `## Gate Strength: Advis
 
 `route` is `"plan-declared"` (R1) or `"git-baseline"` (R2) — the manifest records which mechanism
 actually produced the Challenge, not merely which was attempted.
+
+`challenge_module` and `challenge_path` carry the task's own slot — `Challenge{task_number}` and
+`Challenge{task_number}.lean` by default, or whatever `--challenge-module` named. **Read the path
+from the manifest, never reconstruct it from a naming rule**: the manifest is the discovery
+mechanism every reader but `lean-challenge-observe.sh` uses, a manifest written before the
+per-task slot carries the older `"Challenge"` / `"Challenge.lean"` pair and keeps resolving, and
+an explicit `--challenge-module` makes the name unguessable from the task number in any case. The
+regression suite's own round-trip cases read `challenge_path` out of the manifest for exactly this
+reason — asserting that the manifest is self-describing is the stronger test.
+
+The `{commit, challenge_path, content_sha256}` triple this manifest records is also what lets the
+landing verification forgive a diverged snapshot path on evidence rather than on a path name: it
+re-retrieves `git show <commit>:<challenge_path>` and re-hashes it against `content_sha256` at
+verification time, so an anchor that no longer retrieves, or bytes that no longer hash, forgive
+nothing. See `context/standards/repo-level-declarations.md` for the sibling disposition that
+covers a declared generator-owned path, which has no pin of its own.
 
 ## Exit-Code Vocabulary
 
