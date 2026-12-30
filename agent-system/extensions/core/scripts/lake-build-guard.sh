@@ -101,10 +101,12 @@
 #
 # USAGE:
 #   lake-build-guard.sh status    [--dir DIR] [--verbose]
-#   lake-build-guard.sh preflight [--dir DIR] [--memory-high VAL] [--memory-max VAL] [--verbose]
+#   lake-build-guard.sh preflight [--dir DIR] [--memory-high VAL] [--memory-max VAL]
+#                                 [--min-available-gib N] [--target-peak-gib N] [--verbose]
 #   lake-build-guard.sh build     [--dir DIR] [--timeout SECS] [--memory-bound]
 #                                 [--memory-high VAL] [--memory-max VAL] [--defer-on-pressure]
-#                                 [--no-share] [--verbose] [--] [LAKE ARGS...]
+#                                 [--proceed-on-pressure] [--min-available-gib N]
+#                                 [--target-peak-gib N] [--no-share] [--verbose] [--] [LAKE ARGS...]
 #   lake-build-guard.sh result    [--dir DIR] [--verbose] [--expect-pid PID] [--expect-scope]
 #                                 [-- LAKE ARGS...]
 #   lake-build-guard.sh --help
@@ -148,7 +150,16 @@
 #                   a recognized lake subcommand (see LAKE SUBCOMMAND ALLOWLIST above). Guard-
 #                   specific failures use the reserved band 75-79:
 #                     75  lock-wait timeout (no build launched, no result shared)
-#                     76  deferred on memory pressure with --defer-on-pressure (build not launched)
+#                     76  deferred on memory pressure -- the DEFAULT as of this flip (build not
+#                         launched); pass --proceed-on-pressure to restore the prior
+#                         warn-and-proceed behavior. 76 is structurally disjoint from `result`
+#                         mode's own verdict band (0/20/21/22/23/24/77, see below), so a refusal
+#                         can NEVER be read as a build that failed on its own merits by a
+#                         consumer checking the guard's raw exit code. COST OF A REFUSAL: the
+#                         local build simply does not start. Nothing here routes a refusal to
+#                         rented/cloud hardware -- that remains a separate, explicitly-authorized
+#                         path (see the solver extension's cloud-offload transport), never an
+#                         implicit consequence of this exit code.
 #                     77  usage error (bad flags/subcommand, INCLUDING an unrecognized or missing
 #                         lake subcommand in build mode -- no build is attempted in that case)
 #                     78  no Lean project found (no lakefile.lean/lakefile.toml above --dir)
@@ -311,7 +322,19 @@ LAKE_BUILD_GUARD_MEMORY_BOUND="${LAKE_BUILD_GUARD_MEMORY_BOUND:-0}"
 LAKE_BUILD_GUARD_EXTRA_SUBCOMMANDS="${LAKE_BUILD_GUARD_EXTRA_SUBCOMMANDS:-}"
 LAKE_BUILD_GUARD_ARTIFACT_CACHE="${LAKE_BUILD_GUARD_ARTIFACT_CACHE:-true}"
 
-# --- Internal defaults (never hardcoded byte/GB constants -- ratios and percentages only) ---
+# --- Internal defaults (never hardcoded byte/GB constants as this script's OWN unexamined
+# default -- ratios and percentages only). CARVE-OUT (bounded, deliberate, not an erosion of the
+# commitment): the ratio signals below measure system-wide stress, which legitimately scales
+# with machine size, and answer a different question than an absolute floor, which measures one
+# job class's own uncontested headroom and does not scale with machine size. The guard therefore
+# also accepts an absolute MemAvailable floor and an optional target-peak-plus-buffer figure (see
+# --min-available-gib / --target-peak-gib / LAKE_BUILD_GUARD_MIN_AVAILABLE_GIB /
+# LAKE_BUILD_GUARD_TARGET_PEAK_GIB below) -- but ONLY as opt-in, caller-supplied parameters, left
+# unset by default. This script never invents or ships a round absolute number as its own
+# default; a consumer that needs an absolute floor derives it from its own measured workload and
+# supplies it explicitly. LAKE_BUILD_GUARD_PEAK_BUFFER_GIB is the one absolute constant this
+# script does ship as a default, and it is a buffer added to a CALLER-supplied figure, never a
+# floor asserted on its own -- it ships overridable for exactly that reason.
 DEFAULT_LOCK_TIMEOUT=600      # seconds a waiter blocks before giving up (exit 75)
 DEFAULT_SHARE_MAX_AGE=900     # seconds a completed result stays eligible for sharing
 DEFAULT_MEMORY_HIGH="60%"     # systemd MemoryHigh=, a fraction of MemTotal, never a byte literal
@@ -320,6 +343,9 @@ PSI_SOME_AVG10_THRESHOLD="10.0"
 PSI_FULL_AVG10_THRESHOLD="5.0"
 MEM_AVAILABLE_RATIO_THRESHOLD=10   # percent of MemTotal; below this is "pressure"
 SWAP_USED_RATIO_THRESHOLD=50       # percent of SwapTotal in use; above this is "pressure"
+LAKE_BUILD_GUARD_PEAK_BUFFER_GIB="${LAKE_BUILD_GUARD_PEAK_BUFFER_GIB:-10}"  # GiB added atop a
+                                    # caller-supplied --target-peak-gib; overridable, never the
+                                    # floor itself -- see the carve-out note above.
 
 # LAKE_SUBCOMMANDS: hardcoded allowlist for build-mode subcommand validation (see LAKE SUBCOMMAND
 # ALLOWLIST in the header above for the full rationale, provenance, and the
@@ -334,10 +360,12 @@ and optionally bound builds in a systemd user memory scope.
 
 Usage:
   lake-build-guard.sh status    [--dir DIR] [--verbose]
-  lake-build-guard.sh preflight [--dir DIR] [--memory-high VAL] [--memory-max VAL] [--verbose]
+  lake-build-guard.sh preflight [--dir DIR] [--memory-high VAL] [--memory-max VAL]
+                                [--min-available-gib N] [--target-peak-gib N] [--verbose]
   lake-build-guard.sh build     [--dir DIR] [--timeout SECS] [--memory-bound]
                                 [--memory-high VAL] [--memory-max VAL] [--defer-on-pressure]
-                                [--no-share] [--verbose] [--] [LAKE ARGS...]
+                                [--proceed-on-pressure] [--min-available-gib N]
+                                [--target-peak-gib N] [--no-share] [--verbose] [--] [LAKE ARGS...]
   lake-build-guard.sh result    [--dir DIR] [--verbose] [--expect-pid PID] [--expect-scope]
                                 [-- LAKE ARGS...]
   lake-build-guard.sh --help
@@ -351,8 +379,20 @@ Global options:
                           memory ceiling. Equivalent to LAKE_BUILD_GUARD_MEMORY_BOUND=1.
   --memory-high VAL      MemoryHigh= value passed to systemd-run (default 60%).
   --memory-max VAL       MemoryMax= value passed to systemd-run (default 80%).
-  --defer-on-pressure    (build only) Exit 76 without launching if memory pressure is detected,
-                          instead of the default warn-and-proceed behavior.
+  --defer-on-pressure    (build only) Exit 76 without launching if memory pressure is detected.
+                          This is now the DEFAULT; the flag is accepted as an explicit, redundant
+                          affirmation of it so every existing invocation keeps working unchanged.
+  --proceed-on-pressure  (build only) Opt OUT of the default: warn and proceed anyway if memory
+                          pressure is detected, restoring the behavior that used to be the
+                          default exactly.
+  --min-available-gib N  (build, preflight) Opt-in absolute MemAvailable floor in GiB. Additive
+                          OR with the existing ratio/PSI signals -- pressure fires if ANY signal
+                          fires. Unset by default (LAKE_BUILD_GUARD_MIN_AVAILABLE_GIB env
+                          equivalent); this script ships no absolute default of its own.
+  --target-peak-gib N    (build, preflight) Opt-in caller-measured target peak in GiB; the
+                          effective floor becomes peak plus LAKE_BUILD_GUARD_PEAK_BUFFER_GIB
+                          (default 10, overridable) when that exceeds --min-available-gib.
+                          Unset by default (LAKE_BUILD_GUARD_TARGET_PEAK_GIB env equivalent).
   --no-share             (build only) Never replay a prior result; always run a real build.
   --expect-pid PID       (result only) Refuse (exit 24) unless the record's own holder_pid
                           equals PID -- proves the record describes YOUR build, not a sibling's.
@@ -406,9 +446,13 @@ Waiting on an in-flight guarded build:
 
 Exit codes:
   build mode:     0 / lake's own code (for a recognized subcommand) on success; 75 lock-wait
-                   timeout; 76 deferred on pressure; 77 usage error (including an unrecognized,
-                   flag-shaped, or missing lake subcommand); 78 no Lean project found; 79 required
-                   capability missing.
+                   timeout; 76 deferred on pressure (the DEFAULT; pass --proceed-on-pressure to
+                   proceed anyway) -- structurally disjoint from this same band's 0/lake-code
+                   success path and from result mode's own verdict band below, so a refusal can
+                   never be read as a build that failed on its merits; a refusal costs a build
+                   that simply does not start, nothing routes it to rented hardware; 77 usage
+                   error (including an unrecognized, flag-shaped, or missing lake subcommand); 78
+                   no Lean project found; 79 required capability missing.
   status mode:    0 no in-flight build (no output); 10 in-flight build detected (report on stdout).
   preflight mode: 0 no pressure (no output); 11 pressure detected (report on stderr).
   result mode:    0 terminal complete, build passed; 20 terminal complete, build FAILED (real
@@ -757,6 +801,30 @@ check_memory_pressure() {
         PRESSURE_REASONS+=("swap-in-use = ${swap_used_ratio}% of SwapTotal exceeds threshold ${SWAP_USED_RATIO_THRESHOLD}%")
       fi
     fi
+
+    # Opt-in absolute floor (additive OR with every signal above -- never a replacement for the
+    # ratio check; see the internal-defaults carve-out note). Unset by default: both
+    # ${MIN_AVAILABLE_GIB:-} and ${TARGET_PEAK_GIB:-} leave this block inert. MemAvailable is in
+    # KiB here (awk above reads /proc/meminfo's own KiB column), so GiB*1024*1024 converts.
+    if [ -n "$mem_avail" ]; then
+      local effective_floor_gib=""
+      if [ -n "${TARGET_PEAK_GIB:-}" ]; then
+        local buffer="${LAKE_BUILD_GUARD_PEAK_BUFFER_GIB:-10}"
+        effective_floor_gib=$(( TARGET_PEAK_GIB + buffer ))
+        if [ -n "${MIN_AVAILABLE_GIB:-}" ] && [ "$MIN_AVAILABLE_GIB" -gt "$effective_floor_gib" ] 2>/dev/null; then
+          effective_floor_gib="$MIN_AVAILABLE_GIB"
+        fi
+      elif [ -n "${MIN_AVAILABLE_GIB:-}" ]; then
+        effective_floor_gib="$MIN_AVAILABLE_GIB"
+      fi
+      if [ -n "$effective_floor_gib" ]; then
+        local floor_kib=$(( effective_floor_gib * 1024 * 1024 ))
+        if [ "$mem_avail" -lt "$floor_kib" ] 2>/dev/null; then
+          local avail_gib=$(( mem_avail / 1024 / 1024 ))
+          PRESSURE_REASONS+=("MemAvailable ${avail_gib} GiB is below the caller-supplied absolute floor ${effective_floor_gib} GiB")
+        fi
+      fi
+    fi
   fi
 
   [ "${#PRESSURE_REASONS[@]}" -gt 0 ]
@@ -978,17 +1046,19 @@ cmd_build() {
   shift
   local -a args=("$@")
 
-  # Preflight: default is warn-and-proceed; --defer-on-pressure exits 76 without launching.
+  # Preflight: default is defer-on-pressure (exit 76, no build launched); --proceed-on-pressure
+  # restores the prior warn-and-proceed behavior exactly. --defer-on-pressure is still accepted
+  # as an explicit, now-redundant affirmation of the default.
   if check_memory_pressure; then
-    if [ "${DEFER_ON_PRESSURE:-false}" = "true" ]; then
-      echo "lake-build-guard: deferring build due to memory pressure (--defer-on-pressure):" >&2
+    if [ "${DEFER_ON_PRESSURE:-true}" = "true" ]; then
+      echo "lake-build-guard: deferring build due to memory pressure (default; pass --proceed-on-pressure to proceed anyway):" >&2
       local r
       for r in "${PRESSURE_REASONS[@]}"; do
         printf '  - %s\n' "$r" >&2
       done
       exit 76
     else
-      echo "lake-build-guard: memory pressure detected; proceeding anyway (pass --defer-on-pressure to defer instead)" >&2
+      echo "lake-build-guard: memory pressure detected; proceeding anyway (--proceed-on-pressure)" >&2
     fi
   fi
 
@@ -1212,11 +1282,18 @@ main() {
   fi
   MEMORY_HIGH="$DEFAULT_MEMORY_HIGH"
   MEMORY_MAX="$DEFAULT_MEMORY_MAX"
-  DEFER_ON_PRESSURE=false
+  # Default flipped: `build` mode now defers on detected memory pressure (exit 76, no build
+  # launched) unless the caller passes --proceed-on-pressure to restore the prior
+  # warn-and-proceed behavior exactly. --defer-on-pressure is kept accepted as an explicit,
+  # now-redundant affirmation of the default -- every existing documented invocation shape and
+  # every existing test that passes it keeps working unchanged.
+  DEFER_ON_PRESSURE=true
   NO_SHARE=false
   VERBOSE=false
   EXPECT_PID=""
   EXPECT_SCOPE=false
+  MIN_AVAILABLE_GIB="${LAKE_BUILD_GUARD_MIN_AVAILABLE_GIB:-}"
+  TARGET_PEAK_GIB="${LAKE_BUILD_GUARD_TARGET_PEAK_GIB:-}"
   local -a lake_args=()
 
   # Build-only options rejected in result mode: result mode's only recognized options are
@@ -1249,6 +1326,15 @@ main() {
       --defer-on-pressure)
         _reject_if_result_mode "$1"
         DEFER_ON_PRESSURE=true; shift ;;
+      --proceed-on-pressure)
+        _reject_if_result_mode "$1"
+        DEFER_ON_PRESSURE=false; shift ;;
+      --min-available-gib)
+        _reject_if_result_mode "$1"
+        MIN_AVAILABLE_GIB="$2"; shift 2 ;;
+      --target-peak-gib)
+        _reject_if_result_mode "$1"
+        TARGET_PEAK_GIB="$2"; shift 2 ;;
       --no-share)
         _reject_if_result_mode "$1"
         NO_SHARE=true; shift ;;

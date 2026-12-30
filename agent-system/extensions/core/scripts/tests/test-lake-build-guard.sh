@@ -1,20 +1,24 @@
 #!/usr/bin/env bash
 # test-lake-build-guard.sh - Toolchain-free regression suite for lake-build-guard.sh.
 #
-# Covers 36 acceptance-mapped cases below (the original 13, 8 added for the truthful-success
+# Covers 44 acceptance-mapped cases below (the original 13, 8 added for the truthful-success
 # fixes: subcommand validation, scope-keyed sharing, the REPLAY marker, and the --help wait
 # idiom, 1 for positive-direction memory-pressure detection, 2 for the killed-holder terminal-
 # record guarantee, 5 for the `result` subcommand's verdict/orphan reporting, 3 for the
 # --expect-pid/--expect-scope ownership assertions, 2 for the STATUS line and its documentation,
-# and 2 for the result-sharing replay hole fix -- case 35 pins a build raced by a mid-flight
-# source edit as refused, case 36 pins an unraced build as still shared -- see STALENESS POLICY
-# condition 3 in lake-build-guard.sh), plus three named tests (Test C: cross-tree replay
-# refusal; Test D/E: the stale-scratch-file fix, where a file named on the lake argument vector
-# -- e.g. `env lean /tmp/scratch.lean` -- changes content between argv-identical invocations),
-# plus a non-vacuousness (mutation) section spanning mutations A-M. Running the suite reports 54
-# [PASS] lines: the 36 numbered cases (case 12 splits into 12a/12b and case 27 into 27a/27b, so
-# 38 case-level passes) plus Test C/D/E (3) plus the 13 mutation checks. The script under test is
-# invoked as a REAL
+# 2 for the result-sharing replay hole fix -- case 35 pins a build raced by a mid-flight source
+# edit as refused, case 36 pins an unraced build as still shared -- see STALENESS POLICY
+# condition 3 in lake-build-guard.sh -- and 8 for the default-flip-and-absolute-floor task: case
+# 37 defer-by-default under simulated pressure with no lock/result side effects, case 38
+# --proceed-on-pressure restoring warn-and-proceed, case 39 --defer-on-pressure still accepted,
+# case 40/41 the absolute floor firing via flag and env var, case 42 the target-peak-plus-buffer
+# arithmetic, case 43 the buffer override, and case 44 unset-parameters-leave-verdicts-unchanged),
+# plus three named tests (Test C: cross-tree replay refusal; Test D/E: the stale-scratch-file fix,
+# where a file named on the lake argument vector -- e.g. `env lean /tmp/scratch.lean` -- changes
+# content between argv-identical invocations), plus a non-vacuousness (mutation) section spanning
+# mutations A-M. Running the suite reports 62 [PASS] lines: the 44 numbered cases (case 12 splits
+# into 12a/12b and case 27 into 27a/27b, so 46 case-level passes) plus Test C/D/E (3) plus the 13
+# mutation checks. The script under test is invoked as a REAL
 # SUBPROCESS throughout (never sourced): its behavior depends on genuine flock() semantics,
 # process substitution, and PATH-resolved external commands (`lake`, `flock`, optionally
 # `systemd-run`), none of which are meaningfully testable by calling functions directly in-process
@@ -1177,6 +1181,164 @@ if [ "$INVOCATIONSE" = "1" ]; then
   common_test_pass "Test E: an identical 'env lean' invocation against an unchanged scratch file still shares (1 invocation) -- Test D's fix does not disable sharing for this argument shape outright"
 else
   common_test_fail "Test E: expected 1 invocation (sharing should still apply), got $INVOCATIONSE"
+fi
+
+# =====================================================================================
+# Case 37: build mode now DEFERS BY DEFAULT under simulated memory pressure -- no flags passed.
+# Exit 76, no lock ever acquired (status reports free immediately after), no result record
+# written (the defer check runs before resolve_lake_bin/lock acquisition in cmd_build()).
+# =====================================================================================
+CASE37_ROOT="$WORKDIR/case37"
+build_fixture "$CASE37_ROOT"
+
+CASE37_RC=0
+LAKE_BUILD_GUARD_MEMINFO_PATH="$MEMINFO_FIXTURE_PRESSURED" \
+  run_guard "$CASE37_ROOT" build -- build > /dev/null 2> "$WORKDIR/c37.err" || CASE37_RC=$?
+CASE37_ERR="$(cat "$WORKDIR/c37.err")"
+
+CASE37_STATUS_RC=0
+run_guard "$CASE37_ROOT" status > /dev/null 2>&1 || CASE37_STATUS_RC=$?
+
+if [ "$CASE37_RC" = "76" ] \
+   && printf '%s' "$CASE37_ERR" | grep -q 'lake-build-guard: deferring build due to memory pressure (default' \
+   && [ "$CASE37_STATUS_RC" = "0" ] \
+   && [ ! -f "$CASE37_ROOT/.lake/build-guard.result" ]; then
+  common_test_pass "case 37: build mode defers by default under simulated pressure -- exit 76, no lock acquired (status reports free), no result record written"
+else
+  common_test_fail "case 37: expected rc=76, free lock (status rc 0), no result record; got rc=$CASE37_RC status_rc=$CASE37_STATUS_RC result_exists=$([ -f "$CASE37_ROOT/.lake/build-guard.result" ] && echo yes || echo no) err=[$CASE37_ERR]"
+fi
+
+# =====================================================================================
+# Case 38: --proceed-on-pressure opts OUT of the new default, restoring warn-and-proceed exactly
+# =====================================================================================
+CASE38_ROOT="$WORKDIR/case38"
+build_fixture "$CASE38_ROOT"
+
+CASE38_RC=0
+LAKE_BUILD_GUARD_MEMINFO_PATH="$MEMINFO_FIXTURE_PRESSURED" \
+  run_guard "$CASE38_ROOT" build --proceed-on-pressure -- build > /dev/null 2> "$WORKDIR/c38.err" || CASE38_RC=$?
+CASE38_ERR="$(cat "$WORKDIR/c38.err")"
+
+if [ "$CASE38_RC" = "0" ] \
+   && printf '%s' "$CASE38_ERR" | grep -q 'lake-build-guard: memory pressure detected; proceeding anyway (--proceed-on-pressure)'; then
+  common_test_pass "case 38: --proceed-on-pressure proceeds with a real build under simulated pressure (exit 0), restoring the prior warn-and-proceed behavior"
+else
+  common_test_fail "case 38: expected rc=0 and the proceeding-anyway stderr line; got rc=$CASE38_RC err=[$CASE38_ERR]"
+fi
+
+# =====================================================================================
+# Case 39: --defer-on-pressure is STILL ACCEPTED as an explicit, now-redundant affirmation of
+# the default -- every existing documented invocation shape keeps working unchanged.
+# =====================================================================================
+CASE39_ROOT="$WORKDIR/case39"
+build_fixture "$CASE39_ROOT"
+
+CASE39_RC=0
+LAKE_BUILD_GUARD_MEMINFO_PATH="$MEMINFO_FIXTURE_PRESSURED" \
+  run_guard "$CASE39_ROOT" build --defer-on-pressure -- build > /dev/null 2> "$WORKDIR/c39.err" || CASE39_RC=$?
+CASE39_ERR="$(cat "$WORKDIR/c39.err")"
+
+if [ "$CASE39_RC" = "76" ] \
+   && printf '%s' "$CASE39_ERR" | grep -q 'lake-build-guard: deferring build due to memory pressure'; then
+  common_test_pass "case 39: --defer-on-pressure is still accepted explicitly and still defers (exit 76)"
+else
+  common_test_fail "case 39: expected rc=76 with a deferring message; got rc=$CASE39_RC err=[$CASE39_ERR]"
+fi
+
+# =====================================================================================
+# Case 40: the opt-in absolute floor fires via --min-available-gib on an otherwise CLEAN ratio
+# fixture (MemAvailable/MemTotal = 50%, swap-in-use = 0%, both comfortably under their ratio
+# thresholds) -- isolates the new absolute signal from the existing ratio signals.
+# =====================================================================================
+CASE40_ROOT="$WORKDIR/case40"
+build_fixture "$CASE40_ROOT"
+
+CASE40_RC=0
+run_guard "$CASE40_ROOT" build --min-available-gib 20 -- build > /dev/null 2> "$WORKDIR/c40.err" || CASE40_RC=$?
+CASE40_ERR="$(cat "$WORKDIR/c40.err")"
+
+if [ "$CASE40_RC" = "76" ] \
+   && printf '%s' "$CASE40_ERR" | grep -qF "MemAvailable 15 GiB is below the caller-supplied absolute floor 20 GiB"; then
+  common_test_pass "case 40: --min-available-gib 20 fires the absolute floor on a ratio-clean fixture (15 GiB available), deferring by default"
+else
+  common_test_fail "case 40: expected rc=76 with the absolute-floor reason naming 15 GiB available / 20 GiB floor; got rc=$CASE40_RC err=[$CASE40_ERR]"
+fi
+
+# =====================================================================================
+# Case 41: the same absolute floor fires via the LAKE_BUILD_GUARD_MIN_AVAILABLE_GIB env var
+# (preflight mode, following case 22's env-override idiom) -- proves the env-var seam, not only
+# the flag.
+# =====================================================================================
+CASE41_ROOT="$WORKDIR/case41"
+build_fixture "$CASE41_ROOT"
+
+CASE41_RC=0
+LAKE_BUILD_GUARD_MIN_AVAILABLE_GIB=20 \
+  run_guard "$CASE41_ROOT" preflight > /dev/null 2> "$WORKDIR/c41.err" || CASE41_RC=$?
+CASE41_ERR="$(cat "$WORKDIR/c41.err")"
+
+if [ "$CASE41_RC" = "11" ] \
+   && printf '%s' "$CASE41_ERR" | grep -qF "MemAvailable 15 GiB is below the caller-supplied absolute floor 20 GiB"; then
+  common_test_pass "case 41: LAKE_BUILD_GUARD_MIN_AVAILABLE_GIB=20 fires the same absolute floor via the env-var seam (preflight exit 11)"
+else
+  common_test_fail "case 41: expected rc=11 with the absolute-floor reason; got rc=$CASE41_RC err=[$CASE41_ERR]"
+fi
+
+# =====================================================================================
+# Case 42: target-peak-plus-buffer arithmetic -- --target-peak-gib 10 with the default 10 GiB
+# buffer yields an effective floor of 20 GiB, firing against the same 15 GiB clean fixture.
+# =====================================================================================
+CASE42_ROOT="$WORKDIR/case42"
+build_fixture "$CASE42_ROOT"
+
+CASE42_RC=0
+run_guard "$CASE42_ROOT" preflight --target-peak-gib 10 > /dev/null 2> "$WORKDIR/c42.err" || CASE42_RC=$?
+CASE42_ERR="$(cat "$WORKDIR/c42.err")"
+
+if [ "$CASE42_RC" = "11" ] \
+   && printf '%s' "$CASE42_ERR" | grep -qF "MemAvailable 15 GiB is below the caller-supplied absolute floor 20 GiB"; then
+  common_test_pass "case 42: --target-peak-gib 10 plus the default 10 GiB buffer yields an effective 20 GiB floor, firing on the 15 GiB clean fixture"
+else
+  common_test_fail "case 42: expected rc=11 with effective floor 20 GiB (peak 10 + default buffer 10); got rc=$CASE42_RC err=[$CASE42_ERR]"
+fi
+
+# =====================================================================================
+# Case 43: the peak buffer is OVERRIDABLE via LAKE_BUILD_GUARD_PEAK_BUFFER_GIB -- shrinking it
+# from the default 10 to 2 drops the effective floor to 12 GiB, which the 15 GiB clean fixture no
+# longer trips (preflight exit 0). Proves the override actually changes behavior, not merely that
+# it is read.
+# =====================================================================================
+CASE43_ROOT="$WORKDIR/case43"
+build_fixture "$CASE43_ROOT"
+
+CASE43_RC=0
+LAKE_BUILD_GUARD_PEAK_BUFFER_GIB=2 \
+  run_guard "$CASE43_ROOT" preflight --target-peak-gib 10 > /dev/null 2> "$WORKDIR/c43.err" || CASE43_RC=$?
+CASE43_ERR="$(cat "$WORKDIR/c43.err")"
+
+if [ "$CASE43_RC" = "0" ] && [ -z "$CASE43_ERR" ]; then
+  common_test_pass "case 43: LAKE_BUILD_GUARD_PEAK_BUFFER_GIB=2 shrinks the effective floor to 12 GiB, which the 15 GiB clean fixture no longer trips (preflight exit 0, no pressure reported)"
+else
+  common_test_fail "case 43: expected rc=0 with no pressure reported once the buffer is overridden to 2; got rc=$CASE43_RC err=[$CASE43_ERR]"
+fi
+
+# =====================================================================================
+# Case 44: with all three new parameters unset, verdicts above the threshold are UNCHANGED --
+# the clean fixture still reports no pressure (preflight 0) and a build still runs and succeeds
+# (build 0), matching the pre-existing (pre-floor) behavior exactly.
+# =====================================================================================
+CASE44_ROOT="$WORKDIR/case44"
+build_fixture "$CASE44_ROOT"
+
+CASE44_PREFLIGHT_RC=0
+run_guard "$CASE44_ROOT" preflight > /dev/null 2>&1 || CASE44_PREFLIGHT_RC=$?
+CASE44_BUILD_RC=0
+run_guard "$CASE44_ROOT" build -- build > /dev/null 2>&1 || CASE44_BUILD_RC=$?
+
+if [ "$CASE44_PREFLIGHT_RC" = "0" ] && [ "$CASE44_BUILD_RC" = "0" ]; then
+  common_test_pass "case 44: with all three new parameters unset, preflight (0) and build (0) verdicts on the clean fixture are unchanged from the pre-floor behavior"
+else
+  common_test_fail "case 44: expected preflight rc=0 and build rc=0 with no new parameters set; got preflight_rc=$CASE44_PREFLIGHT_RC build_rc=$CASE44_BUILD_RC"
 fi
 
 # =====================================================================================

@@ -1,7 +1,7 @@
 # Implementation Plan: Memory precondition before a local build -- default refusal and derived floor
 
 - **Task**: 815 - Local build safety: make the memory refusal the default and reconcile the guard's ratio model with a derived absolute floor
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/815_memory_precondition_before_local_build/reports/01_memory-precondition-default-and-floor.md
@@ -174,7 +174,7 @@ roadmap (the cloud-routing integration point named under Non-Goals) is recorded 
 Phases within the same wave can execute in parallel. This plan is fully sequential: each phase has
 exactly one real ordering edge into the next, stated per phase below.
 
-### Phase 1: Guard default flip, opt-in absolute floor, and commitment amendment [NOT STARTED]
+### Phase 1: Guard default flip, opt-in absolute floor, and commitment amendment [COMPLETED]
 
 - **Goal:** `build` mode defers on memory pressure by default with an explicit opt-out; an opt-in
   absolute floor and optional target-peak parameter are available alongside the existing ratio and
@@ -182,48 +182,51 @@ exactly one real ordering edge into the next, stated per phase below.
   the refusal's distinguishability and its cost. The guard's own suite covers all of it.
 
 - **Tasks:**
-  - [ ] Re-run the caller census at HEAD before editing anything:
+  - [x] Re-run the caller census at HEAD before editing anything:
     `git grep -n 'lake-build-guard\.sh.* build\|GUARD_BIN" build' -- . | grep -v '^specs/'`.
     Confirm the live script-caller set is still exactly `lean-sorry-census.sh` and
     `lean-comparator-run.sh`; if a fourth has appeared, add it to Phase 2 and say so in the
-    phase record rather than silently absorbing or ignoring it.
-  - [ ] Add a `--proceed-on-pressure` opt-out to `build` mode's argument parsing (alongside the
-    existing `--defer-on-pressure` case), setting `DEFER_ON_PRESSURE=false`.
-  - [ ] Flip the compiled-in default at the `main()` initialization block from
+    phase record rather than silently absorbing or ignoring it. *(completed: re-ran the census;
+    confirmed the live script-caller set is still exactly these two -- no fourth caller found)*
+  - [x] Add a `--proceed-on-pressure` opt-out to `build` mode's argument parsing (alongside the
+    existing `--defer-on-pressure` case), setting `DEFER_ON_PRESSURE=false`. *(completed)*
+  - [x] Flip the compiled-in default at the `main()` initialization block from
     `DEFER_ON_PRESSURE=false` to `true`. Keep `--defer-on-pressure` accepted as an explicit,
     now-redundant affirmation rather than removing it -- every documented invocation shape and
-    every test that passes it must keep working.
-  - [ ] Update `cmd_build`'s preflight comment and the warn-and-proceed stderr line so both name
+    every test that passes it must keep working. *(completed)*
+  - [x] Update `cmd_build`'s preflight comment and the warn-and-proceed stderr line so both name
     the new default and the new opt-out flag instead of describing warn-and-proceed as the
-    default.
-  - [ ] Add the opt-in absolute floor: a `--min-available-gib N` flag plus
+    default. *(completed)*
+  - [x] Add the opt-in absolute floor: a `--min-available-gib N` flag plus
     `LAKE_BUILD_GUARD_MIN_AVAILABLE_GIB` env var, compared against `/proc/meminfo`'s
     `MemAvailable` inside `check_memory_pressure` and appending its own entry to
     `PRESSURE_REASONS`. Additive OR with the existing signals -- pressure is detected if ANY
-    signal fires; never a replacement for the ratio check.
-  - [ ] Add the optional caller-supplied peak: a `--target-peak-gib N` flag plus
+    signal fires; never a replacement for the ratio check. *(completed)*
+  - [x] Add the optional caller-supplied peak: a `--target-peak-gib N` flag plus
     `LAKE_BUILD_GUARD_TARGET_PEAK_GIB`, and a named overridable
     `LAKE_BUILD_GUARD_PEAK_BUFFER_GIB` defaulting to 10. When the target peak is set and exceeds
     the floor, the effective floor becomes peak plus buffer. All three leave behavior unchanged
-    when unset.
-  - [ ] Amend the internal-defaults block comment so it records the carve-out explicitly: internal
+    when unset. *(completed)*
+  - [x] Amend the internal-defaults block comment so it records the carve-out explicitly: internal
     defaults stay ratios and percentages only, and an absolute floor, where one is needed, comes
-    from the caller's own measured workload and is never invented in this script.
-  - [ ] Extend the header's USAGE block and `print_help` with the three new parameters and the
-    changed default.
-  - [ ] Add a note to the header's EXIT CODES section recording that `76` is structurally disjoint
+    from the caller's own measured workload and is never invented in this script. *(completed)*
+  - [x] Extend the header's USAGE block and `print_help` with the three new parameters and the
+    changed default. *(completed)*
+  - [x] Add a note to the header's EXIT CODES section recording that `76` is structurally disjoint
     from `result` mode's own band (0/20/21/22/23/24/77), so a refusal can never be read as a build
     that failed on its merits -- and stating the refusal's cost plainly: the local build does not
-    start, and nothing routes to rented hardware.
-  - [ ] Extend `tests/test-lake-build-guard.sh`: defer-by-default under simulated pressure (exit
+    start, and nothing routes to rented hardware. *(completed)*
+  - [x] Extend `tests/test-lake-build-guard.sh`: defer-by-default under simulated pressure (exit
     76, no lock acquired, no result record written); `--proceed-on-pressure` restoring
     warn-and-proceed; `--defer-on-pressure` still accepted; the absolute floor firing via both
     flag and env var; the target-peak-plus-buffer arithmetic; the buffer override; and unset
     parameters leaving verdicts unchanged. Use the existing `LAKE_BUILD_GUARD_MEMINFO_PATH` and
-    `LAKE_BUILD_GUARD_PSI_PATH` seams rather than any new mechanism.
-  - [ ] Record the Decision 5 baseline figures and the current machine state into
+    `LAKE_BUILD_GUARD_PSI_PATH` seams rather than any new mechanism. *(completed: added cases
+    37-44; full suite now 62 passing lines)*
+  - [x] Record the Decision 5 baseline figures and the current machine state into
     `records/guard-timing-baseline.md`, re-measuring at HEAD with the same fixture shape so Phase
-    3 compares like against like.
+    3 compares like against like. *(completed: re-measured 39-43 ms over 7 runs, overlapping the
+    plan-time 40-42 ms range, on a comparable machine state)*
 
 - **Timing:** 2.5 hours
 

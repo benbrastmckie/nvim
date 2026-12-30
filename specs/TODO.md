@@ -25,7 +25,7 @@ next_project_number: 942
 
 ### Orchestrator
 
-815 [PLANNED] — Local build safety: make the memory refusal the default and...
+815 [IMPLEMENTING] — Local build safety: make the memory refusal the default and...
 
 ### Git
 
@@ -249,7 +249,7 @@ DONE WHEN. Each part's cases pass in the suites with a stub provider where one a
 ---
 
 ### 815. Local build safety: make the memory refusal the default and reconcile the guard ratio model with a derived absolute floor
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
