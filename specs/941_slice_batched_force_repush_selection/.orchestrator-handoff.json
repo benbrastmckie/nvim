@@ -1,0 +1,29 @@
+{
+  "task_number": 941,
+  "phase": "plan",
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 6,
+  "session_id": "sess_1798617358_166d7f_941",
+  "dispatch_seq": 2,
+  "summary": "Authored a six-phase plan for the push_slice_force grant class and the batched /slice --repush re-push path. Every carried premise was re-validated live at starting commit 873abe990: pg_categorical_excluded confirmed to need no edit, gate 20 measured green at 83598 B against an 83600 B baseline (2 B headroom), test-please-grant.sh green at 96/96, and gates 3 and 5 measured PASS despite the dispatch's lean-staleness note. Two description premises were corrected in the plan: pr-prohibition.md carries no overreaching force sentence (the claim lives in slice.md:1006-1008), and the deploy-freshness report is contradicted by the content-hash gate. The plan validates clean with zero warnings.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/941_slice_batched_force_repush_selection/plans/01_slice-batched-force-repush.md",
+      "summary": "Six-phase plan adding the push_slice_force grant class, a /slice --repush mint, both consume arms, a batched selection surface in STEP 6 item 4, test coverage, corrected prose surfaces, and a redeploy."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research with every carried premise re-validated at plan time; no further research, revision, or division needed.",
+    "evidence": [
+      "validate-artifact.sh: PASS, 0 warnings",
+      "pg_categorical_excluded confirmed to need no edit (read at push-grant-lib.sh:502-525)",
+      "Gate 20 measured green at 83598 B / 83600 B baseline at starting commit 873abe990",
+      "test-please-grant.sh baseline measured at 96 passed / 0 failed",
+      "Gates 3 and 5 (deployed-vs-source drift) measured PASS at the starting commit, contradicting the dispatch's lean-staleness note"
+    ]
+  }
+}

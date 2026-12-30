@@ -25,7 +25,7 @@ next_project_number: 943
 
 ### Git
 
-941 [RESEARCHED] — Give /slice a batched, operator-selected force-with-lease...
+941 [PLANNED] — Give /slice a batched, operator-selected force-with-lease...
   └─ 942 [NOT STARTED] — Give a pushed or open slice a supported route back to a...
 
 ### Cloud Offload
@@ -38,7 +38,7 @@ next_project_number: 943
 
 ### 942. Slice nondeletion locked repair
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #941 (researched)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #941 (planned)
 - **Task Type**: general
 - **Topic**: git
 - **Dependencies**: Task 941
@@ -56,11 +56,12 @@ Settle which of the two routes to take before implementing, cover whichever is c
 ---
 
 ### 941. Slice batched force repush selection
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: general
 - **Topic**: git
 - **Dependencies**: None
 - **Research**: [941_slice_batched_force_repush_selection/reports/01_slice-batched-force-repush.md]
+- **Plan**: [941_slice_batched_force_repush_selection/plans/01_slice-batched-force-repush.md]
 
 **Description**: Give /slice a batched, operator-selected force-with-lease re-push path, so a series whose slices were rebuilt after being pushed can be re-pushed from inside the command on one approval instead of N hand-typed lines. This deliberately revisits a prior ruling, and the implementer must know that before starting: the work that made a typed /slice --pr and /slice --stack perform their own pushes explicitly carved force OUT, stating that the force-with-lease push of a rebuilt, already-pushed slice keeps its own typed line, and its completion criterion required that a force push be refused under the new grant. That carve-out was reasonable when written and is now measurably expensive. Measured live on an eleven-slice series against origin/main: the work ref advanced under the open slices, eight rebuilt in a single /slice invocation, and because agent-system/extensions/git/commands/slice.md STEP 6 item 4 returns every rebuilt-and-already-pushed slice to the operator as its own manual line, the operator had to have a throwaway shell script written and run to perform the eight pushes, with no selection surface and no approval surface anywhere in the command. The cost scales with how far the work ref has moved, which is exactly when a series is least safe to leave half-pushed.
 
