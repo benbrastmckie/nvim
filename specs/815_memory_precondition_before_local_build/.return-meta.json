@@ -1,51 +1,45 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/815_memory_precondition_before_local_build/reports/01_memory-precondition-default-and-floor.md",
-      "summary": "Confirms the guard's current pressure/defer/ratio behavior against live line numbers, traces the task's 20 GiB/peak+10 figures to an external consuming repo's own one-off measurement, and recommends flipping the build-mode defer default (with an explicit opt-out at the one bounding lean call site) while implementing the absolute floor as an opt-in caller-supplied parameter rather than a new hardcoded guard default."
+      "type": "plan",
+      "path": "specs/815_memory_precondition_before_local_build/plans/01_memory-precondition-default-and-floor.md",
+      "summary": "Three-phase plan flipping lake-build-guard.sh's build-mode memory deferral to the default with an explicit opt-out, adding the absolute floor as opt-in caller-supplied parameters, settling three live call sites, and redeploying."
     }
   ],
-  "dispatch_seq": 25,
-  "next_steps": "Run /orchestrate 815 to create an implementation plan",
-  "landing_target": {
-    "resolved": true,
-    "kind": "library-module",
-    "target": "agent-system/extensions/core/scripts/lake-build-guard.sh",
-    "obstruction": null
-  },
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "Three interdependent edit targets (the guard script plus two conditional lean files) with a real ordering constraint -- the new flags/defaults must land in the guard before the lean call site's opt-out and the doc's default-direction correction can be written to match -- plus a large existing test suite to extend and a before/after timing verification step the DONE WHEN criterion requires.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research; both open decisions were resolved this round and the plan's own plan-time measurements closed every residual the report left open.",
     "evidence": [
-      "3 edit-target files, 2 of them conditional on the default-flip decision this round already made",
-      "clear ordering: guard defaults/flags first, then the two dependent files, then test-suite updates, then timing verification",
-      "1600-line existing test suite (test-lake-build-guard.sh) to extend, not write from scratch",
-      "both open decisions (deferral default; ratio-vs-absolute reconciliation) were resolved this round, leaving implementation-shaped work rather than further research"
+      "Both open decisions (deferral default, ratio-vs-absolute reconciliation) resolved and implemented as phased work",
+      "Research report's contention risk retired: tasks 670 and 533 confirmed archived, no live file_scope overlap on any target path",
+      "Report's recommended caller re-census run at plan time, finding a third live caller (lean-comparator-run.sh:545) now in scope",
+      "Gates 3 and 5 measured PASS at starting commit 7d51115c6, grounding the redeploy phase rather than assuming it",
+      "Timing baseline measured at plan time (40-42 ms over seven preflight runs), so the DONE WHEN comparison has a plan-committed reference",
+      "Plan passes validate-artifact.sh in both default and --strict mode with zero warnings"
     ]
   },
+  "research_inputs": [
+    "specs/815_memory_precondition_before_local_build/reports/01_memory-precondition-default-and-floor.md"
+  ],
+  "phase_count": 3,
+  "estimated_hours": 5,
+  "dependency_waves": [[1], [2], [3]],
   "memory_candidates": [
     {
-      "content": "lake-build-guard.sh is this agent-system's shared, cross-repository script (deployed via .claude-extensions.json's source_dir mechanism into multiple consuming repos on potentially different hardware). A task description's absolute figure (e.g. '20 GiB', 'peak + 10 GiB') that traces back to one specific consuming repository's own one-off measurement should never become a new hardcoded DEFAULT inside such a shared script -- it should be implemented as an opt-in, caller-supplied parameter instead, so each consumer supplies its own measured figure. The guard's own standing comment ('never hardcoded byte/GB constants -- ratios and percentages only') is about the guard's own internal defaults, not about forbidding a caller from ever passing an absolute unit.",
+      "content": "A shared source-store script deployed into multiple consuming repositories must never adopt one consuming repository's own measured constant as its own internal default, even when a task description carries that constant as if it were universal. The correct shape is an opt-in, caller-supplied parameter left unset by default, so each consumer derives and supplies its own figure from its own measurements. lake-build-guard.sh's standing 'never hardcoded byte/GB constants -- ratios and percentages only' commitment exists for exactly this reason, and the reconciliation is to amend that commitment at its own site to name the bounded carve-out rather than either eroding it silently or refusing the absolute figure outright. Diagnostic for the pattern: trace the provenance of any round number in a task description before implementing it as a default -- a figure derived from one machine's measured peak is evidence about that machine, not a constant.",
       "category": "PATTERN",
-      "source_artifact": "specs/815_memory_precondition_before_local_build/reports/01_memory-precondition-default-and-floor.md",
+      "source_artifact": "specs/815_memory_precondition_before_local_build/plans/01_memory-precondition-default-and-floor.md",
       "confidence": 0.8,
-      "suggested_keywords": ["shared-script", "source-store", "hardcoded-constant", "lake-build-guard", "cross-repo-default"]
-    },
-    {
-      "content": "No per-target memory 'peak' is recorded for an ordinary local `lake build` anywhere in this codebase. The only live peak_mem_bytes/peak_swap_bytes tracking is in solver-offload-run.sh's rented-hardware runstate (solver extension), which lake-build-guard.sh cannot read from. A task description that assumes a 'recorded peak' exists for local builds is assuming infrastructure that does not exist; treat such a clause as an opt-in parameter a future caller may supply, not as something the guard can derive internally without new instrumentation.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/815_memory_precondition_before_local_build/reports/01_memory-precondition-default-and-floor.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["peak-memory", "lake-build-guard", "solver-offload", "instrumentation-gap"]
+      "suggested_keywords": ["shared-script-defaults", "source-store", "caller-supplied-parameter", "ratios-vs-absolute", "constant-provenance"]
     }
   ],
+  "next_steps": "Run /orchestrate 815 to execute the plan",
   "metadata": {
     "session_id": "sess_1798609508_18bbbc_815",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 7
-  }
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 26
 }

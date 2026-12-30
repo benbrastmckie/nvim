@@ -25,7 +25,7 @@ next_project_number: 942
 
 ### Orchestrator
 
-815 [PLANNING] — Local build safety: make the memory refusal the default and...
+815 [PLANNED] — Local build safety: make the memory refusal the default and...
 
 ### Git
 
@@ -249,11 +249,12 @@ DONE WHEN. Each part's cases pass in the suites with a stub provider where one a
 ---
 
 ### 815. Local build safety: make the memory refusal the default and reconcile the guard ratio model with a derived absolute floor
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
 - **Research**: [815_memory_precondition_before_local_build/reports/01_memory-precondition-default-and-floor.md]
+- **Plan**: [815_memory_precondition_before_local_build/plans/01_memory-precondition-default-and-floor.md]
 
 **Description**: Make a local build's memory refusal the default, and reconcile the guard's ratio-based pressure model with the derived absolute floor this task specifies.
 
