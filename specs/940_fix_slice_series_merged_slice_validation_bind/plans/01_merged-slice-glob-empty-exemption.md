@@ -163,20 +163,20 @@ carries the merged-slice carve-out.
 
 ---
 
-### Phase 3: Redeploy and close [NOT STARTED]
+### Phase 3: Redeploy and close [COMPLETED]
 
 **Goal**: The deployed `.claude/` mirror carries the edits, and the drift gates Phases 1 and 2
 deferred are discharged.
 
 **Tasks**:
-- [ ] Regenerate the deployed tree (`bash .claude/scripts/deploy-headless.sh`, or the extension
-      picker's reload/regenerate entry).
-- [ ] Confirm `diff -q` equality between each edited source file and its deployed mirror
+- [x] Regenerate the deployed tree (`bash .claude/scripts/deploy-headless.sh`, or the extension
+      picker's reload/regenerate entry). *(completed: RESULT=landed_verify_clean)*
+- [x] Confirm `diff -q` equality between each edited source file and its deployed mirror
       (`.claude/scripts/slice-series.sh`, `.claude/scripts/tests/test-slice-series.sh`,
-      `.claude/commands/slice.md`).
-- [ ] Run the scoped touched-path check over the two prior phases' declared paths and record the
+      `.claude/commands/slice.md`). *(completed: all four EQUAL, including repo-level-declarations.md)*
+- [x] Run the scoped touched-path check over the two prior phases' declared paths and record the
       verdict.
-
+ *(completed: 18 suites, 18 passed / 0 failed, 0 owed, exit 0)*
 **Timing**: 0.5 hours
 
 **Depends on**: 1, 2
@@ -194,15 +194,15 @@ deferred are discharged.
 
 ## Testing & Validation
 
-- [ ] Narrow-contrast case: the existing `glob_empty` fixture with the slice durable-recorded
-      `merged` exits 0 where the case above it exits 25.
-- [ ] End-to-end bind regression: `check` exits 0 **and** `build` reports the open slice built,
-      not `waiting`.
-- [ ] The full existing suite still passes at its measured HEAD baseline (reported as 340/0 by
-      research; confirm at HEAD rather than assuming).
-- [ ] The disclosure line appears in both `check` and `build` output for an exempted glob.
-- [ ] A candidate declaring `state: "merged"` with no durable document still refuses 25.
-
+- [x] Narrow-contrast case: the existing `glob_empty` fixture with the slice durable-recorded
+      `merged` exits 0 where the case above it exits 25. *(verified)*
+- [x] End-to-end bind regression: `check` exits 0 **and** `build` reports the open slice built,
+      not `waiting`. *(verified)*
+- [x] The full existing suite still passes at its measured HEAD baseline (reported as 340/0 by
+      research; confirm at HEAD rather than assuming). *(verified: 340/0 confirmed at HEAD before editing; 343/0 after, exactly the three new cases)*
+- [x] The disclosure line appears in both `check` and `build` output for an exempted glob. *(verified)*
+- [x] A candidate declaring `state: "merged"` with no durable document still refuses 25.
+ *(verified: covered by its own suite case)*
 ## Artifacts & Outputs
 
 The edited files each phase declares above, plus the regenerated deployed `.claude/` mirror.

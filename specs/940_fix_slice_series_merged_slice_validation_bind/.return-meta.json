@@ -1,10 +1,126 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 3,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/940_fix_slice_series_merged_slice_validation_bind/summaries/01_merged-slice-glob-empty-exemption-summary.md",
+      "summary": "Durable-keyed merged-slice exemption from the zero-hit glob_empty refusal, its suite coverage, the two corrected prose surfaces, and the redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Closed the three-way slice-series validation bind: a slice the DURABLE series document records as merged is now exempt from ss_check_assignment_and_globs's zero-hit 25 glob_empty refusal, disclosed per glob by an always-printed merged_slice_glob_exempt= line from both check and build. Covered by three new suite cases including an end-to-end regression asserting both that check exits 0 and that build reports the open slice built rather than waiting; slice.md STEP 6 and the D9 subsection plus repo-level-declarations.md's repair-direction corollary were corrected to direct the operator to keep a merged slice declared."
+  },
+  "modified_files": [
+    "agent-system/extensions/git/scripts/slice-series.sh",
+    "agent-system/extensions/git/scripts/tests/test-slice-series.sh",
+    "agent-system/extensions/git/commands/slice.md",
+    "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+    "agent-system/extensions/core/index-entries.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "test-slice-series.sh (and every suite resolving its subject via common_test_resolve_subject in deploy-tree-first mode) exercises the DEPLOYED .claude/ mirror, not the source store, regardless of which path the suite file itself is invoked from. An undeployed source-store edit therefore appears to fail its own new tests. Export CORE_TEST_SUBJECT_MODE=source-store to verify against the edited source; common_test_resolve_subject prints a staleness warning naming this when the source copy is newer, which is easy to miss if the output is grepped for PASS/FAIL only.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/940_fix_slice_series_merged_slice_validation_bind/summaries/01_merged-slice-glob-empty-exemption-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "CORE_TEST_SUBJECT_MODE",
+        "deploy-tree-first",
+        "source-store",
+        "common_test_resolve_subject",
+        "stale-deployed-code",
+        "suite-verification"
+      ]
+    },
+    {
+      "content": "CORE_TEST_SUBJECT_MODE=source-store applied to a whole run-all.sh --only pass propagates into the scratch deploy that test-deploy-orphans.sh (and test-deploy-propagation.sh) perform, whose fast gates then fail at the source-store suite roster lint. Split the covering run instead: those suites without the override, the rest with it. Both pass on their own.",
+      "category": "CONFIG",
+      "source_artifact": "specs/940_fix_slice_series_merged_slice_validation_bind/summaries/01_merged-slice-glob-empty-exemption-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "run-all",
+        "CORE_TEST_SUBJECT_MODE",
+        "test-deploy-orphans",
+        "suite-roster-lint",
+        "scratch-deploy",
+        "split-run"
+      ]
+    },
+    {
+      "content": "When patching a large shell script from a script, drive the edit through a Python pass that asserts each anchor string occurs exactly once and writes the file only after every replacement has matched. A bad anchor then fails loudly with nothing written, instead of silently applying a partial edit -- which is what happened here on the first attempt and cost one retry rather than a corrupted file.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/940_fix_slice_series_merged_slice_validation_bind/summaries/01_merged-slice-glob-empty-exemption-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "anchored-edit",
+        "assert-uniqueness",
+        "atomic-write",
+        "shell-script-patching",
+        "bounded-block-edit"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "slice-series.sh merged-slice glob exemption",
+      "predicate": "decision is",
+      "value": "The exemption from the zero-hit 25 glob_empty refusal keys on the DURABLE series document's recorded state, never the candidate's. ss_check_locked_slice_paths compares a candidate's locked slices on paths and old_path_claims only -- never state -- so a candidate-keyed exemption would be silently erasable by a re-draft that agrees on every locked path while resetting state to proposed, reopening the same bind by a different door.",
+      "ko_type": "decision",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/git/scripts/slice-series.sh (_ss_durable_merged_ids_json)"
+    },
+    {
+      "subject": "slice-series three-way validation bind",
+      "predicate": "finding is",
+      "value": "A paths-mode slice series became unvalidatable in all three available configurations once any slice merged while a still-open slice depended on it: keeping the merged slice declared refused 25 glob_empty (its content had landed, so its globs matched zero paths of the target->work_ref difference); dropping it refused 26 depends_on_unknown (ss_check_depends_on resolves depends_on targets against the candidate's own slices[] only); and editing the dependent's depends_on refused 29 locked_slice_paths (D9 makes depends_on immutable for a pushed/open slice). Measured on a live series, reproduced by a three-configuration probe.",
+      "ko_type": "finding",
+      "confidence": 0.95,
+      "source_loc": "specs/940_fix_slice_series_merged_slice_validation_bind/records/three-way-bind-probe.sh"
+    },
+    {
+      "subject": "remedy selection for the slice-series bind",
+      "predicate": "finding is",
+      "value": "Teaching ss_check_depends_on to treat a durable-merged depends_on target as satisfied makes check pass but leaves build in a silent exit-0 'waiting' stall, because build resolves an unmerged dependency's base commit from the candidate's own slices[]. A check-only remedy is therefore not sufficient here, and any regression test for this class must assert the build half as well as the check half.",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "specs/940_fix_slice_series_merged_slice_validation_bind/records/remedy-b-build-stall-probe.sh"
+    },
+    {
+      "subject": "common_test_resolve_subject deploy-tree-first mode",
+      "predicate": "finding is",
+      "value": "A test suite using deploy-tree-first subject resolution verifies the DEPLOYED .claude/ mirror whatever path the suite file is invoked from, so a pre-redeploy source-store edit appears to fail its own new coverage. CORE_TEST_SUBJECT_MODE=source-store is the sanctioned override; the function emits a staleness warning naming it when the source copy is newer than the deployed one. This corrected the assumption that invoking a suite from the source-store tree is itself enough to test source-store code.",
+      "ko_type": "correction",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/common.sh:441"
+    },
+    {
+      "subject": "slice.md merged-slice guidance",
+      "predicate": "decision is",
+      "value": "STEP 6's instruction was inverted: an operator should KEEP a merged slice declared whenever any still-open slice depends on it, because the exemption now makes that the configuration check admits and a retained merged slice costs nothing (its zero-hit globs are exempt and disclosed rather than refused). The same claim appeared twice in the file -- STEP 6 and the D9 're-derive, never rebase' subsection -- and correcting only one would have left the document self-contradicting.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/commands/slice.md"
+    },
+    {
+      "subject": "declaration accuracy versus zero-hit refusals",
+      "predicate": "insight is",
+      "value": "A zero-hit glob is not always a misdeclaration to repair. Where the declared content has already landed on the target, the declaration is accurate and there is nothing left to narrow -- the correct response is an exemption plus a disclosure line, not a refusal and not a narrowed declaration. repo-level-declarations.md's repair-direction corollary ('a glob_empty refusal is always fixed at the candidate, by narrowing paths') now carries that one state-based carve-out.",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/context/standards/repo-level-declarations.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798598865_79075b",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }
