@@ -40,7 +40,7 @@ for required in "$SUBJECT" "$SRC_SCRIPTS_DIR/task-lock.sh" "$SRC_SCRIPTS_DIR/dep
     exit 1
   fi
 done
-for tool in git jq; do
+for tool in git jq python3 sha256sum; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     echo "ERROR: test-task-landing-verify.sh cannot run -- missing required tool: $tool" >&2
     exit 1
@@ -383,6 +383,198 @@ p2="$(jq -c '.landing_proofs[] | select(.task_number == 2)' "$(record_of "$d")")
 [ "$(jq -r '.v4.disposition' <<<"$p2")" = "blob_equality" ] \
   && common_test_pass "an undiverged task's proof still records plain blob_equality" \
   || common_test_fail "an undiverged task's proof still records plain blob_equality" "  got $(jq -c '.v4' <<<"$p2")"
+
+# =====================================================================
+# V4 pinned anchor: a path the task pinned by {commit, path, content_sha256} in its own specs/
+# tree, wholesale-replaced by a later commit. The tip copy is gone; the pinned commit still
+# retrieves the exact bytes and still hashes to the recorded digest, so the task's work is
+# represented on the branch and V4 forgives the divergence -- and does NOT forgive it when the
+# recorded digest no longer verifies.
+
+# mkpinned <mode: verifying|wrong_hash> -- a scratch repository in which fixture task 1 commits
+# src/pinned.txt, records a manifest pinning it under its own specs/001_alpha/ tree (a separate,
+# state-territory-only commit, exactly as a real snapshot writer does: the artifact is committed
+# first, so its SHA exists before the manifest naming it can be written), and a later foreign
+# commit replaces the artifact wholesale. `wrong_hash` records a digest that does not match the
+# pinned bytes. Echoes the repository root.
+mkpinned() {
+  local mode="$1" d pin_sha pin_hash
+  d="$(mkrepo)"
+  printf 'theorem one : True\ntheorem two : True\n' > "$d/src/pinned.txt"
+  commit "$d" "task 1 phase 1: snapshot the pinned artifact" src/pinned.txt
+  pin_sha="$(git -C "$d" rev-parse HEAD)"
+  pin_hash="$(sha256sum "$d/src/pinned.txt" | awk '{print $1}')"
+  [ "$mode" = "wrong_hash" ] && pin_hash="0000000000000000000000000000000000000000000000000000000000000000"
+  mkdir -p "$d/specs/001_alpha/challenge"
+  jq -n --arg c "$pin_sha" --arg p "src/pinned.txt" --arg h "$pin_hash" \
+    '{schema_version: 1, task_number: 1, challenge_module: "Pinned", challenge_path: $p,
+      commit: $c, content_sha256: $h, theorem_names: ["one", "two"]}' \
+    > "$d/specs/001_alpha/challenge/manifest.json"
+  commit "$d" "task 1 phase 1: record the pin manifest" specs/001_alpha/challenge/manifest.json
+  printf 'wholly different content\n' > "$d/src/pinned.txt"
+  commit "$d" "core: a later writer replaces the artifact wholesale" src/pinned.txt
+  echo "$d"
+}
+
+echo ""
+echo "--- positive V4: a wholesale-replaced path whose recorded pin still verifies ---"
+d="$(mkpinned verifying)"
+foreign="$(git -C "$d" rev-parse --short HEAD)"
+verify "$d" 1
+expect_rc "a wholesale-replaced path whose pin still verifies passes" 0
+expect_out "the pass names the exemption rather than a plain pass" "LANDING-EXEMPT"
+expect_out "the pass names the path" "src/pinned.txt"
+expect_out "the pass names the offending commit" "$foreign core: a later writer replaces"
+p1="$(jq -c '.landing_proofs[] | select(.task_number == 1)' "$(record_of "$d")")"
+[ "$(jq -r '.v4.disposition' <<<"$p1")" = "pinned_anchor" ] \
+  && common_test_pass "the proof records the pinned_anchor disposition" \
+  || common_test_fail "the proof records the pinned_anchor disposition" "  got $(jq -c '.v4' <<<"$p1")"
+[ "$(jq -r '.v4.path_dispositions["src/pinned.txt"]' <<<"$p1")" = "pinned_anchor" ] \
+  && common_test_pass "the proof names the disposition the diverged path itself took" \
+  || common_test_fail "the proof names the disposition the diverged path itself took" "  got $(jq -c '.v4.path_dispositions' <<<"$p1")"
+
+echo ""
+echo "--- negative V4: the same replacement with a pin whose recorded digest is wrong ---"
+d="$(mkpinned wrong_hash)"
+weaken "$d" V4
+verify "$d" 1 --check
+expect_rc "OBSERVED-FAILING: with V4 disabled the unverifiable pin is not refused" 0
+restore "$d"
+before="$(snapshot "$d")"
+verify "$d" 1
+expect_rc "a pin whose recorded digest no longer verifies still refuses with the V4 exit code" 12
+expect_out "the refusal names the path no disposition covers" "no V4 disposition covers: src/pinned.txt"
+[ "$(snapshot "$d")" = "$before" ] \
+  && common_test_pass "the unverifiable-pin refusal leaves every ref and the batch record byte-identical" \
+  || common_test_fail "the unverifiable-pin refusal leaves every ref and the batch record byte-identical"
+
+# =====================================================================
+# V4 generated path: a declared, generator-owned JSON artifact that a later commit legitimately
+# regenerates. The artifact is ONE line longer than this machine's per-argv limit, which is what
+# made the line-survival exemption mechanically unevaluable before the repair below.
+
+# mkgen <mode: survived|dropped> -- a scratch repository in which fixture task 1 commits a
+# single-line JSON certificate, which a later foreign commit regenerates: `survived` moves
+# exactly one leaf VALUE (the certificate's own self-digest) and drops no leaf pointer;
+# `dropped` additionally removes one leaf pointer. No declaration is written here -- each case
+# below writes or withholds it. Echoes the repository root.
+mkgen() {
+  local mode="$1" d
+  d="$(mkrepo)"
+  mkdir -p "$d/gen"
+  python3 -I -c 'import json, sys
+entries = {"k%05d" % i: {"status": "certified", "digest": "d%05d" % i} for i in range(4000)}
+sys.stdout.write(json.dumps({"identity": "sha256:aaaa", "entries": entries},
+                            separators=(",", ":")) + "\n")' > "$d/gen/book.cert.json"
+  commit "$d" "task 1 phase 1: certify the library" gen/book.cert.json
+  python3 -I -c 'import json, sys
+path, mode = sys.argv[1], sys.argv[2]
+with open(path, encoding="utf-8") as f:
+    obj = json.load(f)
+obj["identity"] = "sha256:bbbb"
+if mode == "dropped":
+    del obj["entries"]["k00007"]
+with open(path, "w", encoding="utf-8") as f:
+    f.write(json.dumps(obj, separators=(",", ":")) + "\n")' "$d/gen/book.cert.json" "$mode"
+  commit "$d" "core: library-wide recertification" gen/book.cert.json
+  echo "$d"
+}
+
+# declare_generator_owned <root> <glob> -- the repository's own generator_owned_paths
+# declaration, at the project root outside .claude/** (where the loader round-trips it).
+declare_generator_owned() {
+  jq -n --arg g "$2" '{version: "1.0.0", extensions: {}, generator_owned_paths: [$g]}' \
+    > "$1/.claude-extensions.json"
+}
+
+echo ""
+echo "--- positive V4: a declared generated artifact whose leaf pointers all survive ---"
+d="$(mkgen survived)"
+cert_bytes="$(wc -c < "$d/gen/book.cert.json")"
+cert_lines="$(wc -l < "$d/gen/book.cert.json")"
+[ "$cert_lines" = "1" ] \
+  && common_test_pass "the certificate fixture is a single line" \
+  || common_test_fail "the certificate fixture is a single line" "  got $cert_lines lines"
+# THRESHOLD CONFIRMED, NOT INHERITED: the limit is measured here, against this fixture's own
+# line, rather than hard-coded. A machine whose per-argv limit exceeds the fixture would make
+# the long-line half of this case prove nothing, so it is asserted rather than assumed.
+cert_line="$(cat "$d/gen/book.cert.json")"
+if grep -qxF -- "$cert_line" <<<"$cert_line" 2>/dev/null; then
+  common_test_fail "the certificate's single line exceeds this machine's per-argv limit" \
+    "  ${cert_bytes} bytes still fit in one argv element; the fixture no longer exercises the repair"
+else
+  common_test_pass "the certificate's single line exceeds this machine's per-argv limit (${cert_bytes} bytes)"
+fi
+unset cert_line
+declare_generator_owned "$d" 'gen/*.cert.json'
+verify "$d" 1
+expect_rc "a declared generated artifact whose leaf pointers survive passes" 0
+expect_out "the pass names the exemption rather than a plain pass" "LANDING-EXEMPT"
+expect_out "the pass names the regenerating commit" "core: library-wide recertification"
+p1="$(jq -c '.landing_proofs[] | select(.task_number == 1)' "$(record_of "$d")")"
+[ "$(jq -r '.v4.disposition' <<<"$p1")" = "generated_path" ] \
+  && common_test_pass "the proof records the generated_path disposition" \
+  || common_test_fail "the proof records the generated_path disposition" "  got $(jq -c '.v4' <<<"$p1")"
+[ "$(jq -r '.v4.path_dispositions["gen/book.cert.json"]' <<<"$p1")" = "generated_path" ] \
+  && common_test_pass "the proof names the generated path's own disposition" \
+  || common_test_fail "the proof names the generated path's own disposition" "  got $(jq -c '.v4.path_dispositions' <<<"$p1")"
+
+echo ""
+echo "--- negative V4: the same regeneration with no declaration ---"
+d="$(mkgen survived)"
+weaken "$d" V4
+verify "$d" 1 --check
+expect_rc "OBSERVED-FAILING: with V4 disabled the undeclared regeneration is not refused" 0
+restore "$d"
+verify "$d" 1
+expect_rc "a regenerated path the repository never declared still refuses with the V4 exit code" 12
+expect_out "the refusal names the undeclared path" "no V4 disposition covers: gen/book.cert.json"
+[ ! -f "$d/.claude-extensions.json" ] \
+  && common_test_pass "the case really ran with no declaration present" \
+  || common_test_fail "the case really ran with no declaration present"
+
+echo ""
+echo "--- negative V4: a declared regeneration that drops one leaf pointer ---"
+d="$(mkgen dropped)"
+declare_generator_owned "$d" 'gen/*.cert.json'
+weaken "$d" V4
+verify "$d" 1 --check
+expect_rc "OBSERVED-FAILING: with V4 disabled the dropped leaf pointer is not refused" 0
+restore "$d"
+verify "$d" 1
+expect_rc "a declared regeneration that drops a leaf pointer still refuses with the V4 exit code" 12
+expect_out "the refusal names the path whose structure did not survive" "no V4 disposition covers: gen/book.cert.json"
+
+echo ""
+echo "--- positive V4: a line longer than the per-argv limit that survives verbatim ---"
+# The argv repair's own regression guard, independent of either new disposition: the task's added
+# line is longer than one argv element, and it IS still present at the tip, so the line-survival
+# exemption must apply. Before the repair, the containment test died with "Argument list too
+# long" and its nonzero status was read as "not intact", refusing a path that had lost nothing.
+d="$(mkrepo)"
+python3 -I -c 'import sys; sys.stdout.write("x" * 200000 + "\n")' > "$d/src/long.txt"
+commit "$d" "task 1 phase 1: a single line longer than one argv element" src/long.txt
+printf 'appended by another writer\n' >> "$d/src/long.txt"
+commit "$d" "core: append a line below the long one" src/long.txt
+verify "$d" 1
+expect_rc "a long line still present at the tip passes by the line-survival exemption" 0
+p1="$(jq -c '.landing_proofs[] | select(.task_number == 1)' "$(record_of "$d")")"
+[ "$(jq -r '.v4.disposition' <<<"$p1")" = "exemption" ] \
+  && common_test_pass "the long-line pass is the plain line-survival exemption, not a new disposition" \
+  || common_test_fail "the long-line pass is the plain line-survival exemption, not a new disposition" "  got $(jq -c '.v4' <<<"$p1")"
+if grep -qF 'Argument list too long' "$OUT"; then
+  common_test_fail "no containment check passes blob content as an argv element" "  $(tr '\n' ' ' < "$OUT")"
+else
+  common_test_pass "no containment check passes blob content as an argv element"
+fi
+d2="$(mkrepo)"
+python3 -I -c 'import sys; sys.stdout.write("x" * 200000 + "\n")' > "$d2/src/long.txt"
+commit "$d2" "task 1 phase 1: a single line longer than one argv element" src/long.txt
+python3 -I -c 'import sys; sys.stdout.write("y" * 200000 + "\n")' > "$d2/src/long.txt"
+commit "$d2" "core: replace the long line wholesale" src/long.txt
+verify "$d2" 1
+expect_rc "a long line REPLACED at the tip still refuses -- the repair forgives nothing" 12
+unset d2
 
 # =====================================================================
 echo ""

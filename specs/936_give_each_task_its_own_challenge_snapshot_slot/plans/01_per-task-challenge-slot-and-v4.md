@@ -160,16 +160,16 @@ detect real loss — and stops dying on a long line.
       proof's `v4` field as `pinned_anchor` or `generated_path`, alongside the existing
       `blob_equality` and `exemption` values, and extend the V4 contract prose at
       `task-landing-verify.sh:58-68` to describe both new dispositions. *(completed: per-path dispositions plus a `path_dispositions` proof field)*
-- [ ] Add the pinned-anchor fixtures to `test-task-landing-verify.sh` (R6): a task commits a file
+- [x] Add the pinned-anchor fixtures to `test-task-landing-verify.sh` (R6): a task commits a file
       and records a `{commit, <path>, content_sha256}` manifest under its own `specs/` dir, a later
       commit replaces the file wholesale -> passes with `jq -r '.v4.disposition'` equal to
-      `pinned_anchor`; a negative twin whose recorded hash is wrong -> still refuses 12.
-- [ ] Add the regenerated-artifact fixtures: a single-line JSON file whose one line exceeds 131,072
+      `pinned_anchor`; a negative twin whose recorded hash is wrong -> still refuses 12. *(completed: positive plus wrong-digest negative twin)*
+- [x] Add the regenerated-artifact fixtures: a single-line JSON file whose one line exceeds 131,072
       bytes, diverged by a later commit touching only declared `generator_owned_paths`, every leaf
       pointer preserved -> passes with disposition `generated_path`; twin (i) with the declaration
-      absent -> refuses 12; twin (ii) with one leaf pointer dropped -> refuses 12.
-- [ ] Leave the existing `core: hand edit` over `src/a.txt` negative case byte-for-byte unchanged
-      as the detection regression guard, and assert in the phase close that it still refuses 12.
+      absent -> refuses 12; twin (ii) with one leaf pointer dropped -> refuses 12. *(completed: positive plus both negative twins, plus a dedicated argv-repair regression case)*
+- [x] Leave the existing `core: hand edit` over `src/a.txt` negative case byte-for-byte unchanged
+      as the detection regression guard, and assert in the phase close that it still refuses 12. *(completed: byte-for-byte unchanged and still refusing 12)*
 
 **Timing**: 3.5 hours
 
