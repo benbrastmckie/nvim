@@ -1,7 +1,7 @@
 # Implementation Plan: Task #940
 
 - **Task**: 940 - Fix the slice-series merged-slice validation bind
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/940_fix_slice_series_merged_slice_validation_bind/reports/01_merged-slice-validation-bind.md
@@ -58,37 +58,37 @@ any remedy-B change to `ss_check_depends_on`, `build`'s `dstate` filter, or `sta
 Phases 1 and 2 own disjoint files and carry no ordering edge between them; they may run in
 parallel.
 
-### Phase 1: Durable-keyed merged-slice exemption and its coverage [NOT STARTED]
+### Phase 1: Durable-keyed merged-slice exemption and its coverage [COMPLETED]
 
 **Goal**: `check` stops refusing 25 for a durable-merged slice whose globs match zero paths, with
 the exemption disclosed and covered by two tests.
 
 **Tasks**:
-- [ ] Factor `ss_check_locked_slice_paths`'s durable-path derivation (`:1600-1606`) into a small
-      shared helper in the same file; re-point that function at it (no behavior change).
-- [ ] Extend the glob-table `jq` pass in `ss_check_assignment_and_globs` to emit a third `kind`
+- [x] Factor `ss_check_locked_slice_paths`'s durable-path derivation (`:1600-1606`) into a small
+      shared helper in the same file; re-point that function at it (no behavior change). *(completed: `_ss_durable_doc`)*
+- [x] Extend the glob-table `jq` pass in `ss_check_assignment_and_globs` to emit a third `kind`
       value for a slice the **durable document** records as `merged`, resolved through that
-      helper. Candidate `state` is never the source.
-- [ ] Treat the new `kind` as an ordinary slice owner in the assignment/partition logic feeding
-      refusals 23 and 24; discriminate only in the zero-hit loop at `:1428-1443`.
-- [ ] Skip the `25 glob_empty` refusal for that `kind`, accumulating a disclosure entry instead,
-      in the shape `SS_NOTLAND_DEGRADED` uses.
-- [ ] Print one line per exempted zero-hit glob from an always-called printer alongside
-      `ss_print_degraded_notes`, reached from both `ss_cmd_check` and `ss_cmd_build`.
-- [ ] Update the `25 glob_empty` entry in the exit-code table (`:569-574`) to name the
+      helper. Candidate `state` is never the source. *(completed: `slice_merged`, via `_ss_durable_merged_ids_json` passed as `--argjson merged`)*
+- [x] Treat the new `kind` as an ordinary slice owner in the assignment/partition logic feeding
+      refusals 23 and 24; discriminate only in the zero-hit loop at `:1428-1443`. *(completed)*
+- [x] Skip the `25 glob_empty` refusal for that `kind`, accumulating a disclosure entry instead,
+      in the shape `SS_NOTLAND_DEGRADED` uses. *(completed: `SS_MERGED_GLOB_EXEMPT`)*
+- [x] Print one line per exempted zero-hit glob from an always-called printer alongside
+      `ss_print_degraded_notes`, reached from both `ss_cmd_check` and `ss_cmd_build`. *(completed: `ss_print_merged_exempt_notes`, `merged_slice_glob_exempt=` line)*
+- [x] Update the `25 glob_empty` entry in the exit-code table (`:569-574`) to name the
       merged-slice exemption beside the existing `old_path_claims` exemption, and extend
-      `ss_check_assignment_and_globs`'s doc comment.
-- [ ] Add the narrow-contrast test beside the existing `glob_empty` case
+      `ss_check_assignment_and_globs`'s doc comment. *(completed)*
+- [x] Add the narrow-contrast test beside the existing `glob_empty` case
       (`test-slice-series.sh:369-375`): same fixture, `.slices[0].state = "merged"` plus a durable
       document at `specs/.orchestration/slices/<series_id>.json` recording it merged; assert exit
-      0 where the case above it asserts 25.
-- [ ] Add the end-to-end bind regression: a fixture repo with slice A's content already in the
+      0 where the case above it asserts 25. *(completed: plus a fail-closed case -- a candidate claiming merged with no durable document still refuses 25)*
+- [x] Add the end-to-end bind regression: a fixture repo with slice A's content already in the
       base/target commit and slice B's only in the work commit, durable document declaring A
       merged and B open with `depends_on: ["A"]`. Assert `check` exits 0 **and** `build` reports
       the open slice built rather than `waiting`. The build half is what fails remedy B; it is not
       optional. Adapt `records/three-way-bind-probe.sh` — the suite's own `make_repo`/`base_doc`
       helpers cannot produce this shape, since both put every slice's content in the work commit.
-
+ *(completed: `make_bind_repo`/`bind_doc` helpers; both halves asserted)*
 **Timing**: 1.5 hours
 
 **Depends on**: none

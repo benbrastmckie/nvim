@@ -1,31 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/940_fix_slice_series_merged_slice_validation_bind/plans/01_merged-slice-glob-empty-exemption.md",
-      "summary": "Three-phase light-tier plan: durable-keyed merged-slice exemption from glob_empty plus two test cases, two prose corrections, redeploy and close."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a mechanically-verified research report that already settled the remedy choice, the single edit site, and the keying decision; no further research, revision, or division needed.",
-    "evidence": [
-      "Research reproduced the 25/26/29 bind exit-for-exit and measured remedy B's silent exit-0 build stall, eliminating the second of the task's two offered remedies",
-      "All four correction targets confirmed present on disk at authoring time (slice.md:822, repo-level-declarations.md:778-787, slice-series.sh:569-574, test-slice-series.sh:369-375)",
-      "Both non-final phases' Tier Justification suite lists measured by one suite_selection_select call over each phase's whole declared Files to modify set; validate-artifact.sh reports PASS with only the light-tier size WARN"
-    ]
-  },
-  "next_steps": "Run /orchestrate 940 to execute the plan",
-  "phase_count": 3,
-  "estimated_hours": 2.5,
-  "dependency_waves": 2,
-  "memory_candidates": [],
+  "status": "in_progress",
+  "dispatch_seq": 3,
   "metadata": {
-    "session_id": "sess_1798598865_79075b_940",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 2
+    "session_id": "sess_1798598865_79075b",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

@@ -30,7 +30,7 @@ next_project_number: 941
 
 ### Git
 
-940 [PLANNED] — Fix the three-way validation bind in...
+940 [IMPLEMENTING] — Fix the three-way validation bind in...
 
 ### Cloud Offload
 
@@ -45,7 +45,7 @@ next_project_number: 941
 ## Tasks
 
 ### 940. Fix slice series merged slice validation bind
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: general
 - **Topic**: git
 - **Dependencies**: None

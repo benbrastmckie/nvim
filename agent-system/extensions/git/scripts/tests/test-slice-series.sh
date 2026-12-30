@@ -196,6 +196,57 @@ base_doc() {
 EOF
 }
 
+# make_bind_repo -- the three-way-bind fixture: a sandbox whose TARGET branch ALREADY carries
+# sliceA's content (the merged slice -- its content has landed, so the target->work_ref
+# difference legitimately excludes every path sliceA declares) and whose work branch adds only
+# sliceB's content on top. make_repo above cannot produce this shape: it puts every slice's
+# content in the work commit, which is precisely why the bind this fixture reproduces was
+# invisible to this suite before. Same branch names and same sliceA/sliceB path layout as
+# make_repo, so the two fixtures read alike; the only difference is which commit sliceA's
+# content sits in.
+make_bind_repo() {
+  local d
+  d="$(mktemp -d -p "$WORKDIR")"
+  git init -q -b "$BRANCH_TARGET" "$d"
+  git -C "$d" config user.email "test@example.com"
+  git -C "$d" config user.name "Test Suite"
+  install_scripts "$d"
+  echo base >"$d/README.md"
+  mkdir -p "$d/sliceA"
+  echo one >"$d/sliceA/f1.txt"
+  git -C "$d" add README.md sliceA >/dev/null 2>&1
+  git -C "$d" commit -q -m base >/dev/null 2>&1
+  git -C "$d" branch "$BRANCH_WORK"
+  git -C "$d" checkout -q "$BRANCH_WORK"
+  mkdir -p "$d/sliceB"
+  echo one >"$d/sliceB/f1.txt"
+  git -C "$d" add sliceB >/dev/null 2>&1
+  git -C "$d" commit -q -m work >/dev/null 2>&1
+  git -C "$d" checkout -q "$BRANCH_TARGET"
+  printf '%s' "$d"
+}
+
+# bind_doc <repo> -- make_bind_repo's series document, in the state the live series was observed
+# in: sliceA merged (carrying the ref/commit/request_url a really-merged slice has) and sliceB
+# open, depending on it. The caller writes this to the DURABLE path too, because the merged-slice
+# glob exemption keys on the durable document rather than on the candidate.
+bind_doc() {
+  local d="$1"
+  cat <<EOF
+{
+  "series_id": "s1",
+  "target": {"remote": "", "branch": "${BRANCH_TARGET}", "commit": ""},
+  "work_ref": {"name": "${BRANCH_WORK}", "commit": ""},
+  "bar": {"lines": 1500, "files": 30, "source": "default"},
+  "not_landing": [],
+  "slices": [
+    {"id": "sliceA", "title": "A", "paths": ["sliceA/*"], "depends_on": [], "over_bar_reason": "", "state": "merged", "ref": "refs/heads/slice/s1/sliceA", "commit": "$(git -C "$d" rev-parse "$BRANCH_TARGET")", "request_url": "https://example.invalid/pull/1"},
+    {"id": "sliceB", "title": "B", "paths": ["sliceB/*"], "depends_on": ["sliceA"], "over_bar_reason": "", "state": "open", "ref": "refs/heads/slice/s1/sliceB", "request_url": "https://example.invalid/pull/2"}
+  ]
+}
+EOF
+}
+
 # install_milestone_fixture <repo> -- seeds <repo>/specs/state.json with one roadmap_milestones
 # entry (id "bodytest") carrying a distinctive title, aim, and gate, plus two declared members
 # in batches[].task_ids order (501, 502); seeds active_projects with member 501's title only, and
@@ -372,6 +423,40 @@ repo="$(make_repo)"
 doc="$(base_doc | jq '.slices[0].paths = ["sliceA/*", "nowhere/*"]')"
 run_ss_stdin "$repo" "$doc" check
 assert_refusal "a declared glob matching zero difference paths refuses with glob_empty, exit 25" 25 glob_empty
+rm -rf "$repo"
+
+# =====================================================================
+# Merged-slice exemption from glob_empty (25) -- the narrow contrast with the case directly
+# above. Identical fixture, identical candidate (sliceA declaring a "nowhere/*" glob matching
+# zero difference paths), differing in one thing only: a DURABLE series document records sliceA
+# as merged. A merged slice's content has already landed on the target, so the target->work_ref
+# difference excludes the paths it declares and zero matches is the accurate reading of an
+# accurate declaration, not a misdeclaration to repair.
+#
+# The CANDIDATE here still declares sliceA "proposed" (base_doc's default), so a pass is
+# attributable to the durable document alone. That asymmetry is the point, not an oversight:
+# ss_check_locked_slice_paths compares a candidate's locked slices against the durable document
+# on paths and old_path_claims only -- never state -- so a candidate-keyed exemption would be
+# silently erasable by a re-draft that agrees on every path while resetting state to proposed.
+# =====================================================================
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[0].paths = ["sliceA/*", "nowhere/*"]')"
+mkdir -p "$repo/specs/.orchestration/slices"
+printf '%s' "$doc" | jq '.slices[0].state = "merged"' >"$repo/specs/.orchestration/slices/s1.json"
+run_ss_stdin "$repo" "$doc" check
+if [ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -q 'merged_slice_glob_exempt=nowhere/\*'; then
+  common_test_pass "a zero-hit glob of a slice the durable document records as merged is exempt from glob_empty and disclosed, exit 0"
+else
+  common_test_fail "merged-slice glob_empty exemption" "expected exit 0 with a merged_slice_glob_exempt= line for nowhere/*, got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# The exemption fails CLOSED: a candidate that merely CLAIMS merged, with no durable document to
+# corroborate it, is exempt from nothing. An untracked series has no legitimately merged slice.
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[0].paths = ["sliceA/*", "nowhere/*"] | .slices[0].state = "merged"')"
+run_ss_stdin "$repo" "$doc" check
+assert_refusal "a candidate declaring state merged with no durable document to corroborate it still refuses with glob_empty, exit 25" 25 glob_empty
 rm -rf "$repo"
 
 # =====================================================================
@@ -920,6 +1005,40 @@ else
   common_test_fail "one-slice build" "exit=${LAST_CODE} out=${LAST_OUT}"
 fi
 assert_untouched "$repo" "one-slice build leaves HEAD, the shared index, and the working tree unchanged"
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# End-to-end three-way-bind regression: a series whose merged slice is depended on by a
+# still-open one. Before the merged-slice exemption, no configuration of this series could be
+# validated at all -- keeping the merged slice declared refused glob_empty (25), because its
+# content had already landed and its globs matched zero paths of the difference; dropping it
+# refused depends_on_unknown (26), because ss_check_depends_on resolves depends_on targets
+# against the candidate's own slices[] only; and editing the open slice's depends_on to drop the
+# dangling id refused locked_slice_paths (29), because D9 makes depends_on immutable for a
+# pushed/open slice. The open slice could therefore never be rebuilt, re-pushed, or re-opened.
+#
+# BOTH halves are asserted, and the build half is not optional: a remedy keyed on
+# ss_check_depends_on instead of this one passes `check` here while leaving `build` in a silent
+# exit-0 `waiting` stall, which this case is what distinguishes.
+# -----------------------------------------------------------------------
+repo="$(make_bind_repo)"
+mkdir -p "$repo/specs/.orchestration/slices"
+bind_doc "$repo" >"$repo/specs/.orchestration/slices/s1.json"
+run_ss "$repo" check specs/.orchestration/slices/s1.json
+bind_check_code="$LAST_CODE"
+bind_check_out="$LAST_OUT"
+cp "$repo/specs/.orchestration/slices/s1.json" "$repo/candidate.json"
+run_ss "$repo" build candidate.json
+if [ "$bind_check_code" -eq 0 ] \
+  && printf '%s' "$bind_check_out" | grep -q 'merged_slice_glob_exempt=sliceA/\*' \
+  && [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^SLICE sliceA already merged; skipped' \
+  && printf '%s' "$LAST_OUT" | grep -q '^SLICE sliceB built commit=' \
+  && ! printf '%s' "$LAST_OUT" | grep -q 'SLICE sliceB waiting'; then
+  common_test_pass "a series whose merged slice is depended on by a still-open one validates and rebuilds the open slice: check exits 0, build reports it built rather than waiting"
+else
+  common_test_fail "three-way-bind end-to-end regression" "check exit=${bind_check_code} out=${bind_check_out} || build exit=${LAST_CODE} out=${LAST_OUT}"
+fi
 rm -rf "$repo"
 
 # -----------------------------------------------------------------------

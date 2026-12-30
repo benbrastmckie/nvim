@@ -571,7 +571,14 @@
 #                                   a reported no-op; see the not_landing_degraded= line below.)
 #                                   A slice's `old_path_claims` entries are NEVER checked here --
 #                                   see the slices schema key's own doc comment above for why
-#                                   that exemption is the field's entire purpose.
+#                                   that exemption is the field's entire purpose. A SLICE glob
+#                                   whose owning slice the DURABLE series document records as
+#                                   `merged` is exempt too, on its own separate ground: that
+#                                   slice's content has already landed on the target, so the
+#                                   difference excludes its paths and zero matches is the
+#                                   accurate reading of an accurate declaration. That exemption
+#                                   is disclosed per glob by the merged_slice_glob_exempt= line
+#                                   (ss_print_merged_exempt_notes), never applied silently.
 #  26   depends_on_unknown          a depends_on entry names a slice id that is not declared
 #  27   depends_on_cycle            the depends_on edge set contains a cycle
 #  28   over_bar_no_reason         RETAINED, EMITTED BY NOTHING. A slice over the bar with no
@@ -1323,10 +1330,69 @@ _ss_path_matches_glob() {
   [[ "$1" == $_pat ]]
 }
 
+# _ss_durable_doc -- prints the durable series document's bytes on stdout for the CANDIDATE's
+# own series_id (never the candidate's own input path), returning non-zero when there is no
+# usable durable document. Factored out of ss_check_locked_slice_paths, which is still its
+# primary caller and whose behavior is unchanged by the extraction; the second caller is
+# _ss_durable_merged_ids_json below. Every unavailability -- no series_id, no file at the
+# derived path, an unreadable file, an empty file -- is reported as a plain non-zero return
+# with no output, so each caller decides what absence means for itself. Deliberately does NOT
+# validate that the bytes parse as JSON: ss_check_locked_slice_paths has always tolerated a
+# malformed durable document by way of its own `2>/dev/null` jq guards, and adding a parse
+# gate here would change that function's behavior, which the extraction must not do.
+_ss_durable_doc() {
+  local series_id durable_path durable_doc
+  series_id="$(printf '%s' "$SS_DOC" | jq -r '.series_id // ""')"
+  [ -n "$series_id" ] || return 1
+  durable_path="specs/.orchestration/slices/${series_id}.json"
+  [ -f "$durable_path" ] || return 1
+  durable_doc="$(cat "$durable_path" 2>/dev/null)" || return 1
+  [ -n "$durable_doc" ] || return 1
+  printf '%s' "$durable_doc"
+}
+
+# _ss_durable_merged_ids_json -- prints a JSON array of the slice ids the DURABLE series
+# document records as `merged`, or `[]` when there is no durable document, it does not parse,
+# or it declares no merged slice. The durable document is the source on purpose: the candidate
+# under validation is not. ss_check_locked_slice_paths compares a candidate's locked slices
+# against the durable document on `paths` and `old_path_claims` only -- never `state` -- so a
+# re-drafted candidate can agree on every locked path while resetting `state` to `proposed`
+# and still pass `check`. Keying the merged-slice glob exemption below on candidate `state`
+# would therefore let that same re-draft silently lose the exemption and reopen the very bind
+# the exemption exists to close, by a different door. Fails CLOSED in every degraded case (an
+# empty array means no slice is exempt and the ordinary glob_empty refusal stands), matching
+# the guard style ss_check_locked_slice_paths already uses: a series with no durable write has
+# no legitimately merged slice to exempt.
+_ss_durable_merged_ids_json() {
+  local durable_doc merged
+  durable_doc="$(_ss_durable_doc)" || { printf '[]'; return 0; }
+  merged="$(printf '%s' "$durable_doc" | jq -c '[.slices[]? | select(.state == "merged") | .id]' 2>/dev/null)" || merged=""
+  [ -n "$merged" ] || merged="[]"
+  printf '%s' "$merged"
+}
+
 # ss_check_assignment_and_globs -- validates (b) and (c) together: every difference path is in
 # exactly one slice's paths or matched by not_landing, and no declared glob (a slice's own, or
 # not_landing) matches zero difference paths. Sets SS_ASSIGNED / SS_UNASSIGNED / SS_TWO /
 # SS_NOTLAND / SS_DIFF_TOTAL on success; refuses (23, 24, 25) otherwise.
+#
+# MERGED-SLICE EXEMPTION: a slice the DURABLE series document records as `merged` is exempt
+# from the zero-hit glob_empty (25) refusal alone. Its content has already landed on the
+# target, so the target->work_ref difference this function enumerates legitimately excludes
+# its paths -- the declaration is accurate and there is simply nothing left for it to match.
+# Without the exemption such a series is unvalidatable in all three available configurations:
+# keeping the merged slice declared refuses 25 here; dropping it refuses depends_on_unknown
+# (26) from ss_check_depends_on, which resolves depends_on targets against the candidate's own
+# slices[] only; and editing the dependent slice's depends_on to drop the now-dangling id
+# refuses locked_slice_paths (29), since D9 makes depends_on immutable for a pushed/open slice
+# and its narrow allowance covers deletion-shaped `paths` additions only. KEEPING the merged
+# slice declared is therefore the passing configuration, and the exemption is what makes it
+# one. The exemption is narrow by construction: such a slice is an ordinary slice owner
+# everywhere else in this function (it still claims its paths for the path_unassigned (23) and
+# path_in_two_slices (24) partition, so a path it claims is neither unassigned nor free for a
+# second slice to claim), and only the zero-hit branch discriminates on it. Each exempted glob
+# is recorded into SS_MERGED_GLOB_EXEMPT and disclosed by ss_print_merged_exempt_notes, never
+# silently skipped.
 SS_ASSIGNED=0
 SS_UNASSIGNED=0
 SS_TWO=0
@@ -1342,6 +1408,12 @@ SS_STANDING_HITS=0
 # path"). Populated here, printed by ss_print_degraded_notes. A slice's own glob matching zero
 # difference paths is unaffected by this array -- it still refuses with glob_empty (25).
 SS_NOTLAND_DEGRADED=()
+# SS_MERGED_GLOB_EXEMPT -- one entry per SLICE glob matching zero difference paths this
+# invocation whose owning slice the DURABLE series document records as `merged`, formatted
+# "<slice_id>\x1f<pattern>". Populated here, printed by ss_print_merged_exempt_notes. A
+# zero-hit glob belonging to any other slice is unaffected by this array -- it still refuses
+# with glob_empty (25). Parallel in shape and purpose to SS_NOTLAND_DEGRADED above.
+SS_MERGED_GLOB_EXEMPT=()
 ss_check_assignment_and_globs() {
   local -a diff_paths
   mapfile -d '' -t diff_paths < <(git diff --name-only -z "$SS_TARGET_COMMIT" "$SS_WORK_COMMIT")
@@ -1357,6 +1429,12 @@ ss_check_assignment_and_globs() {
 
   local -a g_kind g_owner g_pattern g_hits
   local entry
+  # merged_ids -- resolved from the DURABLE document, not the candidate; see
+  # _ss_durable_merged_ids_json above for why candidate `state` is never the source. `[]` in
+  # every degraded case, which emits no "slice_merged" rows at all and so leaves this
+  # function's behavior exactly as it was before the exemption existed.
+  local merged_ids
+  merged_ids="$(_ss_durable_merged_ids_json)"
   while IFS= read -r -d '' entry; do
     [ -n "$entry" ] || continue
     local k o pat
@@ -1365,9 +1443,12 @@ ss_check_assignment_and_globs() {
     g_owner+=("$o")
     g_pattern+=("$pat")
     g_hits+=(0)
-  done < <(printf '%s' "$SS_DOC" | jq -j '
+  done < <(printf '%s' "$SS_DOC" | jq -j --argjson merged "$merged_ids" '
     def sep: "\u001f";
-    (.slices[] | .id as $id | (.paths // [])[] | "slice" + sep + $id + sep + .),
+    (.slices[]
+      | .id as $id
+      | (if ($merged | index($id)) then "slice_merged" else "slice" end) as $k
+      | (.paths // [])[] | $k + sep + $id + sep + .),
     ((.not_landing // [])[] | "notland" + sep + "" + sep + .)
     | . + "\u0000"
   ')
@@ -1388,7 +1469,12 @@ ss_check_assignment_and_globs() {
     for ((j = 0; j < n; j++)); do
       if _ss_path_matches_glob "$p" "${g_pattern[j]}"; then
         g_hits[j]=$((g_hits[j] + 1))
-        if [ "${g_kind[j]}" = "slice" ]; then
+        # A durable-merged slice ("slice_merged") is an ordinary slice owner here: the
+        # exemption below is about a zero-hit glob only, never about who claims a path that
+        # IS present in the difference. Treating it as anything else would hand its claimed
+        # paths to path_unassigned (23), or let a second slice claim them without tripping
+        # path_in_two_slices (24).
+        if [ "${g_kind[j]}" = "slice" ] || [ "${g_kind[j]}" = "slice_merged" ]; then
           case " $slice_owners " in
             *" ${g_owner[j]} "*) ;;
             *) slice_owners="${slice_owners}${slice_owners:+ }${g_owner[j]}" ;;
@@ -1427,7 +1513,9 @@ ss_check_assignment_and_globs() {
 
   for ((j = 0; j < n; j++)); do
     if [ "${g_hits[j]}" -eq 0 ]; then
-      if [ "${g_kind[j]}" = "slice" ]; then
+      if [ "${g_kind[j]}" = "slice_merged" ]; then
+        SS_MERGED_GLOB_EXEMPT+=("${g_owner[j]}"$'\x1f'"${g_pattern[j]}")
+      elif [ "${g_kind[j]}" = "slice" ]; then
         ss_refuse 25 glob_empty "slice '${g_owner[j]}' glob '${g_pattern[j]}' matches zero paths of the difference"
       else
         local nl_reason="no matching difference path"
@@ -1596,14 +1684,16 @@ declare -gA SS_SUPERSESSION_ADDED=()
 # exactly as before this allowance existed. The admitted added entries are recorded into
 # SS_SUPERSESSION_ADDED for ss_cmd_build to persist as a `supersession` record.
 ss_check_locked_slice_paths() {
-  local series_id durable_path
+  # series_id is still derived here because two refusal messages below name it; the durable
+  # document itself comes from the shared _ss_durable_doc helper above, which performs exactly
+  # the derivation this function used to inline (series_id -> path -> readable, non-empty
+  # bytes) and reports every unavailability as a non-zero return. The clean no-op pass on an
+  # absent durable document is unchanged: a series with no prior durable write has nothing to
+  # lock yet.
+  local series_id durable_doc
   series_id="$(printf '%s' "$SS_DOC" | jq -r '.series_id // ""')"
   [ -n "$series_id" ] || return 0
-  durable_path="specs/.orchestration/slices/${series_id}.json"
-  [ -f "$durable_path" ] || return 0
-
-  local durable_doc
-  durable_doc="$(cat "$durable_path" 2>/dev/null)" || return 0
+  durable_doc="$(_ss_durable_doc)" || return 0
   [ -n "$durable_doc" ] || return 0
 
   local -a locked_ids
@@ -1769,6 +1859,21 @@ ss_print_degraded_notes() {
     [ -n "$entry" ] || continue
     IFS=$'\x1f' read -r pattern reason <<<"$entry"
     echo "not_landing_degraded=${pattern} (${reason}; zero matches treated as a no-op)"
+  done
+}
+
+# ss_print_merged_exempt_notes -- prints one line per SS_MERGED_GLOB_EXEMPT entry (populated by
+# ss_check_assignment_and_globs above): a SLICE glob matching zero difference paths whose owning
+# slice the durable series document records as `merged` is a disclosed no-op, never a refusal --
+# the slice's content has already landed on the target, so there is nothing left in the
+# difference for its own declaration to match. Called from both ss_cmd_check and ss_cmd_build so
+# the exemption is never applied silently. Prints nothing when the array is empty.
+ss_print_merged_exempt_notes() {
+  local entry slice_id pattern
+  for entry in "${SS_MERGED_GLOB_EXEMPT[@]:-}"; do
+    [ -n "$entry" ] || continue
+    IFS=$'\x1f' read -r slice_id pattern <<<"$entry"
+    echo "merged_slice_glob_exempt=${pattern} (slice '${slice_id}' is merged in the durable document; its content already landed, so zero matches is expected and treated as a no-op)"
   done
 }
 
@@ -2057,6 +2162,7 @@ ss_cmd_check() {
   echo "diff_total=${SS_DIFF_TOTAL}"
   echo "assigned=${SS_ASSIGNED} unassigned=${SS_UNASSIGNED} in_two_slices=${SS_TWO} not_landing=${SS_NOTLAND}"
   ss_print_degraded_notes
+  ss_print_merged_exempt_notes
   ss_print_standing_line
   ss_print_unfinished_milestone_notes
   ss_check_bar
@@ -3116,6 +3222,7 @@ ss_cmd_build() {
   ss_check_locked_slice_paths
   ss_print_target_only_line
   ss_print_degraded_notes
+  ss_print_merged_exempt_notes
   ss_print_standing_line
   ss_print_unfinished_milestone_notes
   ss_check_depends_on
