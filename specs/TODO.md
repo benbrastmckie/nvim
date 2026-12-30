@@ -13,7 +13,7 @@ next_project_number: 940
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,815,887,934,936 | -- | neovim, orchestrator, cloud-offload, ... |
+| 1 | 718,815,887,936 | -- | neovim, orchestrator, cloud-offload, ... |
 | 2 | 883 | 887 | cloud-offload |
 | 3 | 808 | 883 | cloud-offload |
 
@@ -26,7 +26,6 @@ next_project_number: 940
 ### Orchestrator
 
 815 [RESEARCHING] — Local build safety: make the memory refusal the default and...
-934 [IMPLEMENTING] — Give the owed-verification ledger a resolver for the non-Lean...
 
 ### Cloud Offload
 
@@ -141,7 +140,7 @@ Done when: a load-bearing trivial proof can reach implemented status with its ju
 ---
 
 ### 934. Give the owed-verification ledger a resolver for the non-Lean path classes a repository actually carries
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None

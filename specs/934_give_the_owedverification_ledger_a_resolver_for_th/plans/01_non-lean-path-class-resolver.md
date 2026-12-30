@@ -1,7 +1,7 @@
 # Implementation Plan: Non-Lean Path-Class Resolver and Owed-Ledger Discharge
 
 - **Task**: 934 - Give the owed-verification ledger a resolver for the non-Lean path classes
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5 hours
 - **Dependencies**: None
 - **Research Inputs**: None (no research artifact this round; stored route verdict `light_plan`)
