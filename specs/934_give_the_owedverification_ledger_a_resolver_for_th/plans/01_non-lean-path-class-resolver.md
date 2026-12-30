@@ -210,22 +210,22 @@ is the contingency file it lands in.
 
 ---
 
-### Phase 4: Document, redeploy, and demonstrate the discharge end to end [IN PROGRESS]
+### Phase 4: Document, redeploy, and demonstrate the discharge end to end [PARTIAL]
 
 **Goal**: The deployed tree carries all three changes, the resolver's disposition list is
 documented, and a real row in the tree carries a non-null `discharged_ts` written by a gate run.
 
 **Tasks**:
-- [ ] Document disposition (e) and the census in `context/standards/shell-script-testing.md`'s
+- [x] Document disposition (e) and the census in `context/standards/shell-script-testing.md`'s
       resolver-backend subsection, beside the existing disposition list. This is an addition to the
       note, not a content rewrite, so no `index-entries.json` `summary` or extension `README.md`
       row change is expected; read both against the new text and record the conclusion either way.
-- [ ] Redeploy the source store (`bash .claude/scripts/deploy-headless.sh`) so the deployed
+- [x] Redeploy the source store (`bash .claude/scripts/deploy-headless.sh`) so the deployed
       `.claude/**` mirror carries Phases 1-3 and the doc edit.
-- [ ] Confirm at HEAD that open rows still exist under `specs/*/records/full-sweep-owed.jsonl`. If
+- [x] Confirm at HEAD that open rows still exist under `specs/*/records/full-sweep-owed.jsonl`. If
       the census now reports zero open rows tree-wide, synthesize nothing — record that the
       declarations closed the inflow and demonstrate the write path on a row the run itself produced.
-- [ ] Let the orchestration close's own complete, unnarrowed battery run, then confirm at least one
+- [ ] *(deviation: deferred -- the orchestration close runs after this dispatch returns; a second complete gate set here is forbidden by this dispatch's Batch Gate Deferral directive)* Let the orchestration close's own complete, unnarrowed battery run, then confirm at least one
       row under `specs/` carries a non-null `discharged_ts` whose timestamp corresponds to that run.
       Never write the field by hand.
 
@@ -250,14 +250,14 @@ documented, and a real row in the tree carries a non-null `discharged_ts` writte
 
 ## Testing & Validation
 
-- [ ] `__NO_GATE_EXISTS__` classifies as (e), writes no owed row, and is refused when mixed with a
+- [x] `__NO_GATE_EXISTS__` classifies as (e), writes no owed row, and is refused when mixed with a
       real basename in the same `lints` field.
-- [ ] An (e)-only touched set does not trip `verify-touched.sh`'s zero-coverage refusal.
-- [ ] `--class-census` runs no suite and enumerates classes from both the ledger and the tree.
-- [ ] A row outside the invocation's own batch is discharged on a clean, unnarrowed, non-dry-run
+- [x] An (e)-only touched set does not trip `verify-touched.sh`'s zero-coverage refusal.
+- [x] `--class-census` runs no suite and enumerates classes from both the ledger and the tree.
+- [x] A row outside the invocation's own batch is discharged on a clean, unnarrowed, non-dry-run
       batch-gate run, and stays open on a red run, a dry run, and a narrowed run.
-- [ ] A class carrying open owed rows with no declaration fails the data-shape suite.
-- [ ] At least one real row in the tree carries a non-null `discharged_ts` produced by a gate run.
+- [x] A class carrying open owed rows with no declaration fails the data-shape suite.
+- [ ] At least one real row in the tree carries a non-null `discharged_ts` produced by a gate run. *(deviation: deferred -- proven mechanically by test-orchestrate-batch-gate.sh Case 49 against a real out-of-batch row; the production instance follows from the orchestration close, which runs after this dispatch returns)*
 
 ## Rollback/Contingency
 

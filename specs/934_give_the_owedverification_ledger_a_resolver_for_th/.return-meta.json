@@ -1,10 +1,127 @@
 {
-  "status": "in_progress",
+  "status": "partial",
   "dispatch_seq": 21,
+  "partial_progress": {
+    "stage": "phase_4_observational_criterion_deferred",
+    "details": "Phases 1-3 COMPLETED and committed; Phase 4 PARTIAL. Its documentation, redeploy and open-row-confirmation objectives are done; its fourth objective -- observing a real specs/ row with a non-null discharged_ts -- is genuinely outstanding because the discharge lives in orchestrate-batch-gate.sh, which runs exactly once per invocation at the orchestration close AFTER this dispatch returns, and this dispatch's Batch Gate Deferral directive forbids running the complete gate set a second time. The write path is proven mechanically by test-orchestrate-batch-gate.sh Case 49 plus three negative cases; discharged_ts was never hand-written.",
+    "handoff_path": "specs/934_give_the_owedverification_ledger_a_resolver_for_th/handoffs/phase-4-handoff-20261230T005348Z.md",
+    "phases_completed": 3,
+    "phases_total": 4
+  },
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/934_give_the_owedverification_ledger_a_resolver_for_th/summaries/01_non-lean-path-class-resolver-summary.md",
+      "summary": "Disposition (e) sentinel, the repository-driven class census, per-class declarations, and tree-wide owed discharge"
+    },
+    {
+      "type": "handoff",
+      "path": "specs/934_give_the_owedverification_ledger_a_resolver_for_th/handoffs/phase-4-handoff-20261230T005348Z.md",
+      "summary": "Phase 4 handoff: the one outstanding observational criterion, the confirm command, and what not to try"
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Gave every non-Lean path class a real coverage answer: a second reserved sentinel (__NO_GATE_EXISTS__, disposition (e) NO-GATE-BY-CLASS) that records a class as having no gate instead of accruing debt, a repository-driven class census plus a --class-census report-only mode, seven evidence-grounded per-class declaration rows, a live-corpus assertion that fails on any debt-accruing undeclared class, and a tree-wide owed-sweep discharge loop that makes an earlier cycle's row reachable at all. --class-census now reports 0 undeclared debt-carrying classes, down from 2."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/standards/shell-script-testing.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/lib/unmapped-fallback-lib.sh",
+    "agent-system/extensions/core/scripts/orchestrate-batch-gate.sh",
+    "agent-system/extensions/core/scripts/tests/suite-selection-noclass.data",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-batch-gate.sh",
+    "agent-system/extensions/core/scripts/tests/test-suite-selection-data-shape.sh",
+    "agent-system/extensions/core/scripts/tests/test-unmapped-fallback-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-verify-touched.sh",
+    "agent-system/extensions/core/scripts/verify-touched.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When declaring that a path class is covered by verification, scripts/gate-registry.data is the authoritative evidence, not a suite's filename. Fifteen gates declare the @extensions corpus (every tracked file under agent-system/extensions/**), gate 4 declares @repo,!specs/** (the whole repo minus specs), and gate 22 declares **/*.sh. These run over the LIVE tree inside verify-deploy.sh. A lint's own test suite, by contrast, is usually fixture-driven and states so in its header -- so the honest declaration for such a class is the COVERED-BY-GATE sentinel naming the gate, never the lint's fixture-driven suite.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/934_give_the_owedverification_ledger_a_resolver_for_th/summaries/01_non-lean-path-class-resolver-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["gate-registry", "verification-coverage", "noclass-data", "covered-by-gate", "live-corpus", "fixture-driven"]
+    },
+    {
+      "content": "A per-class declaration file whose rows are full repo-relative path globs cannot be probed with a bare extension glob: probing suite-selection-noclass.data with '*.md' matches almost no row and reports a false UNDECLARED. Probe a representative CONCRETE path of the class instead (an existing ledger row's own path where one exists, else a tree path). This is why unmapped_fallback_class_census picks a representative path rather than synthesizing a class pattern.",
+      "category": "PATTERN",
+      "source_artifact": "specs/934_give_the_owedverification_ledger_a_resolver_for_th/summaries/01_non-lean-path-class-resolver-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["glob-probing", "path-class", "census", "representative-path", "false-negative"]
+    },
+    {
+      "content": "Verifying a source-store edit before redeploy requires CORE_TEST_SUBJECT_MODE=source-store: core test suites call common_test_resolve_subject in 'deploy-tree-first' mode, so a default run silently tests the stale deployed .claude/** copy and can report green against code the edit never reached.",
+      "category": "CONFIG",
+      "source_artifact": "specs/934_give_the_owedverification_ledger_a_resolver_for_th/summaries/01_non-lean-path-class-resolver-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["source-store", "CORE_TEST_SUBJECT_MODE", "deploy-tree-first", "stale-subject", "pre-redeploy"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "owed-verification ledger discharge scoping",
+      "predicate": "decision is",
+      "value": "The owed-sweep discharge loop in orchestrate-batch-gate.sh was widened from the invocation's own mt_json.task_numbers to a tree-wide enumeration of every specs/*/records/full-sweep-owed.jsonl, because the obligation an owed row carries is 'a later complete, unnarrowed batch-gate run' -- a property of the RUN, not of the task that incurred the debt. Batch scoping made the obligation undischargeable in practice: a later cycle's batch almost never contains the earlier cycle's task. All three gating conditions (gate_exit_code -eq 0, not a dry run, scope=full) were left byte-identical; only which directories the loop visits changed. specs/archive/<task>/records/ is excluded structurally via -mindepth 3 -maxdepth 3, because an archived task is closed and its ledger is history.",
+      "ko_type": "decision",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-batch-gate.sh"
+    },
+    {
+      "subject": "zero discharged rows across the whole owed ledger",
+      "predicate": "measured fact is",
+      "value": "Measured 2026-12-29 in /home/benjamin/.config/nvim: 332 owed rows across 143 task directories, 0 ever discharged, every one carrying the identical reason 'no map row and no class row; ran the --cost-class free fallback set'. Crucially, only 8 of those 332 rows sit under ACTIVE specs/*/records/; the other 324 are under specs/archive/*/records/, which a specs/*/records/ glob structurally does not reach. Any reasoning about discharge reach that treats the headline 332 as the addressable population is wrong by a factor of 40.",
+      "ko_type": "measurement",
+      "confidence": 0.95,
+      "source_loc": "specs/934_give_the_owedverification_ledger_a_resolver_for_th/summaries/01_non-lean-path-class-resolver-summary.md"
+    },
+    {
+      "subject": "naming a lint's test suite as verification coverage",
+      "predicate": "correction is",
+      "value": "The intuitive declaration for a corpus-wide lint -- naming its paired test-<lint>.sh suite as the covering suite -- is usually WRONG. test-lint-scoped-commit-boundary.sh, test-lint-state-writer-boundary.sh and test-lint-directory-pathspec-boundary.sh each state in their own header that they run against synthetic fixtures in a scratch directory and never depend on the live tree, so no real file of the class can affect their PASS/FAIL. The LINTS do read the live corpus, but only as numbered verify-deploy.sh gates. The honest declaration is therefore the COVERED-BY-GATE sentinel naming the gate, not a suite list. An existing commands/*.md row in suite-selection-noclass.data still carries the older, incorrect form.",
+      "ko_type": "correction",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/suite-selection-noclass.data"
+    },
+    {
+      "subject": "distinguishing 'a gate covers this' from 'nothing covers this'",
+      "predicate": "decision is",
+      "value": "Disposition (e) NO-GATE-BY-CLASS got its own reserved sentinel (__NO_GATE_EXISTS__) rather than reusing __COVERED_BY_PROJECT_GATE__, even though both write no owed row and run nothing. The two are opposite assertions: (d) claims a mandatory gate does inspect the class, (e) claims nothing does. Collapsing them would make every no-coverage record read as coverage to every downstream reader -- the resolution summary's headings, the zero-coverage refusal's carve-outs, and any future coverage audit. An empty lints field cannot express (e) either: it is inert and falls through to OWED exactly as a missing row would.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/unmapped-fallback-lib.sh"
+    },
+    {
+      "subject": "index-entries.json line_count after editing a context document",
+      "predicate": "constraint is",
+      "value": "A per-extension index-entries.json line_count is gate-validated: check-extension-docs.sh Rule R (verify-deploy gate 3) fails on a value that disagrees with wc -l of the source file. Editing any context document therefore stales it, and the repair is the sanctioned regenerator `bash .claude/scripts/generate-context-line-counts.sh --write`, never a hand-edit. The entry's `summary` field is separate and only needs changing when the addition changes what the summary claims.",
+      "ko_type": "constraint",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/check-extension-docs.sh"
+    },
+    {
+      "subject": "test-notification-matcher-parity.sh in a deployed tree",
+      "predicate": "finding is",
+      "value": "This suite cannot pass in deployed mode in /home/benjamin/.config/nvim: it aborts with 'expected file at .claude/scripts/tests/../../merge-sources/settings-hooks.json' because the deploy deliberately does not mirror merge-sources/ into .claude/. It passes 3/3 under CORE_TEST_SUBJECT_MODE=source-store. When it appears as a NEW failure in a narrowed deployed-mode run it is a pre-existing environment gap, not a regression -- do not triage it as one.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-notification-matcher-parity.sh"
+    },
+    {
+      "subject": "git-commit-phase.sh --objective staging scope",
+      "predicate": "finding is",
+      "value": "git-commit-phase.sh --objective N derives its stage list from that ONE objective's files_touched, not the union across every completed objective in the phase. A green-substep commit covering several finished objectives therefore stages only the named one's files and leaves the rest dirty, reported by a WARNING naming the declared file_scope paths it omitted. The remedy is a scoped git-commit-scoped.sh follow-up for the omitted paths; note its argument shape requires `--` before the pathspec.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/git-commit-phase.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798587474_58a5a5",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 3,
+    "phases_total": 4
   }
 }

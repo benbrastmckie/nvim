@@ -1,25 +1,21 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "partial",
+  "dispatch_seq": 21,
+  "phases_completed": 3,
   "phases_total": 4,
-  "summary": "Authored a four-phase light-tier plan for the non-Lean path-class resolver. It settles the per-class declaration in suite-selection-noclass.data (following the *.lean row's __COVERED_BY_PROJECT_GATE__ precedent, no new manifest key) and adds one new reserved sentinel __NO_GATE_EXISTS__ for disposition (e) NO-GATE-BY-CLASS, which the file's format cannot express today. Planning located a second, independent root cause the description's zero-of-329 measurement points at: orchestrate-batch-gate.sh's owed-sweep discharge loop iterates only this invocation's own mt_json.task_numbers, so a row written in an earlier cycle is never revisited by any later clean run regardless of declarations. Repository-independence is carried by a census function driven by the repo's own ledger and tree plus a live-corpus assertion that fails on an undeclared owed-carrying class, rather than a hard-coded class list.",
+  "continuation_path": "specs/934_give_the_owedverification_ledger_a_resolver_for_th/handoffs/phase-4-handoff-20261230T005348Z.md",
+  "summary": "Phases 1-3 complete and committed: a second reserved sentinel (__NO_GATE_EXISTS__, disposition (e) NO-GATE-BY-CLASS) that records a class as having no gate instead of accruing debt; a repository-driven class census plus a report-only --class-census mode; seven per-class declaration rows grounded in scripts/gate-registry.data rather than in any single measurement; a live-corpus assertion that fails on any debt-carrying undeclared class; and a tree-wide owed-sweep discharge loop that makes an earlier cycle's row reachable at all. --class-census now reports 0 classes carrying open owed rows with no declaration, down from 2, and all 6 genuinely-unresolved open paths classify COVERED-BY-GATE. Each phase tier passed with 0 NEW failures and the redeploy landed clean (43 checks, 0 failures). Phase 4 is PARTIAL for one observational criterion only: a real specs/ row carrying a non-null discharged_ts. That write fires in orchestrate-batch-gate.sh, which runs once at this invocation's own close, after this dispatch returns; running the complete gate set again here is forbidden by this dispatch's Batch Gate Deferral directive. The write path itself is proven by test-orchestrate-batch-gate.sh Case 49 against a real out-of-batch row plus three negative cases, the deployed mirror carries the tree-wide loop, and 8 open rows remain reachable -- so the close should produce it with no further work. discharged_ts was never hand-written.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/934_give_the_owedverification_ledger_a_resolver_for_th/plans/01_non-lean-path-class-resolver.md",
-      "summary": "Four-phase light-tier plan: disposition (e) sentinel plus class census, tree-wide owed-sweep discharge, per-class declarations from the census, then redeploy and end-to-end discharge demonstration."
+      "type": "summary",
+      "path": "specs/934_give_the_owedverification_ledger_a_resolver_for_th/summaries/01_non-lean-path-class-resolver-summary.md",
+      "summary": "Disposition (e) sentinel, the repository-driven class census, per-class declarations, and tree-wide owed discharge"
+    },
+    {
+      "type": "handoff",
+      "path": "specs/934_give_the_owedverification_ledger_a_resolver_for_th/handoffs/phase-4-handoff-20261230T005348Z.md",
+      "summary": "Phase 4 handoff: the one outstanding observational criterion, the post-close confirm command, and what not to try"
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "The task description is a specification with measured evidence and an explicit acceptance bar; the Lean precedent settles the pattern, so the plan is fully scoped with no further research, revision, or division needed.",
-    "evidence": [
-      "Declaration surface confirmed in suite-selection-noclass.data (the *.lean row's __COVERED_BY_PROJECT_GATE__ sentinel) rather than any manifest key",
-      "Second root cause located: orchestrate-batch-gate.sh's owed-sweep loop iterates only mt_json.task_numbers, so an earlier cycle's row is unreachable",
-      "Tier Justification selector run once per phase file set; validate-artifact.sh reports no under-verification"
-    ]
-  },
-  "dispatch_seq": 19
+  ]
 }
