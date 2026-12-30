@@ -1,7 +1,7 @@
 # Implementation Plan: Task #941
 
 - **Task**: 941 - Give /slice a batched, operator-selected force-with-lease re-push path
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 10 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/941_slice_batched_force_repush_selection/reports/01_slice-batched-force-repush.md
@@ -182,31 +182,36 @@ entry.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Register `push_slice_force` and extend the four per-class wiring points [NOT STARTED]
+### Phase 1: Register `push_slice_force` and extend the four per-class wiring points [COMPLETED]
 
 **Goal**: The class exists, verifies, binds to the right commit, lives in the right revoke
 bucket, and carries the longer freshness window — with `pg_categorical_excluded` untouched.
 
 **Tasks**:
-- [ ] Add `push_slice_force` to `PG_ACTION_CLASSES` (line 237), so `pg_grant_verify` admits it.
-- [ ] Add `push_slice_force` to `pg_grant_find_match`'s `refs/heads/<ref>` `HEAD_SHA`-binding
+- [x] Add `push_slice_force` to `PG_ACTION_CLASSES` (line 237), so `pg_grant_verify` admits it. *(completed)*
+- [x] Add `push_slice_force` to `pg_grant_find_match`'s `refs/heads/<ref>` `HEAD_SHA`-binding
       conditional (line 909), beside `push_branch` and `push_slice_stack`. Confirm it does NOT
-      fall through to the bare-`HEAD` branch.
-- [ ] Add the matching arm at the matcher's per-class ref-comparison branch (lines 918/945) so a
+      fall through to the bare-`HEAD` branch. *(completed)*
+- [x] Add the matching arm at the matcher's per-class ref-comparison branch (lines 918/945) so a
       concrete `slice/<sid>/<id>` ref is compared exactly, never via
-      `pg_series_ref_matches_pattern`.
-- [ ] Extract `pg_grant_revoke_scoped`'s hardcoded two-bucket rule into a `pg_class_bucket
+      `pg_series_ref_matches_pattern`. *(completed: the existing default `else` arm already does
+      exact comparison, so the change is a stated reason at that site rather than a fourth
+      branch -- a no-new-branch outcome, recorded because "every site either names the new class
+      or has a stated reason not to" is the phase's own confirmation criterion)*
+- [x] Extract `pg_grant_revoke_scoped`'s hardcoded two-bucket rule into a `pg_class_bucket
       <class>` helper returning `series` for `push_slice_series` and `push_slice_force`,
-      `singleton` otherwise; replace both literal comparisons (lines 1322, 1330) with calls to it.
-- [ ] Extend `pg_grant_expiry_window` (line 868) to return `PG_SERIES_EXPIRY_WINDOW` for
-      `push_slice_force`. Do not widen `PG_EXPIRY_WINDOW`.
-- [ ] Extend the class-documentation comment block (lines ~192-215) with `push_slice_force`:
+      `singleton` otherwise; replace both literal comparisons (lines 1322, 1330) with calls to it. *(completed)*
+- [x] Extend `pg_grant_expiry_window` (line 868) to return `PG_SERIES_EXPIRY_WINDOW` for
+      `push_slice_force`. Do not widen `PG_EXPIRY_WINDOW`. *(completed: keyed on `pg_class_bucket`
+      rather than a second class enumeration, so a future series-bucket class cannot get the
+      right revoke semantics and the wrong window)*
+- [x] Extend the class-documentation comment block (lines ~192-215) with `push_slice_force`:
       what mints it, what `REF` holds, which `HEAD_SHA` resolution applies, and the bucket it
-      shares.
-- [ ] Verify by direct function probe that `pg_categorical_excluded push_slice_force origin
+      shares. *(completed: class block plus a new row in the per-class HEAD_SHA binding table)*
+- [x] Verify by direct function probe that `pg_categorical_excluded push_slice_force origin
       slice/s1/a lease` still returns admitted, and that bare force, default-branch lease, and
       every force form under `push_slice_series` still return their existing refusal strings
-      verbatim.
+      verbatim. *(completed: 13 probe rows, all as expected; `pg_categorical_excluded` unedited)*
 
 **Timing**: 1.5 hours
 

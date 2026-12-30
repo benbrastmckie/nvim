@@ -1,41 +1,13 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/941_slice_batched_force_repush_selection/plans/01_slice-batched-force-repush.md",
-      "summary": "Six-phase plan adding the push_slice_force grant class, a /slice --repush mint, both consume arms, a batched selection surface in STEP 6 item 4, test coverage, corrected prose surfaces, and a redeploy."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research with every carried premise re-validated at plan time; no further research, revision, or division needed.",
-    "evidence": [
-      "validate-artifact.sh: PASS, 0 warnings",
-      "pg_categorical_excluded confirmed to need no edit (read at push-grant-lib.sh:502-525)",
-      "Gate 20 measured green at 83598 B / 83600 B baseline at starting commit 873abe990",
-      "test-please-grant.sh baseline measured at 96 passed / 0 failed",
-      "Gates 3 and 5 (deployed-vs-source drift) measured PASS at the starting commit, contradicting the dispatch's lean-staleness note"
-    ]
-  },
-  "next_steps": "Run /orchestrate 941 to execute the plan",
-  "phase_count": 6,
-  "estimated_hours": 10,
-  "dependency_waves": [[1, 2], [3], [4, 5], [6]],
-  "memory_candidates": [
-    {
-      "content": "A push-grant action class in this system has five per-class wiring points in push-grant-lib.sh, and only two fail loudly: PG_ACTION_CLASSES (pg_grant_verify rejects an unregistered class outright) and the mint hook's own arm. The other three fail QUIETLY -- pg_grant_find_match's HEAD_SHA-binding conditional (an omitted class silently lands in the bare-HEAD branch, which mints and verifies fine but dies on any concurrent commit), pg_grant_revoke_scoped's hardcoded two-bucket rule (a multi-grant class left in the singleton bucket is wiped mid-selection by the next unrelated mint), and pg_grant_expiry_window (the 600 s global is too short for a selection question plus N pushes). A plan adding a class must make the quiet three explicit test obligations, not review items. Corollary: a class whose stored REF is a CONCRETE ref rather than a wildcard pattern reuses the existing refs/heads/<ref> binding and exact-ref matcher with no new resolver, which is both less code and a tighter bound than a pattern-scoped class.",
-      "category": "PATTERN",
-      "source_artifact": "specs/941_slice_batched_force_repush_selection/plans/01_slice-batched-force-repush.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["push-grant", "action-class", "wiring-points", "silent-failure", "grant-binding", "revoke-bucket"]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 3,
+  "artifacts": [],
   "metadata": {
-    "session_id": "sess_1798617358_166d7f_941",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 2
+    "session_id": "sess_1798617358_166d7f",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 0,
+    "phases_total": 6
+  }
 }

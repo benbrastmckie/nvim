@@ -203,6 +203,25 @@ PG_SERIES_EXPIRY_WINDOW="${PG_SERIES_EXPIRY_WINDOW:-5400}"
 # by guard-git-push.sh's refusal dispatcher, which already knows REMOTE/REF from the attempted
 # push and only needs to ask "is this a stack landing target?").
 #
+# push_slice_force -- /slice --repush's PER-SLICE force-with-lease re-push of a slice branch that
+# was rebuilt after already being pushed. A typed `/slice --repush` mints one grant PER eligible
+# slice (rebuilt, already pushed, unmerged), each carrying FORCE=lease -- never bare, and never
+# the default branch, both of which pg_categorical_excluded continues to refuse class-blind. REF
+# is the CONCRETE `slice/<series_id>/<id>` branch name, never the wildcard pattern
+# push_slice_series stores, so one grant authorizes exactly one slice's push and the matcher
+# compares the ref exactly rather than via pg_series_ref_matches_pattern. HEAD_SHA binds to
+# `refs/heads/<ref>` -- that slice's own freshly built commit -- which is what makes a grant die
+# the moment its slice is rebuilt again, and gives N grants N DISTINCT bound commits, the
+# property push_slice_series structurally cannot have. please-grant.sh's `--repush` arm
+# additionally refuses to mint for any slice whose live `refs/heads/slice/<sid>/<id>` does not
+# equal the series document's recorded `.slices[].commit`, so the bound commit is always the one
+# the series document attests to. Shares the SERIES revoke bucket with push_slice_series (see
+# pg_class_bucket): both are multi-grant-live by design, and the consequence -- a typed
+# `/slice --repush` revokes a live push_slice_series grant and vice versa -- is deliberate: one
+# slice-push authorization is live per series at a time. Carries PG_SERIES_EXPIRY_WINDOW for the
+# same reason push_slice_series does: a selection question plus N sequential pushes does not fit
+# the 600 s global window.
+#
 # PER-CLASS HEAD_SHA BINDING -- the fact that decides whether any future wildcard class is
 # possible at all, stated here rather than left derivable only from pg_grant_find_match's own
 # conditional:
@@ -210,6 +229,11 @@ PG_SERIES_EXPIRY_WINDOW="${PG_SERIES_EXPIRY_WINDOW:-5400}"
 #   push_slice_stack    -> `refs/heads/<ref>`, the SAME resolution as push_branch (the landing
 #                          line's own live tip, never the series' frozen work-ref pin -- a stack
 #                          landing authorizes pushing the TARGET branch, not the work ref).
+#   push_slice_force    -> `refs/heads/<ref>`, the SAME resolution as push_branch, applied to the
+#                          slice branch's own concrete name: that slice's freshly built commit.
+#                          Deliberately NOT the series pin -- a re-push authorizes pushing one
+#                          rebuilt slice branch, and binding to the pin would leave the grant
+#                          alive across a further rebuild of that very slice.
 #   push_slice_series   -> the PIN of the series the ref names (pg_series_pinned_commit),
 #                          resolved from that series' own document: the pinned work commit of a
 #                          cut series, the pinned SOURCE commit of a promoted one (a document
@@ -234,7 +258,7 @@ PG_SERIES_EXPIRY_WINDOW="${PG_SERIES_EXPIRY_WINDOW:-5400}"
 # counted field would be a schema widening on a file whose every field is "required exactly
 # once", with its own HMAC coverage to get right. N separate files, N separate HMACs, N
 # consumes.
-PG_ACTION_CLASSES="push_branch push_tag push_slice_series push_slice_stack reset_hard clean_fd checkout_discard restore_discard stash_drop stash_revert stash_pop_foreign gh_review git_command merge base_retarget delete_merged_branch close_without_merging task_status_write"
+PG_ACTION_CLASSES="push_branch push_tag push_slice_series push_slice_stack push_slice_force reset_hard clean_fd checkout_discard restore_discard stash_drop stash_revert stash_pop_foreign gh_review git_command merge base_retarget delete_merged_branch close_without_merging task_status_write"
 
 # PG_REVOKE_ALL -- the sentinel pg_grant_revoke_scoped accepts in place of a real minting class
 # to reproduce pg_grant_revoke's own delete-everything-of-every-class behaviour, named rather
@@ -246,6 +270,26 @@ PG_REVOKE_ALL="__ALL__"
 # written to a grant body: every grant carries either this sentinel or a resolved absolute
 # toplevel path, so the field's presence/absence is never itself a signal.
 PG_TARGET_REPO_SAME="(same-repo)"
+
+# --- Class taxonomy ------------------------------------------------------------------------
+
+# pg_class_bucket <action_class> -- echoes the bucket an action class belongs to: `series` for
+# the MULTI-GRANT-LIVE slice classes (push_slice_series, push_slice_force), `singleton` for every
+# other class, for an unrecognised value, and for an empty/omitted argument. One function so the
+# two places that key on this taxonomy -- pg_grant_revoke_scoped's bucket rule and
+# pg_grant_expiry_window's per-class window -- cannot disagree about which classes are
+# multi-grant-live, and so a future class added to one gets the other for free.
+#
+# Fail-closed direction: anything unreadable or unknown answers `singleton`, which means a
+# non-series mint deletes it exactly as the unscoped pg_grant_revoke would have, rather than
+# preserving a corrupt file forever in the series bucket. push_slice_stack is deliberately
+# singleton despite its name: it is a single one-shot grant exactly like push_branch.
+pg_class_bucket() {
+  case "${1:-}" in
+    push_slice_series|push_slice_force) printf '%s' "series" ;;
+    *) printf '%s' "singleton" ;;
+  esac
+}
 
 # --- Path resolution ---------------------------------------------------------------------
 
@@ -861,11 +905,14 @@ pg_grant_verify() {
 # pg_grant_fresh <timestamp> -- 0 iff 0 <= (now - timestamp) <= PG_EXPIRY_WINDOW. A future-dated
 # timestamp (negative age) fails, same shape as guard-destructive-git.sh's 120s marker check.
 # pg_grant_expiry_window [action_class] -- echoes the freshness window, in seconds, that applies
-# to the given action class: PG_SERIES_EXPIRY_WINDOW for push_slice_series, PG_EXPIRY_WINDOW for
-# every other class and for an omitted argument. One function, so the mint path's own echoed
-# "expires in Ns" line and the match path's freshness test can never disagree.
+# to the given action class: PG_SERIES_EXPIRY_WINDOW for the two SERIES-bucket classes
+# (push_slice_series, push_slice_force -- see pg_class_bucket), PG_EXPIRY_WINDOW for every other
+# class and for an omitted argument. One function, so the mint path's own echoed "expires in Ns"
+# line and the match path's freshness test can never disagree. The two windows are kept keyed on
+# the bucket rather than enumerated a second time here, so a future SERIES-bucket class cannot
+# acquire the right revoke semantics and the wrong window.
 pg_grant_expiry_window() {
-  if [ "${1:-}" = "push_slice_series" ]; then
+  if [ "$(pg_class_bucket "${1:-}")" = "series" ]; then
     printf '%s' "$PG_SERIES_EXPIRY_WINDOW"
   else
     printf '%s' "$PG_EXPIRY_WINDOW"
@@ -906,10 +953,15 @@ pg_grant_find_match() {
   # When a non-sentinel target_repo is given, resolve via that repository (git -C), mirroring
   # pg_grant_mint's own binding; otherwise resolve against the bare, unqualified repository
   # exactly as before this field existed.
-  if [ "$action_class" = "push_branch" ] || [ "$action_class" = "push_slice_stack" ]; then
+  if [ "$action_class" = "push_branch" ] || [ "$action_class" = "push_slice_stack" ] \
+    || [ "$action_class" = "push_slice_force" ]; then
     # push_slice_stack binds to the landing line's own LIVE tip -- the SAME resolution as
     # push_branch (see PG_ACTION_CLASSES' own per-class binding table above for why: a stack
     # landing authorizes pushing the TARGET branch, not the series' frozen work-ref pin).
+    # push_slice_force binds the same way, to the slice branch's own concrete name: that slice's
+    # freshly built commit, so a further rebuild of that one slice kills that one grant and
+    # leaves its siblings live. It must NOT fall through to the bare-HEAD branch below -- a
+    # HEAD-bound re-push grant would mint and verify fine and then die on any unrelated commit.
     if [ "$target_repo" != "$PG_TARGET_REPO_SAME" ]; then
       head_sha="$(git -C "$target_repo" rev-parse --verify --quiet "refs/heads/${ref}" 2>/dev/null)" || return 1
     else
@@ -945,6 +997,12 @@ pg_grant_find_match() {
     elif [ "$action_class" = "push_slice_series" ]; then
       pg_series_ref_matches_pattern "$ref" "$PG_F_REF" || continue
     else
+      # push_slice_force reaches THIS arm deliberately, not the pattern arm above: its stored REF
+      # is the concrete `slice/<series_id>/<id>` branch name, so the exact comparison below is
+      # both the correct matcher and a tighter bound than push_slice_series' wildcard -- one
+      # grant authorizes one slice. Routing it through pg_series_ref_matches_pattern would admit
+      # any sibling slice of the same series on one grant, which is exactly what this class is
+      # designed not to do.
       [ "$PG_F_REF" = "$ref" ] || continue
     fi
     if [ "$PG_F_TIMESTAMP" -gt "$best_ts" ]; then
@@ -1294,16 +1352,20 @@ pg_grant_revoke() {
 }
 
 # pg_grant_revoke_scoped <minting_class> -- deletes only the BUCKET the minting class belongs
-# to, so a mint of one class never destroys a live grant of an unrelated class. Two buckets:
-# the SERIES bucket (push_slice_series alone, which is already multi-grant-live by design -- see
-# PG_ACTION_CLASSES' own per-class binding table) and the SINGLETON bucket (every other class,
-# which keeps today's at-most-one-live convention -- push_slice_stack included: it is a single,
-# one-shot grant exactly like push_branch, so it participates in the singleton bucket with no
-# code change here, a regression statement about existing behavior rather than a new bucket
-# rule). A file whose own ACTION_CLASS cannot be read
-# (missing, unreadable, or a field that does not parse) is conservatively treated as SINGLETON,
-# not series: it is then deleted by any non-series mint exactly as pg_grant_revoke would have
-# deleted it, and never silently preserved forever in the series bucket by a corrupt read.
+# to, so a mint of one class never destroys a live grant of an unrelated class. The bucket rule
+# itself lives in pg_class_bucket (see that function), not inline here: the SERIES bucket holds
+# push_slice_series and push_slice_force, both multi-grant-live by design -- see
+# PG_ACTION_CLASSES' own per-class binding table -- and the SINGLETON bucket holds every other
+# class, which keeps today's at-most-one-live convention. push_slice_stack is singleton: it is a
+# single, one-shot grant exactly like push_branch, so it participates in the singleton bucket
+# with no code change here, a regression statement about existing behavior rather than a new
+# bucket rule. The two series classes SHARING one bucket is deliberate and has a visible
+# consequence: a typed `/slice --repush` revokes a live push_slice_series grant and vice versa,
+# because one slice-push authorization is live per series at a time. A file whose own
+# ACTION_CLASS cannot be read (missing, unreadable, or a field that does not parse) is
+# conservatively treated as SINGLETON, not series: it is then deleted by any non-series mint
+# exactly as pg_grant_revoke would have deleted it, and never silently preserved forever in the
+# series bucket by a corrupt read.
 #
 # Pass PG_REVOKE_ALL as <minting_class> to delete every bucket -- the wrapper's --revoke path's
 # own replacement for a bare pg_grant_revoke call, chosen so an explicit --revoke also gets the
@@ -1319,19 +1381,13 @@ pg_grant_revoke_scoped() {
   [ -d "$dir" ] || return 0
   if [ "$minting_class" = "$PG_REVOKE_ALL" ]; then
     want_bucket="$PG_REVOKE_ALL"
-  elif [ "$minting_class" = "push_slice_series" ]; then
-    want_bucket="series"
   else
-    want_bucket="singleton"
+    want_bucket="$(pg_class_bucket "$minting_class")"
   fi
   for f in "$dir"/grant-*.kv; do
     [ -e "$f" ] || continue
     ac="$(grep -m1 '^ACTION_CLASS=' "$f" 2>/dev/null | cut -d= -f2-)"
-    if [ "$ac" = "push_slice_series" ]; then
-      bucket="series"
-    else
-      bucket="singleton"
-    fi
+    bucket="$(pg_class_bucket "$ac")"
     if [ "$want_bucket" != "$PG_REVOKE_ALL" ] && [ "$bucket" != "$want_bucket" ]; then
       continue
     fi

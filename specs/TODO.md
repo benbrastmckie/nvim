@@ -25,7 +25,7 @@ next_project_number: 943
 
 ### Git
 
-941 [PLANNED] — Give /slice a batched, operator-selected force-with-lease...
+941 [IMPLEMENTING] — Give /slice a batched, operator-selected force-with-lease...
   └─ 942 [NOT STARTED] — Give a pushed or open slice a supported route back to a...
 
 ### Cloud Offload
@@ -38,7 +38,7 @@ next_project_number: 943
 
 ### 942. Slice nondeletion locked repair
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #941 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #941 (implementing)
 - **Task Type**: general
 - **Topic**: git
 - **Dependencies**: Task 941
@@ -56,7 +56,7 @@ Settle which of the two routes to take before implementing, cover whichever is c
 ---
 
 ### 941. Slice batched force repush selection
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: general
 - **Topic**: git
 - **Dependencies**: None
