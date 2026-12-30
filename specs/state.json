@@ -557,6 +557,7 @@
         "agent-system/extensions/core/scripts/lib/suite-resolver-lib.sh",
         "agent-system/extensions/core/scripts/lib/unmapped-fallback-lib.sh",
         "agent-system/extensions/core/scripts/orchestrate-batch-gate.sh",
+        "agent-system/extensions/core/scripts/tests/suite-classification.data",
         "agent-system/extensions/core/scripts/tests/suite-selection-map.data",
         "agent-system/extensions/core/scripts/tests/suite-selection-noclass.data",
         "agent-system/extensions/core/scripts/tests/test-full-sweep-cadence.sh",

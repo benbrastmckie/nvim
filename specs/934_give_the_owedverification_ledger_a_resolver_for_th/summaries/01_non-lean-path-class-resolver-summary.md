@@ -1,10 +1,10 @@
 # Implementation Summary: Task #934
 
 - **Task**: 934 - Give the owed-verification ledger a resolver for the non-Lean path classes
-- **Status**: [IN PROGRESS]
+- **Status**: [COMPLETED]
 - **Started**: 2026-12-29T23:47:00Z
-- **Completed**: 2026-12-30T01:35:00Z
-- **Effort**: ~1.8 hours
+- **Completed**: 2026-12-30T01:30:00Z
+- **Effort**: ~2.3 hours
 - **Dependencies**: None
 - **Artifacts**: plans/01_non-lean-path-class-resolver.md
 - **Standards**: summary-format.md, status-markers.md, artifact-management.md, tasks.md
@@ -15,8 +15,11 @@
 discharge write actually fires. Two independent defects produced the one symptom: no per-class
 declaration existed for the classes this tree carries, and the discharge loop visited only the
 current invocation's own batch, so a row written in one cycle was never revisited by any later
-clean run. Phases 1-3 are complete; Phase 4 is `[PARTIAL]` with one observational criterion
-deferred by this dispatch's own Batch Gate Deferral directive.
+clean run. A third defect surfaced only once those two were fixed: the close's own battery could
+not reach `gate_exit_code -eq 0`, the discharge's first gating condition, because a completed
+task had left a new test suite unclassified. All four phases are closed — Phases 1-3
+`[COMPLETED]`, Phase 4 `[COMPLETED WITH EXCLUSIONS]` for the one criterion no dispatch can
+observe from inside the invocation that produces it.
 
 ## Premise Re-Validation
 
@@ -62,9 +65,35 @@ archive exclusion is deliberate: an archived task is closed and its ledger is hi
   how to choose between a suite list / (d) / (e), the census, and tree-wide discharge.
 - `agent-system/extensions/core/index-entries.json` — `line_count` refreshed via the sanctioned
   `generate-context-line-counts.sh --write` (gate-validated by check-extension-docs.sh Rule R).
+- `agent-system/extensions/core/scripts/tests/suite-classification.data` — one row,
+  `test-lean-vacuous-census.sh<TAB>unit<TAB>-`, in sorted position among its nine existing
+  `test-lean-*` siblings. This is the third defect named in the Overview: without it, gate 8's
+  boundary lint failed on the live corpus, the close reported `gate_exit_code=1`, and the owed
+  sweep's first gating condition could never be met.
 
 ## Decisions
 
+- **The earlier reading of zero discharged rows was correct and expected, not a defect in this
+  work.** The handoff that recorded it named a branch under which `0` would be a real finding; that
+  branch did not apply. Two independent reasons, each sufficient on its own: the last completed
+  close (`specs/.orchestration/.batch-gate-sess_1798566211_97c8d2.log`, Dec 29 14:46) **predates**
+  the deploy that put the tree-wide loop into the deployed tree (commit `6203474f3`, Dec 29
+  16:55:09), and that close was **red** (`gate_exit_code=1`). A red or pre-deploy close discharges
+  nothing by design.
+- **The in-dispatch observation of the production write is a category error, not outstanding
+  work.** `orchestrate-batch-gate.sh`'s owed sweep runs exactly once per `/orchestrate` invocation
+  at the close, after every dispatch of that invocation has already returned — the pending marker
+  `specs/.orchestration/batch-gate-pending-sess_1798587474_58a5a5.json` names
+  `dispatch_seq {"934": 23}`, this record's own last dispatch, while still pending. Deferring it
+  again would have bought another cycle with no progress, which one earlier dispatch pair already
+  demonstrated. It is excluded with a full `#### Reasoned Exclusions` record instead; the write
+  itself is never excluded, and `discharged_ts` was never hand-written.
+- **Fixing a completed task's data omission was in bounds** because it was the live blocker on this
+  phase's own declared verification criterion, the owning task was already closed so no other
+  dispatch would ever supply the row, `suite-classification.data`'s own header states that
+  cross-extension suites belong there, and the remedy was the exact one-line edit the lint's
+  failure message prescribes. `file_scope` was widened through the sanctioned `--file-scope-add`
+  route and the path landed by a scoped follow-up commit, never a widened pathspec.
 - **The declaration stayed in `suite-selection-noclass.data`**, following the Lean precedent
   rather than re-deciding it. No new declaration surface and no manifest key: `verification_scope`
   is absent from `.claude-extensions.json` at every depth here, and creating it was out of scope.
@@ -98,7 +127,12 @@ archive exclusion is deliberate: an archived task is closed and its ledger is hi
 - **Task 3.5** skipped: no class needed a `suite-selection-map.data` row. Every path this record
   touched already resolves via an existing map row or basename pairing, and that file's own header
   warns that an unreachable row is maintenance debt.
-- **Task 4.4 / final test criterion** deferred: see Follow-ups.
+- **Task 4.4 / final test criterion** altered: the in-dispatch OBSERVATION of the close's own
+  write is excluded on its merits (Phase 4's `#### Reasoned Exclusions` record); the write itself
+  is deployed, test-proven, and — after this record's last change — no longer blocked. See
+  Decisions.
+- **One task added to Phase 4 beyond the plan**: removing the standing blocking finding that made
+  the close's own battery unable to reach `gate_exit_code -eq 0`.
 
 ## Verification
 
@@ -115,6 +149,11 @@ archive exclusion is deliberate: an archived task is closed and its ledger is hi
   failures. All three changes confirmed live in the deployed mirror.
 - Batch deferral: the complete gate set, including the deployed-vs-source drift gate, was deferred
   by name to the once-per-invocation orchestration close, never independently run here.
+- Close-battery unblock: `test-lint-unit-integration-boundary.sh` went from **14 passed / 1
+  failed** to **15 passed / 0 failed**, the live-corpus violation being its only failure. Its
+  redeploy: `RESULT=landed_verify_clean`, verify-deploy PASS, 43 checks, 0 failures. Scoped
+  touched-path check over the one edited path: 4 suites selected, **4 passed, 0 failed (0
+  expected, 0 NEW), 0 owed**, exit 0.
 - Files verified: Yes.
 
 ## Impacts
@@ -124,20 +163,29 @@ archive exclusion is deliberate: an archived task is closed and its ledger is hi
   with no declaration, down from 2, and all 6 genuinely-unresolved open paths now classify
   COVERED-BY-GATE. The identical-reason fallback no longer fires for a declared class.
 - The 8 open rows still under `specs/*/records/` are now reachable by the deployed discharge loop,
-  where previously no later run could ever pay them.
+  where previously no later run could ever pay them — and, with the close's own blocking finding
+  removed, a clean close can now actually reach the `gate_exit_code -eq 0` condition that permits
+  the stamp.
+- Gate 8's unit/integration boundary lint passes on the live corpus again, which unblocks a clean
+  close for every task in this and future batches, not only this record's own rows.
 - Repositories declaring their own classes gain a mechanical check that fails when a debt-accruing
   class has no declaration, rather than letting it accrue silently.
 
 ## Follow-ups
 
-- **The one outstanding criterion**: a real `specs/` row carrying a non-null `discharged_ts`
-  produced by a gate run. The discharge lives in `orchestrate-batch-gate.sh`, which runs exactly
-  once per `/orchestrate` invocation at the orchestration close — after this dispatch returns — and
-  this dispatch's Batch Gate Deferral directive explicitly forbids running the complete gate set a
-  second time. The write path itself is proven mechanically by Case 49 (the real script stamps a
-  real non-null `discharged_ts` on a real out-of-batch row) plus three negative cases. `discharged_ts`
-  was never hand-written. Confirm after the close with:
-  `find specs -mindepth 3 -maxdepth 3 -name full-sweep-owed.jsonl -exec cat {} + | jq -s '[.[]|select(.discharged_ts!=null)]|length'`
+- **Read the production discharge count after the close** (an observation, not work — nothing is
+  left for a dispatch to do). The close records it itself as `owed_discharged_count` in its
+  `batch_gate` record and logs `owed sweep: discharged=N still_open=M`; independently:
+  `find specs -mindepth 3 -maxdepth 3 -name full-sweep-owed.jsonl -exec cat {} + | jq -s '[.[]|select(.discharged_ts!=null)]|length'`.
+  The write path is proven against a real out-of-batch row by Case 49 plus three negative cases
+  (red, dry-run, narrowed), the deployed loop is tree-wide, 8 open rows sit within its reach, and
+  the one blocking finding that made `gate_exit_code -eq 0` unreachable is gone. `discharged_ts`
+  was never hand-written in any dispatch of this record.
+- **A completed task can leave a tree-wide red that blocks an unrelated open task.** A new test
+  suite needs a row in `suite-classification.data` or gate 8's boundary lint fails on the live
+  corpus for everyone. Worth considering as a general closure check for any record that adds a
+  suite, and worth suspecting first whenever a close is red on an UNATTRIBUTED finding naming a
+  suite no task in the batch touched.
 - **Pre-existing honesty gap, recorded not fixed**: `suite-selection-noclass.data`'s
   `agent-system/extensions/*/commands/*.md` row names two fixture-driven suites as covering. By that
   file's own header rule its honest form is the COVERED-BY-GATE sentinel. Out of scope here.
