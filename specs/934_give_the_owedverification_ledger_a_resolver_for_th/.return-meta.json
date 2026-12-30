@@ -1,6 +1,6 @@
 {
-  "status": "partial",
-  "dispatch_seq": 21,
+  "status": "in_progress",
+  "dispatch_seq": 23,
   "partial_progress": {
     "stage": "phase_4_observational_criterion_deferred",
     "details": "Phases 1-3 COMPLETED and committed; Phase 4 PARTIAL. Its documentation, redeploy and open-row-confirmation objectives are done; its fourth objective -- observing a real specs/ row with a non-null discharged_ts -- is genuinely outstanding because the discharge lives in orchestrate-batch-gate.sh, which runs exactly once per invocation at the orchestration close AFTER this dispatch returns, and this dispatch's Batch Gate Deferral directive forbids running the complete gate set a second time. The write path is proven mechanically by test-orchestrate-batch-gate.sh Case 49 plus three negative cases; discharged_ts was never hand-written.",
@@ -41,21 +41,40 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/934_give_the_owedverification_ledger_a_resolver_for_th/summaries/01_non-lean-path-class-resolver-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["gate-registry", "verification-coverage", "noclass-data", "covered-by-gate", "live-corpus", "fixture-driven"]
+      "suggested_keywords": [
+        "gate-registry",
+        "verification-coverage",
+        "noclass-data",
+        "covered-by-gate",
+        "live-corpus",
+        "fixture-driven"
+      ]
     },
     {
       "content": "A per-class declaration file whose rows are full repo-relative path globs cannot be probed with a bare extension glob: probing suite-selection-noclass.data with '*.md' matches almost no row and reports a false UNDECLARED. Probe a representative CONCRETE path of the class instead (an existing ledger row's own path where one exists, else a tree path). This is why unmapped_fallback_class_census picks a representative path rather than synthesizing a class pattern.",
       "category": "PATTERN",
       "source_artifact": "specs/934_give_the_owedverification_ledger_a_resolver_for_th/summaries/01_non-lean-path-class-resolver-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["glob-probing", "path-class", "census", "representative-path", "false-negative"]
+      "suggested_keywords": [
+        "glob-probing",
+        "path-class",
+        "census",
+        "representative-path",
+        "false-negative"
+      ]
     },
     {
       "content": "Verifying a source-store edit before redeploy requires CORE_TEST_SUBJECT_MODE=source-store: core test suites call common_test_resolve_subject in 'deploy-tree-first' mode, so a default run silently tests the stale deployed .claude/** copy and can report green against code the edit never reached.",
       "category": "CONFIG",
       "source_artifact": "specs/934_give_the_owedverification_ledger_a_resolver_for_th/summaries/01_non-lean-path-class-resolver-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["source-store", "CORE_TEST_SUBJECT_MODE", "deploy-tree-first", "stale-subject", "pre-redeploy"]
+      "suggested_keywords": [
+        "source-store",
+        "CORE_TEST_SUBJECT_MODE",
+        "deploy-tree-first",
+        "stale-subject",
+        "pre-redeploy"
+      ]
     }
   ],
   "sapience_notes": [
@@ -120,8 +139,15 @@
     "session_id": "sess_1798587474_58a5a5",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 3,
     "phases_total": 4
-  }
+  },
+  "proposed_file_scope": [
+    "agent-system/extensions/core/scripts/tests/suite-classification.data"
+  ]
 }
