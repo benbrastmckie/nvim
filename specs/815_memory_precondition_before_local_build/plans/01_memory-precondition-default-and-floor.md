@@ -367,26 +367,39 @@ exactly one real ordering edge into the next, stated per phase below.
 
 ---
 
-### Phase 3: Redeploy, after-timings, and close [NOT STARTED]
+### Phase 3: Redeploy, after-timings, and close [COMPLETED]
 
 - **Goal:** The deployed tree is back in step with the source store so the new default reaches the
   builds that actually run through it; the after-timings are measured and compared against this
   plan's committed baseline; the verdicts above the threshold are confirmed unchanged.
 
 - **Tasks:**
-  - [ ] Re-read `.claude-extensions.json`'s working-tree state before deploying. The pending diff
+  - [x] Re-read `.claude-extensions.json`'s working-tree state before deploying. The pending diff
     at plan time was a pure content-identical key reordering from another actor's deploy; confirm
     it is still only that, and say so in the phase record, before regenerating over it.
-  - [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree.
-  - [ ] Re-measure the invocation-to-verdict timing the same way Phase 1 recorded the baseline --
+    *(deviation: the premise no longer held at implementation time -- a normalized diff showed
+    real `source_git_head`/`source_content_digest` changes for `core`/`git`/`lean`, tracing to
+    two sibling tasks' (940, 936) own already-landed source-store commits, not merely a key
+    reorder. Recorded in full in `records/guard-timing-baseline.md`'s "Phase 3:
+    `.claude-extensions.json` working-tree state before deploying" section. Did not block the
+    redeploy: `deploy-headless.sh` regenerates the whole tree unconditionally regardless of what
+    the pending diff contained.)*
+  - [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree.
+    *(completed: `RESULT=landed_verify_clean`, 43 check(s), 0 failure(s); Gates 3 and 5 both PASS)*
+  - [x] Re-measure the invocation-to-verdict timing the same way Phase 1 recorded the baseline --
     same fixture shape, same invocation, seven runs -- now against the DEPLOYED
     `.claude/scripts/lake-build-guard.sh`, and append the after-figures and the comparison to
-    `records/guard-timing-baseline.md`.
-  - [ ] Confirm verdicts above the threshold are unchanged: with the three new parameters unset,
+    `records/guard-timing-baseline.md`. *(completed: 43, 40, 41, 41, 39, 41, 42 ms, all exit 0,
+    overlapping both prior ranges)*
+  - [x] Confirm verdicts above the threshold are unchanged: with the three new parameters unset,
     the same inputs produce the same exit codes and the same `PRESSURE_REASONS` content as the
-    recorded baseline. Report the comparison, not an assertion that it held.
-  - [ ] Record in the same file what a refusal costs -- a stopped build, never a rental -- closing
+    recorded baseline. Report the comparison, not an assertion that it held. *(completed: same
+    exit 0 / empty PRESSURE_REASONS across all three measurements; separately reconfirmed the
+    deployed guard's defer-by-default verdict (exit 76) against a deliberately pressured fixture,
+    matching test-lake-build-guard.sh's case 37)*
+  - [x] Record in the same file what a refusal costs -- a stopped build, never a rental -- closing
     the task's last DONE WHEN clause in the durable record rather than only in script comments.
+    *(completed)*
 
 - **Timing:** 1 hour
 
@@ -414,18 +427,35 @@ exactly one real ordering edge into the next, stated per phase below.
   - The recorded after-timings show no measurable regression against the committed 40-42 ms
     baseline, with the figures printed rather than characterized.
 
+**Batch Gate Deferral discharge (recorded per this dispatch's own directive)**: this phase ran
+`deploy-headless.sh` (a mandated task step, not a verification choice) whose own internal fast
+gates discharge Gates 1-7 and 9-32 (43 checks, 0 failures; Gate 8's shell test suite deferred via
+the deploy's own `--skip-slow` default). Separately, this phase's own narrowing obligation ran
+`bash .claude/scripts/verify-touched.sh --task-dir <task_dir> <this phase's own touched paths>`
+(the guard script and its test suite, both lean call sites and their test suites, the operations
+doc, `index-entries.json`, `.claude-extensions.json`, and this phase's own
+`records/guard-timing-baseline.md`): 102 of 103 resolved suites passed. The one failure
+(`test-suite-selection-data-shape.sh`'s "live-corpus class coverage: .md(1 open)") is the
+NO-APPLICABLE-NARROWING-FORM case the directive itself names: `records/guard-timing-baseline.md`
+is a `specs/**` prose record with no suite/gate class declared for bare `.md`, so
+`verify-touched.sh`'s own OWED-NOT-PAID fallback recorded it as owed rather than silently passing
+it. Per the directive, this is deferred -- never forgiven -- to the once-per-invocation
+`orchestrate-batch-gate.sh` close, which discharges it; it is not re-run or hand-fixed by this
+phase. The complete (`run-all.sh`, unflagged) shell test suite is likewise deferred to that same
+once-per-batch close, consistent with Gate 8's own deferral above.
+
 ## Testing & Validation
 
-- [ ] `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-lake-build-guard.sh` passes from the source store after Phase 1.
-- [ ] Both lean suites' argv assertions pass from the source store after Phase 2.
-- [ ] Each phase's own declared suite set (Tier Justifications above) passes with its exit status checked.
-- [ ] A no-flag `build` under simulated pressure exits 76, acquires no lock, and writes no result record.
-- [ ] `--proceed-on-pressure` restores warn-and-proceed byte-for-byte.
-- [ ] `--defer-on-pressure` is still accepted and still behaves as before.
-- [ ] With the three new parameters unset, no verdict changes against the recorded baseline.
-- [ ] The absolute floor fires via flag and via env var; the target-peak-plus-buffer arithmetic is correct; the buffer override takes effect.
-- [ ] Gates 3 and 5 pass after Phase 3's redeploy.
-- [ ] Before/after timings are recorded with figures, and the comparison is reported.
+- [x] `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-lake-build-guard.sh` passes from the source store after Phase 1. *(completed: 62 passing lines)*
+- [x] Both lean suites' argv assertions pass from the source store after Phase 2. *(completed: Case G1 and Fixture M)*
+- [x] Each phase's own declared suite set (Tier Justifications above) passes with its exit status checked. *(completed: Phase 1's 7-suite set, Phase 2's 14-suite set, both exit 0)*
+- [x] A no-flag `build` under simulated pressure exits 76, acquires no lock, and writes no result record. *(completed: case 37)*
+- [x] `--proceed-on-pressure` restores warn-and-proceed byte-for-byte. *(completed: case 38)*
+- [x] `--defer-on-pressure` is still accepted and still behaves as before. *(completed: case 39)*
+- [x] With the three new parameters unset, no verdict changes against the recorded baseline. *(completed: case 44, and the Phase 1/3 timing re-measurements)*
+- [x] The absolute floor fires via flag and via env var; the target-peak-plus-buffer arithmetic is correct; the buffer override takes effect. *(completed: cases 40-43)*
+- [x] Gates 3 and 5 pass after Phase 3's redeploy. *(completed: both [PASS] in the deploy-headless.sh run)*
+- [x] Before/after timings are recorded with figures, and the comparison is reported. *(completed: records/guard-timing-baseline.md)*
 
 ## Artifacts & Outputs
 
