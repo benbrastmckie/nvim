@@ -79,6 +79,7 @@ unset _vt_req
 # shellcheck source=/dev/null
 source "$SANDBOX/.claude/scripts/lib/unmapped-fallback-lib.sh"
 COVERED_BY_GATE_SENTINEL="$UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL"
+NO_GATE_SENTINEL="$UNMAPPED_FALLBACK_NO_GATE_SENTINEL"
 
 # Placeholder suite files: never run for real (run-all.sh itself is a stub below) -- they exist
 # only so suite-selection-lib.sh's own basename-pairing/existence checks, and verify-touched.sh's
@@ -95,6 +96,7 @@ printf 'agent-system/extensions/core/scripts/mapped/explicit-row.sh\ttest-foo.sh
 {
   printf 'agent-system/extensions/core/docs/*.md\ttest-lint-fake.sh\tfixture noclass row\n'
   printf '*.lean\t%s\tfixture: covered by the mandatory lake build\n' "$COVERED_BY_GATE_SENTINEL"
+  printf '*.fixturelog\t%s\tfixture: nothing in this repository reads a .fixturelog file at all\n' "$NO_GATE_SENTINEL"
 } > "$SANDBOX/.claude/scripts/tests/suite-selection-noclass.data"
 
 # STUBBED run-all.sh: records every argument received (one per line) to .stub-received-args
@@ -581,6 +583,135 @@ if [ "$S_RC" -eq 3 ] && printf '%s' "$S_OUT" | grep -qF "FINDING" && printf '%s'
   common_test_pass "Case S: a mixed covered-by-gate-plus-owed run still refuses (exit 3, FINDING) -- covered-by-gate buys no exemption for the unrelated owed path"
 else
   common_test_fail "Case S: expected a non-zero FINDING refusal naming both OWED and COVERED-BY-GATE, got rc=$S_RC output=<<<$S_OUT>>>"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case T: a pure NO-GATE-BY-CLASS touched set (disposition (e)) exits 0, prints the
+# NO-GATE-BY-CLASS heading, runs NO suite, and writes NO owed record. This is the (e) analogue of
+# Case R, and the assertion that matters most: a class declared to have no gate must be RECORDED
+# as having none rather than accruing a standing debt no later event can pay.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+rm -f "$stub_args_file"
+rm -rf "$TASKDIR/records"
+T_OUT="$(run_vt "build/output.fixturelog" "nested/dir/second.fixturelog" 2>&1)"
+T_RC=$?
+if [ "$T_RC" -eq 0 ] && printf '%s' "$T_OUT" | grep -qF "NO-GATE-BY-CLASS"; then
+  common_test_pass "Case T: a pure no-gate-by-class touched set exits 0 and prints the NO-GATE-BY-CLASS heading"
+else
+  common_test_fail "Case T: expected exit 0 + a NO-GATE-BY-CLASS heading, got rc=$T_RC output=<<<$T_OUT>>>"
+fi
+if [ ! -f "$stub_args_file" ]; then
+  common_test_pass "Case T: no suite ran for a no-gate-by-class path (stub never invoked)"
+else
+  common_test_fail "Case T: a suite ran for a path declared to have no gate: $(cat "$stub_args_file")"
+fi
+T_OWED_FILE="$TASKDIR/records/full-sweep-owed.jsonl"
+if [ ! -f "$T_OWED_FILE" ]; then
+  common_test_pass "Case T: no owed record written for a no-gate-by-class touched set (never owed)"
+else
+  common_test_fail "Case T: an owed record was written despite both paths being no-gate-by-class: $(cat "$T_OWED_FILE" 2>/dev/null)"
+fi
+# The (e)-only set must NOT trip the zero-coverage refusal (exit 3) even though it selected zero
+# suites and ran zero project gates -- the carve-out this disposition exists for.
+if ! printf '%s' "$T_OUT" | grep -qF "zero real coverage"; then
+  common_test_pass "Case T: an (e)-only touched set does not trip the zero-coverage refusal"
+else
+  common_test_fail "Case T: an (e)-only touched set tripped the zero-coverage refusal it is carved out of"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case U: a MIXED no-gate-plus-genuinely-owed run still refuses (exit 3, FINDING) -- the (e)
+# analogue of Case S. A declared no-gate class never buys an exemption for an unrelated owed path
+# in the same invocation.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+rm -f "$stub_args_file"
+rm -rf "$TASKDIR/records"
+U_OUT="$(run_vt "build/output.fixturelog" "totally/unmapped/unknown/path.sh" 2>&1)"
+U_RC=$?
+if [ "$U_RC" -eq 3 ] && printf '%s' "$U_OUT" | grep -qF "FINDING" && printf '%s' "$U_OUT" | grep -qF "OWED" \
+   && printf '%s' "$U_OUT" | grep -qF "NO-GATE-BY-CLASS"; then
+  common_test_pass "Case U: a mixed no-gate-plus-owed run still refuses (exit 3, FINDING) -- (e) buys no exemption for the unrelated owed path"
+else
+  common_test_fail "Case U: expected a FINDING refusal naming both OWED and NO-GATE-BY-CLASS, got rc=$U_RC output=<<<$U_OUT>>>"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case V: preflight refuses a row MIXING the no-gate sentinel with a real basename, exactly as it
+# does for the covered-by-gate sentinel. The sentinel is exempt from the suite-existence check
+# only when it is the ENTIRE field; mixed, the sentinel token itself fails that check and the row
+# is refused outright rather than half-honoured.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+rm -f "$stub_args_file"
+printf '*.fixturelog\t%s,test-foo.sh\tmixed row: sentinel beside a real basename\n' "$NO_GATE_SENTINEL" \
+  > "$WORKDIR/bad-noclass-mixed-nogate.data"
+V_OUT="$(UNMAPPED_FALLBACK_NOCLASS_DATA="$WORKDIR/bad-noclass-mixed-nogate.data" run_vt "build/output.fixturelog" 2>&1)"
+V_RC=$?
+if [ "$V_RC" -eq 2 ] && printf '%s' "$V_OUT" | grep -qF "FINDING preflight" \
+   && printf '%s' "$V_OUT" | grep -qF "$NO_GATE_SENTINEL"; then
+  common_test_pass "Case V: preflight refuses a mixed no-gate-sentinel row (exit 2, FINDING naming the sentinel token)"
+else
+  common_test_fail "Case V: expected exit 2 + FINDING naming the sentinel, got rc=$V_RC output=<<<$V_OUT>>>"
+fi
+if [ ! -f "$stub_args_file" ]; then
+  common_test_pass "Case V: no suite ran behind the refused mixed row"
+else
+  common_test_fail "Case V: a suite ran despite the refused mixed row: $(cat "$stub_args_file")"
+fi
+# Non-vacuousness: the SAME row with the sentinel ALONE is accepted, proving the refusal above is
+# driven by the mixing and not merely by the sentinel's presence.
+rm -f "$stub_args_file"
+rm -rf "$TASKDIR/records"
+printf '*.fixturelog\t%s\tsentinel alone: accepted\n' "$NO_GATE_SENTINEL" \
+  > "$WORKDIR/good-noclass-nogate.data"
+V2_OUT="$(UNMAPPED_FALLBACK_NOCLASS_DATA="$WORKDIR/good-noclass-nogate.data" run_vt "build/output.fixturelog" 2>&1)"
+V2_RC=$?
+if [ "$V2_RC" -eq 0 ] && printf '%s' "$V2_OUT" | grep -qF "NO-GATE-BY-CLASS"; then
+  common_test_pass "Case V: the same row with the sentinel ALONE is accepted (the refusal is mixing-driven, not sentinel-driven)"
+else
+  common_test_fail "Case V: sentinel-alone row was not accepted, got rc=$V2_RC output=<<<$V2_OUT>>>"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case W: --class-census is report-only -- it prints the census, runs NO suite, writes NO owed
+# record, and exits 0 without resolving or classifying the touched set at all.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+rm -f "$stub_args_file"
+rm -rf "$TASKDIR/records"
+# Plant an open owed row in the sandbox's own specs/ tree so the census has real debt to report
+# and the full-pipeline probe has a path to probe.
+mkdir -p "$SANDBOX/specs/301_census_fixture/records"
+printf '%s\n' \
+  '{"path":"some/fixture/path.censusext","reason":"r","session_id":"s","dispatch_seq":1,"recorded_ts":"2026-01-01T00:00:00Z","discharged_ts":null}' \
+  > "$SANDBOX/specs/301_census_fixture/records/full-sweep-owed.jsonl"
+W_OUT="$(run_vt --class-census 2>&1)"
+W_RC=$?
+if [ "$W_RC" -eq 0 ] && printf '%s' "$W_OUT" | grep -qF "class-census"; then
+  common_test_pass "Case W: --class-census exits 0 and prints its own census report"
+else
+  common_test_fail "Case W: expected exit 0 + a census report, got rc=$W_RC output=<<<$W_OUT>>>"
+fi
+if [ ! -f "$stub_args_file" ]; then
+  common_test_pass "Case W: --class-census runs NO suite (stub never invoked)"
+else
+  common_test_fail "Case W: --class-census ran a suite: $(cat "$stub_args_file")"
+fi
+if [ ! -f "$TASKDIR/records/full-sweep-owed.jsonl" ]; then
+  common_test_pass "Case W: --class-census writes NO owed record"
+else
+  common_test_fail "Case W: --class-census wrote an owed record: $(cat "$TASKDIR/records/full-sweep-owed.jsonl")"
+fi
+if printf '%s' "$W_OUT" | grep -qF ".censusext"; then
+  common_test_pass "Case W: the census reports a class drawn from the repository's own open owed rows"
+else
+  common_test_fail "Case W: the census did not report the planted .censusext class: output=<<<$W_OUT>>>"
+fi
+# The planted row must still be OPEN afterwards -- a census never discharges.
+if command -v jq >/dev/null 2>&1; then
+  if [ "$(jq -s '[.[] | select(.discharged_ts == null)] | length' "$SANDBOX/specs/301_census_fixture/records/full-sweep-owed.jsonl")" -eq 1 ]; then
+    common_test_pass "Case W: --class-census discharges nothing (the planted row is still open)"
+  else
+    common_test_fail "Case W: --class-census mutated the planted owed row's discharge state"
+  fi
 fi
 
 echo ""

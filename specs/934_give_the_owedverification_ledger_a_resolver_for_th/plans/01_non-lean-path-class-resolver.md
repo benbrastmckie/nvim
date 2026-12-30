@@ -64,7 +64,7 @@ regenerating `suite-cost-hints.txt` (authority is `measure-gate-costs.sh --regen
 
 Phases 1 and 2 are concurrently dispatchable: disjoint files, no ordering edge.
 
-### Phase 1: Disposition (e) sentinel and the repository-driven class census [IN PROGRESS]
+### Phase 1: Disposition (e) sentinel and the repository-driven class census [COMPLETED]
 
 **Goal**: A second reserved sentinel expressing "no gate covers this class", plus a census that
 enumerates the classes this repository actually carries from its own ledger and tree.
@@ -86,9 +86,9 @@ enumerates the classes this repository actually carries from its own ledger and 
       applied to `__COVERED_BY_PROJECT_GATE__`.
 - [x] Carve `NO-GATE-BY-CLASS` paths out of the zero-coverage refusal (exit 3) exactly as
       `COVERED_BY_GATE_LINES` is carved out, under their own summary heading.
-- [ ] Extend `test-unmapped-fallback-lib.sh`: (e) classification, no owed row written, mixed row
+- [x] Extend `test-unmapped-fallback-lib.sh`: (e) classification, no owed row written, mixed row
       rejected, census enumerates a fixture ledger's classes.
-- [ ] Extend `test-verify-touched.sh`: `--class-census` runs no suite; an (e)-only touched set does
+- [x] Extend `test-verify-touched.sh`: `--class-census` runs no suite; an (e)-only touched set does
       not trip the refusal; preflight refuses a mixed (e) row.
 
 **Timing**: 1.5 hours

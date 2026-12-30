@@ -46,6 +46,8 @@ printf '%s\n' \
   '*.txt	lint-trailing-whitespace.sh,lint-eol.sh	records file read only by corpus-wide lints' \
   'specs/**	lint-records.sh	task records' \
   "*.lean	${UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL}	covered by the phase's own mandatory lake build" \
+  "*.fixturelog	${UNMAPPED_FALLBACK_NO_GATE_SENTINEL}	no suite and no gate in this fixture reads a .fixturelog file at all" \
+  "*.mixedfixture	${UNMAPPED_FALLBACK_NO_GATE_SENTINEL},lint-markdown.sh	a MIXED row: the no-gate sentinel beside a real basename" \
   > "$NOCLASS"
 export UNMAPPED_FALLBACK_NOCLASS_DATA="$NOCLASS"
 
@@ -131,6 +133,143 @@ case "$out" in
   COVERED-BY-GATE*) common_test_pass "classify: '*.lean' glob crosses '/' and still classifies COVERED-BY-GATE" ;;
   *) common_test_fail "classify: nested .lean path did not classify COVERED-BY-GATE"; common_test_info "actual: $(printf '%q' "$out")" ;;
 esac
+
+# --- unmapped_fallback_classify: NO-GATE-BY-CLASS (disposition (e)) ---------------------------
+
+ngc_task_dir="${WORKDIR}/t-no-gate"; mkdir -p "$ngc_task_dir"
+out="$(unmapped_fallback_classify "$ngc_task_dir" sess_ngc 1 "build/output.fixturelog")"; rc=$?
+expected="$(printf 'NO-GATE-BY-CLASS\tbuild/output.fixturelog\t%s' "no suite and no gate in this fixture reads a .fixturelog file at all")"
+if [ "$rc" -eq 0 ] && [ "$out" = "$expected" ]; then
+  common_test_pass "classify: a no-gate-sentinel-matched path yields NO-GATE-BY-CLASS with the row's reason"
+else
+  common_test_fail "classify: no-gate-sentinel-matched path (rc=$rc)"
+  common_test_info "expected: $(printf '%q' "$expected")"
+  common_test_info "actual:   $(printf '%q' "$out")"
+fi
+
+# The load-bearing property of (e): a class with no gate is RECORDED as having none, never
+# carried as a standing debt. If this regresses, the owed ledger silently refills.
+if [ ! -f "$(owed_file "$ngc_task_dir")" ]; then
+  common_test_pass "classify: a NO-GATE-BY-CLASS path writes NO owed record (never owed)"
+else
+  common_test_fail "classify: a NO-GATE-BY-CLASS path wrote an owed record it does not owe"
+  common_test_info "rows: $(cat "$(owed_file "$ngc_task_dir")")"
+fi
+
+# (e) and (d) are reported under DISTINCT tags -- collapsing them would make a no-coverage
+# record read as coverage to every downstream reader.
+ngc_out="$(unmapped_fallback_classify "$ngc_task_dir" sess_ngc 1 "a.fixturelog")"
+cbg_out="$(unmapped_fallback_classify "$ngc_task_dir" sess_ngc 1 "a.lean")"
+if [ "$(printf '%s' "$ngc_out" | cut -f1)" = "NO-GATE-BY-CLASS" ] \
+   && [ "$(printf '%s' "$cbg_out" | cut -f1)" = "COVERED-BY-GATE" ]; then
+  common_test_pass "classify: (e) and (d) carry distinct tags (a no-gate record never reads as coverage)"
+else
+  common_test_fail "classify: (e)/(d) tags collapsed"
+  common_test_info "no-gate: $(printf '%q' "$ngc_out") covered: $(printf '%q' "$cbg_out")"
+fi
+
+# A MIXED row (sentinel beside a real basename) is NOT honoured as (e) by this library -- it
+# falls through to the ordinary NO-SUITE-BY-CLASS branch, which is precisely what makes
+# verify-touched.sh's preflight the SINGLE enforcement point that refuses such a row (that
+# refusal itself is asserted in test-verify-touched.sh, not here).
+out="$(unmapped_fallback_classify "$ngc_task_dir" sess_ngc 1 "thing.mixedfixture")"
+case "$(printf '%s' "$out" | cut -f1)" in
+  NO-GATE-BY-CLASS)
+    common_test_fail "classify: a MIXED row was half-honoured as disposition (e)"
+    common_test_info "actual: $(printf '%q' "$out")" ;;
+  *)
+    common_test_pass "classify: a MIXED sentinel row is never honoured as (e) (preflight is the single refusal point)" ;;
+esac
+
+# --- unmapped_fallback_class_census -----------------------------------------------------------
+
+census_root="${WORKDIR}/census-repo"
+mkdir -p "${census_root}/specs/201_alpha/records" "${census_root}/specs/202_beta/records" \
+         "${census_root}/specs/archive/099_old/records" "${census_root}/src"
+printf '%s\n' \
+  '{"path":"docs/a.md","reason":"r","session_id":"s","dispatch_seq":1,"recorded_ts":"2026-01-01T00:00:00Z","discharged_ts":null}' \
+  '{"path":"docs/b.md","reason":"r","session_id":"s","dispatch_seq":1,"recorded_ts":"2026-01-01T00:00:00Z","discharged_ts":null}' \
+  '{"path":"tool.fixturelog","reason":"r","session_id":"s","dispatch_seq":1,"recorded_ts":"2026-01-01T00:00:00Z","discharged_ts":null}' \
+  '{"path":"already/paid.md","reason":"r","session_id":"s","dispatch_seq":1,"recorded_ts":"2026-01-01T00:00:00Z","discharged_ts":"2026-02-02T00:00:00Z"}' \
+  > "${census_root}/specs/201_alpha/records/full-sweep-owed.jsonl"
+printf '%s\n' \
+  '{"path":"script.unknownext","reason":"r","session_id":"s","dispatch_seq":1,"recorded_ts":"2026-01-01T00:00:00Z","discharged_ts":null}' \
+  > "${census_root}/specs/202_beta/records/full-sweep-owed.jsonl"
+# An ARCHIVED task's ledger must NOT be counted: specs/*/ deliberately does not reach
+# specs/archive/<task>/, because an archived task is closed and its ledger is history.
+printf '%s\n' \
+  '{"path":"ancient/thing.archivedext","reason":"r","session_id":"s","dispatch_seq":1,"recorded_ts":"2026-01-01T00:00:00Z","discharged_ts":null}' \
+  > "${census_root}/specs/archive/099_old/records/full-sweep-owed.jsonl"
+: > "${census_root}/src/tree-only.treeext"
+
+if command -v jq >/dev/null 2>&1; then
+  census_out="$(unmapped_fallback_class_census "$census_root")"; rc=$?
+
+  if [ "$rc" -eq 0 ] && [ -n "$census_out" ]; then
+    common_test_pass "census: returns 0 and emits output for a fixture repository"
+  else
+    common_test_fail "census: empty output or non-zero rc (rc=$rc)"
+  fi
+
+  # Every line is exactly three TAB-separated fields.
+  bad_shape="$(printf '%s\n' "$census_out" | awk -F'\t' 'NF != 3 {print; exit}')"
+  if [ -z "$bad_shape" ]; then
+    common_test_pass "census: every line is exactly 3 TAB-separated fields"
+  else
+    common_test_fail "census: a line is not 3 TAB-separated fields: $(printf '%q' "$bad_shape")"
+  fi
+
+  got_md="$(printf '%s\n' "$census_out" | awk -F'\t' '$1 == ".md" {print $2}')"
+  if [ "$got_md" = "2" ]; then
+    common_test_pass "census: counts only OPEN rows for a class (.md == 2, the discharged row excluded)"
+  else
+    common_test_fail "census: expected .md open count 2, got '${got_md}'"
+  fi
+
+  got_unknown="$(printf '%s\n' "$census_out" | awk -F'\t' '$1 == ".unknownext" {print $2}')"
+  if [ "$got_unknown" = "1" ]; then
+    common_test_pass "census: enumerates classes across MULTIPLE task directories' ledgers"
+  else
+    common_test_fail "census: expected .unknownext open count 1, got '${got_unknown}'"
+  fi
+
+  if ! printf '%s\n' "$census_out" | awk -F'\t' '$1 == ".archivedext"' | grep -q .; then
+    common_test_pass "census: an ARCHIVED task's ledger is not counted (specs/*/ never reaches specs/archive/<task>/)"
+  else
+    common_test_fail "census: an archived task's ledger leaked into the census"
+  fi
+
+  got_tree="$(printf '%s\n' "$census_out" | awk -F'\t' '$1 == ".treeext" {print $2}')"
+  if [ "$got_tree" = "0" ]; then
+    common_test_pass "census: a class present only in the working tree is reported with a 0 open count"
+  else
+    common_test_fail "census: expected .treeext open count 0, got '${got_tree}'"
+  fi
+
+  got_disp="$(printf '%s\n' "$census_out" | awk -F'\t' '$1 == ".fixturelog" {print $3}')"
+  if [ "$got_disp" = "NO-GATE-BY-CLASS" ]; then
+    common_test_pass "census: reports the no-gate sentinel's own disposition for a declared class"
+  else
+    common_test_fail "census: expected .fixturelog disposition NO-GATE-BY-CLASS, got '${got_disp}'"
+  fi
+
+  got_disp="$(printf '%s\n' "$census_out" | awk -F'\t' '$1 == ".unknownext" {print $3}')"
+  if [ "$got_disp" = "UNDECLARED" ]; then
+    common_test_pass "census: an undeclared class carrying open rows reports UNDECLARED (never silently 'covered')"
+  else
+    common_test_fail "census: expected .unknownext disposition UNDECLARED, got '${got_disp}'"
+  fi
+
+  # Read-only: the census must not create, mutate, or discharge anything.
+  before="$(find "$census_root" -type f | sort | xargs md5sum 2>/dev/null | md5sum)"
+  unmapped_fallback_class_census "$census_root" >/dev/null
+  after="$(find "$census_root" -type f | sort | xargs md5sum 2>/dev/null | md5sum)"
+  if [ "$before" = "$after" ]; then
+    common_test_pass "census: is read-only (no file created, mutated, or discharged)"
+  else
+    common_test_fail "census: mutated the fixture repository"
+  fi
+fi
 
 # --- unmapped_fallback_classify: OWED ---------------------------------------------------------
 
