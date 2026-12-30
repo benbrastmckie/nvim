@@ -1,0 +1,27 @@
+{
+  "task_number": 936,
+  "phase": "plan",
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Wrote a three-phase, two-wave implementation plan for task 936. Phase 1 repairs V4's argv-length defect and adds two independently verified dispositions (a task-local pinned anchor whose hash is recomputed, and a declared generator_owned_paths glob conjoined with JSON leaf-pointer survival); Phase 2 lands the per-task Challenge{N} slot together with its blocking --check resolution-exclusion prerequisite; Phase 3 owns the declarations, documentation, both redeploys, the consumer repository's one declaration key, and the two-task acceptance measurement. Both premise refusals were re-measured live and survive the consumer repo's tip move from 7be4b6d6 to 605be422; the argv defect was directly witnessed in task 163's refusal output. validate-artifact.sh passes in default and --strict mode with zero warnings.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/936_give_each_task_its_own_challenge_snapshot_slot/plans/01_per-task-challenge-slot-and-v4.md",
+      "summary": "Three-phase, two-wave plan covering the per-task challenge slot, V4's two new dispositions plus the argv repair, and the redeploy/declaration/acceptance close."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable, re-validated research; both premise refusals were re-measured live this round and every phase carries a measured selector and baseline.",
+    "evidence": [
+      "Both consumer refusals re-confirmed live at tip 605be422 (report measured 7be4b6d6); same offender commits",
+      "validate-artifact.sh passes in both default and --strict mode with 0 warnings",
+      "Per-phase suite selectors measured via suite_selection_select over each phase's complete declared Files-to-modify set",
+      "Phase 1 criterion phrased baseline-relative against a measured 7-passed/2-failed baseline at starting commit c99a148dd"
+    ]
+  },
+  "dispatch_seq": 22
+}

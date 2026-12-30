@@ -675,7 +675,7 @@
     {
       "project_number": 936,
       "project_name": "give_each_task_its_own_challenge_snapshot_slot",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "title": "Give each task its own challenge snapshot slot",
       "description": "lean-challenge-snapshot.sh writes every task's challenge statements into ONE shared repo-root Challenge.lean, committed under an attributed 'task {N}: snapshot lean challenge statements' subject. Because the path is shared, each later task's snapshot deletes the earlier task's added lines. task-landing-verify.sh's V4 check exempts a diverged path only when every net-added line of the task's own diff is still present verbatim at the tip, so a wholesale-replaced path denies the exemption, the verification refuses with exit 12, and the completion status write is withheld from tasks whose implementations are complete and verified green. The same test fails a second way, measured 2026-12-29 in a consumer repository: a generated certificate (LeanAgentsBook/Execution/book.cert.json) is a single line of JSON, so a later library-wide recertification that rewrites that line (commit b058cdc8, witnessed counts unchanged at 88 and 5) removes the task's only added line, and V4 refuses although nothing of the task's work was lost. Two tasks there are refused today, one on Challenge.lean alone and one on Challenge.lean and the certificate. The refusal's named remedy cannot be taken honestly: there is no work left to commit, and restoring one task's bytes clobbers a later task's and moves the identical refusal onto it. Remove both causes, with no grant and no exemption keyed on a path name. (1) Give each task its own snapshot slot (a per-task CHALLENGE_MODULE) so no snapshot overwrites another's: establish first which readers resolve the challenge module path and what naming scheme keeps a per-task slot discoverable to each, then change the writer and every reader together. (2) Decide, by research and a written design before any edit, what V4 asserts for a path a later commit legitimately regenerates or wholly replaces, weighing at least: verifying a declared generated artifact by regeneration equality, anchoring a snapshot by its manifest's pinned commit and content_sha256, and a declared class of regenerable paths; implement the one that keeps V4 able to detect real loss of a task's work. Done when: a later snapshot cannot change an earlier task's landing verdict; a later regeneration that keeps the task's content does not refuse; a test fixture reproduces each of the two refusals and passes after the change; and, after a redeploy, the two already-refused consumer tasks pass task-landing-verify.sh --check with no task_status_write grant, so the design must cover history that already attributes the shared Challenge.lean to them. Edit targets: agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh and agent-system/extensions/core/scripts/task-landing-verify.sh, with their tests.",
@@ -686,28 +686,38 @@
           "path": "specs/936_give_each_task_its_own_challenge_snapshot_slot/reports/01_per-task-challenge-slot-and-v4.md",
           "type": "report",
           "summary": "Enumerates the five readers of the challenge module path, reproduces both V4 refusals in the live consumer repo, measures a third (argv-length) defect in V4's exemption, and recommends a per-task Challenge{N} slot plus a two-part V4 change (verified pinned anchor; declared generated path with structural leaf-pointer survival)."
+        },
+        {
+          "path": "specs/936_give_each_task_its_own_challenge_snapshot_slot/plans/01_per-task-challenge-slot-and-v4.md",
+          "type": "plan",
+          "summary": "Three-phase, two-wave plan covering the per-task challenge slot, V4's two new dispositions plus the argv repair, and the redeploy/declaration/acceptance close."
         }
       ],
       "file_scope": [
+        "/home/benjamin/Projects/Sapience/lean-agents/.claude-extensions.json",
+        "__WHOLE_TREE__",
         "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/scripts/lib/landing-pin-lib.sh",
         "agent-system/extensions/core/scripts/task-landing-verify.sh",
         "agent-system/extensions/core/scripts/tests/test-task-landing-verify.sh",
+        "agent-system/extensions/lean/README.md",
         "agent-system/extensions/lean/context/project/lean4/domain/challenge-snapshot.md",
+        "agent-system/extensions/lean/index-entries.json",
         "agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh",
         "agent-system/extensions/lean/scripts/tests/test-lean-challenge-snapshot.sh"
       ],
       "audit_override": "Caller-supplied backlog audit (skill-meta, prompt mode) recorded disposition=create but emitted it in a non-audit-task-proposals.sh shape (keyed task_index, carrying no proposal.id), so it cannot cover the gate and is recorded here verbatim instead of being re-keyed into the script's own evidence format: 'Keyword probe over state.json for challenge|snapshot|landing|verify returns exactly one match, task 905 (lean_challenge_snapshot_dotted_and_variable), status completed. No open active task covers the shared-slot collision, so this is a create row, not an amend row.'",
-      "last_updated": "2026-12-29T23:51:03Z",
-      "session_id": "sess_1798587474_58a5a5_936",
+      "last_updated": "2026-12-30T00:13:40Z",
+      "session_id": "sess_1798587474_58a5a5",
       "route_verdict": {
-        "verdict": "phased_plan",
-        "rationale": "Two coupled scripts across two extensions with a real dependency order: widening --check's exclusion scope is a measured blocking prerequisite of the per-task slot, and the V4 change splits into two dispositions resting on different evidence.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable, re-validated research; both premise refusals were re-measured live this round and survive the consumer repo's tip move, and every phase carries a measured selector and baseline.",
         "evidence": [
-          "two edit targets across two extensions, each with its own test suite",
-          "R2 (widening --check's exclusion) is a measured blocking prerequisite of R1: landing R1 alone converts one refusal into four exit-71 failures across tasks 163/167/168/169",
-          "no single listed V4 candidate covers both causes; the design splits into two dispositions with different evidence bases",
-          "acceptance ('the two refused consumer tasks pass after a redeploy') additionally needs one declaration key in the consumer repo's .claude-extensions.json, outside the stated edit targets",
-          "promoting coupled_generated_surfaces to a landing consumer contradicts its own standard's advisory-only paragraph; the plan must choose reuse vs. a new sibling key explicitly"
+          "Both consumer refusals re-confirmed live at tip 605be422 (report measured 7be4b6d6); same offender commits, so no phase changes",
+          "validate-artifact.sh passes in both default and --strict mode with 0 warnings",
+          "Per-phase suite selectors measured via suite_selection_select over each phase's complete declared Files-to-modify set",
+          "Phase 1 criterion phrased baseline-relative against a measured 7-passed/2-failed baseline at starting commit c99a148dd"
         ]
       },
       "route_verdict_history": [
@@ -716,6 +726,13 @@
           "phase": "research",
           "dispatch_seq": 20,
           "timestamp": "2026-12-29T23:50:45Z",
+          "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 22,
+          "timestamp": "2026-12-30T00:13:40Z",
           "disposition": "accepted"
         }
       ],
