@@ -6,7 +6,7 @@
 - **/slice is the only review path, and dead surfaces are deleted**: `/slice` is the only path from a work branch to review, and the surfaces the system no longer needs are deleted. What comes first now is the containment and commit-layer chain most of the open backlog waits behind. A net deletion counts as progress.
   - M4: Close the commit-layer chain: which paths a commit and admission honour -- completed, ready to slice -- 2/2 tasks done -- gate not met
   - M35: Consent gates an operator can clear without opening a terminal -- completed, ready to slice -- 4/4 tasks done -- gate not met
-  - M22: What /slice still owes its operator after the first real series -- closed -- 0/1 tasks done
+  - M22: What /slice still owes its operator after the first real series -- completed, ready to slice -- 1/1 tasks done
   - M8: Delete what the agent system no longer needs -- completed, ready to slice -- gate not met
   - M5: /slice: the one path from a work branch to a stack of review pull requests -- completed, ready to slice -- gate not met
   - M10: /slice reaches full functionality: correct the stack, plan it, submit it -- completed, ready to slice -- gate not met
@@ -70,12 +70,6 @@
 /orchestrate 718
 ```
 
-**M22 batch 1** -- Fix the merged-slice validation bind that blocks re-validating a paths-mode series
-
-```
-/orchestrate 940
-```
-
 <a id="milestone-m12"></a>
 ## M12: The verification battery means what it says, and narrows to what an edit touched
 
@@ -133,18 +127,6 @@ Replace the Himalaya-CLI-backed email plugin with a notmuch.nvim data layer unde
 ```
 /orchestrate 718
 718 ready           Move local email from the Himalaya CLI to notmuch.nvim: audit, adapter, UI po...
-```
-
-<a id="milestone-m22"></a>
-## M22: What /slice still owes its operator after the first real series
-
-A completed milestone stacks as a pull request on a series still in review, a slice can be cut and re-cut on the terms a real series needed, size stays subordinate to coherence, a created task is offered a milestone, and merging and privileged operations are grantable.
-
-**Batch 1** -- Fix the merged-slice validation bind that blocks re-validating a paths-mode series
-
-```
-/orchestrate 940
-940 ready           fix_slice_series_merged_slice_validation_bind
 ```
 
 ## Open tasks in no batch
