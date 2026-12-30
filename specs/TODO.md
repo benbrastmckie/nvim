@@ -1,5 +1,5 @@
 ---
-next_project_number: 940
+next_project_number: 941
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 940
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,815,887 | -- | neovim, orchestrator, cloud-offload |
+| 1 | 718,815,887,934,936,940 | -- | neovim, orchestrator, git, ... |
 | 2 | 883 | 887 | cloud-offload |
 | 3 | 808 | 883 | cloud-offload |
 
@@ -26,6 +26,11 @@ next_project_number: 940
 ### Orchestrator
 
 815 [RESEARCHING] — Local build safety: make the memory refusal the default and...
+934 [PARTIAL] — Give the owed-verification ledger a resolver for the non-Lean...
+
+### Git
+
+940 [NOT STARTED] — Fix the three-way validation bind in...
 
 ### Cloud Offload
 
@@ -33,7 +38,21 @@ next_project_number: 940
   └─ 883 [NOT STARTED] — Offload run mechanics: replay gate follows the batch list,...
     └─ 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 
+### Per Task Challenge Snapshot Slots
+
+936 [PARTIAL] — Give each task its own challenge snapshot slot
+
 ## Tasks
+
+### 940. Fix slice series merged slice validation bind
+- **Status**: [NOT STARTED]
+- **Task Type**: general
+- **Topic**: git
+- **Dependencies**: None
+
+**Description**: Fix the three-way validation bind in agent-system/extensions/git/scripts/slice-series.sh that makes a paths-mode slice series unvalidatable once any of its slices merges, observed on a live series whose merged slice is depended on by a still-open one. ss_check_assignment_and_globs refuses 25 glob_empty because the merged slice's declared globs now match zero paths of the target->work_ref difference (its content already landed, so nothing differs there); dropping that merged slice from the candidate, which is the documented remedy, then refuses 26 depends_on_unknown because ss_check_depends_on resolves depends_on targets only against the candidate's own slices[]; and editing the open slice's depends_on to drop the now-dangling reference refuses 29 locked_slice_paths, since Decision D9 makes depends_on immutable for a pushed/open slice and its one narrow escape covers only deletion-shaped paths additions. Neither check nor build can pass in any of the three configurations, so no rebuild, re-push or re-open is reachable for the series' remaining open slices. Exempt a slice whose own state is merged from the zero-hit glob_empty refusal, or let ss_check_depends_on treat a depends_on target that is absent from the candidate but recorded merged in the durable document as satisfied; cover whichever is chosen with a case in agent-system/extensions/git/scripts/tests/test-slice-series.sh.
+
+---
 
 ### 939. Add /slice --config: prompt once for each mode's source and target and save them as the declaration
 - **Status**: [COMPLETED]
@@ -102,7 +121,7 @@ Removes: nothing; no existing path submits an existing commit. Net: +400.
 ---
 
 ### 936. Give each task its own challenge snapshot slot
-- **Status**: [COMPLETED]
+- **Status**: [PARTIAL]
 - **Task Type**: meta
 - **Topic**: Per-task challenge snapshot slots
 - **Dependencies**: None
@@ -137,7 +156,7 @@ Done when: a load-bearing trivial proof can reach implemented status with its ju
 ---
 
 ### 934. Give the owed-verification ledger a resolver for the non-Lean path classes a repository actually carries
-- **Status**: [COMPLETED]
+- **Status**: [PARTIAL]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None

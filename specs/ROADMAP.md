@@ -6,7 +6,7 @@
 - **/slice is the only review path, and dead surfaces are deleted**: `/slice` is the only path from a work branch to review, and the surfaces the system no longer needs are deleted. What comes first now is the containment and commit-layer chain most of the open backlog waits behind. A net deletion counts as progress.
   - M4: Close the commit-layer chain: which paths a commit and admission honour -- completed, ready to slice -- 2/2 tasks done -- gate not met
   - M35: Consent gates an operator can clear without opening a terminal -- completed, ready to slice -- 4/4 tasks done -- gate not met
-  - M22: What /slice still owes its operator after the first real series -- completed, ready to slice
+  - M22: What /slice still owes its operator after the first real series -- closed -- 0/1 tasks done
   - M8: Delete what the agent system no longer needs -- completed, ready to slice -- gate not met
   - M5: /slice: the one path from a work branch to a stack of review pull requests -- completed, ready to slice -- gate not met
   - M10: /slice reaches full functionality: correct the stack, plan it, submit it -- completed, ready to slice -- gate not met
@@ -14,7 +14,7 @@
   - M9: Cut slices from milestones one at a time, verified, until the branch is covered -- completed, ready to slice -- gate not met
 
 - **/orchestrate is the only lifecycle entry point, and token-cheap**: `/orchestrate` is the only lifecycle entry point, and it is token-cheap by construction: delegate, read back compact verdicts, ask the user only when a decision is genuinely the user's. `MAX_TASKS` is 8, enforced in `commands/orchestrate.md`.
-  - M12: The verification battery means what it says, and narrows to what an edit touched -- completed, ready to slice -- 9/9 tasks done -- gate not met
+  - M12: The verification battery means what it says, and narrows to what an edit touched -- active -- 7/9 tasks done
   - M34: A dry run writes nothing, and no check is paid on every edit -- completed, ready to slice -- 2/2 tasks done -- gate not met
   - M17: The bounded wait: no stranded dispatch, no self-refusing contract -- completed, ready to slice -- 2/2 tasks done -- gate not met
   - M31: A write that escapes its scratch, and a dispatch death reported as the wrong one -- completed, ready to slice -- gate not met
@@ -70,6 +70,19 @@
 /orchestrate 718
 ```
 
+**M22 batch 1** -- Fix the merged-slice validation bind that blocks re-validating a paths-mode series
+
+```
+/orchestrate 940
+```
+
+<a id="milestone-m12"></a>
+## M12: The verification battery means what it says, and narrows to what an edit touched
+
+Make a green battery informative: clear the standing verify-deploy reds, settle the suites the cost probe indicts, repair the enforcement that silently never runs, and make narrowing resolve to a suite set the edit actually touched.
+
+No open batch.
+
 <a id="milestone-m7"></a>
 ## M7: The plan contract, Lean compliance checks and the build guard's refusals
 
@@ -121,3 +134,19 @@ Replace the Himalaya-CLI-backed email plugin with a notmuch.nvim data layer unde
 /orchestrate 718
 718 ready           Move local email from the Himalaya CLI to notmuch.nvim: audit, adapter, UI po...
 ```
+
+<a id="milestone-m22"></a>
+## M22: What /slice still owes its operator after the first real series
+
+A completed milestone stacks as a pull request on a series still in review, a slice can be cut and re-cut on the terms a real series needed, size stays subordinate to coherence, a created task is offered a milestone, and merging and privileged operations are grantable.
+
+**Batch 1** -- Fix the merged-slice validation bind that blocks re-validating a paths-mode series
+
+```
+/orchestrate 940
+940 ready           fix_slice_series_merged_slice_validation_bind
+```
+
+## Open tasks in no batch
+
+934, 936

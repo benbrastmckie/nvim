@@ -1,7 +1,34 @@
 {
   "version": "1.1.0",
-  "next_project_number": 940,
+  "next_project_number": 941,
   "active_projects": [
+    {
+      "project_number": 940,
+      "project_name": "fix_slice_series_merged_slice_validation_bind",
+      "status": "not_started",
+      "task_type": "general",
+      "description": "Fix the three-way validation bind in agent-system/extensions/git/scripts/slice-series.sh that makes a paths-mode slice series unvalidatable once any of its slices merges, observed on a live series whose merged slice is depended on by a still-open one. ss_check_assignment_and_globs refuses 25 glob_empty because the merged slice's declared globs now match zero paths of the target->work_ref difference (its content already landed, so nothing differs there); dropping that merged slice from the candidate, which is the documented remedy, then refuses 26 depends_on_unknown because ss_check_depends_on resolves depends_on targets only against the candidate's own slices[]; and editing the open slice's depends_on to drop the now-dangling reference refuses 29 locked_slice_paths, since Decision D9 makes depends_on immutable for a pushed/open slice and its one narrow escape covers only deletion-shaped paths additions. Neither check nor build can pass in any of the three configurations, so no rebuild, re-push or re-open is reachable for the series' remaining open slices. Exempt a slice whose own state is merged from the zero-hit glob_empty refusal, or let ss_check_depends_on treat a depends_on target that is absent from the candidate but recorded merged in the durable document as satisfied; cover whichever is chosen with a case in agent-system/extensions/git/scripts/tests/test-slice-series.sh.",
+      "topic": "git",
+      "created": "2026-12-30T02:40:54Z",
+      "last_updated": "2026-12-30T02:40:54Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "fix_slice_series_merged_slice_validation_bind",
+          "project_number": null,
+          "title": "Fix the three-way validation bind in agent-system/extensions/git/scripts/slice-series.sh that makes a paths-mode slice series unvalidatable once any of its slices merges, observed on a live series whose merged slice is depended on by a still-open one. ss_check_assignment_and_globs refuses 25 glob_empty because the merged slice's declared globs now match zero paths of the target->work_ref difference (its content already landed, so nothing differs there); dropping that merged slice from the candidate, which is the documented remedy, then refuses 26 depends_on_unknown because ss_check_depends_on resolves depends_on targets only against the candidate's own slices[]; and editing the open slice's depends_on to drop the now-dangling reference refuses 29 locked_slice_paths, since Decision D9 makes depends_on immutable for a pushed/open slice and its one narrow escape covers only deletion-shaped paths additions. Neither check nor build can pass in any of the three configurations, so no rebuild, re-push or re-open is reachable for the series' remaining open slices. Exempt a slice whose own state is merged from the zero-hit glob_empty refusal, or let ss_check_depends_on treat a depends_on target that is absent from the candidate but recorded merged in the durable document as satisfied; cover whichever is chosen with a case in agent-system/extensions/git/scripts/tests/test-slice-series.sh."
+        },
+        "verdict_counts": {
+          "covered-by-closed": 20,
+          "scope-blind": 48
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 48
+      }
+    },
     {
       "project_number": 887,
       "project_name": "offload_warm_image_stale_blocks_every_build",
@@ -507,7 +534,7 @@
     {
       "project_number": 934,
       "project_name": "give_the_owedverification_ledger_a_resolver_for_th",
-      "status": "completed",
+      "status": "partial",
       "task_type": "meta",
       "title": "Give the owed-verification ledger a resolver for the non-Lean path classes a repository actually carries",
       "description": "Give verify-touched.sh a real coverage answer for the non-Lean path classes, so a task touching documentation, shell, Lua, JSON, JSONL, Python, log or JavaScript paths stops leaving a standing owed obligation. This is the same gap verify_touched_lean_path_coverage closed for Lean paths, for the classes that work did not cover, and it should follow that task's own settled pattern rather than re-deciding it. That pattern is concretely visible as the `*.lean` row carrying the `__COVERED_BY_PROJECT_GATE__` sentinel in agent-system/extensions/core/scripts/tests/suite-selection-noclass.data.\n\nMEASURED, 2026-12-29, in this repository (/home/benjamin/.config/nvim, which holds the source store at agent-system/extensions/core/). records/full-sweep-owed.jsonl exists in 141 task directories and carries 329 rows in total. The number of rows ever discharged is ZERO of 329. Zero of the 329 name a .lean path, which is the positive evidence that the Lean resolver works. Every one of the 329 carries the identical reason string: 'no map row and no class row; ran the --cost-class free fallback set'. Those three facts together are the spine of this task: they show the discharge path is broken on its own terms, independently of any narrowing.\n\nTHE CLASSES ARE REPOSITORY-SPECIFIC AND MUST NOT BE HARD-CODED FROM ONE MEASUREMENT. This repository's 329-row residual is 191 .md, 81 .sh, 37 .lua, 12 .json, 3 .jsonl, 2 .py, 2 .log and 1 .js. A consumer repository's distribution differs: classes such as .typ, .tsv, .yml and .txt carry rows there and carry zero rows here, while .lua, .jsonl, .log and .js carry rows here and none there. .lua is not an edge case in this repository -- this is a Neovim configuration repository, so .lua is a first-class path class alongside .md and .sh. The resolver must therefore be driven by the classes a repository actually carries, discovered from its own ledger and tree, rather than by a fixed list copied from either measurement. Both repositories must work.\n\nTHE NARROWING IS NOT THE CAUSE, AND MUST NOT BE RE-OPENED HERE. orchestrate-batch-gate.sh narrows to --only-gate 10 when no task touched agent-system/** or .claude/**, and that predicate was built deliberately by narrow_batch_gate_stage_verify_deploy_invocation and made honest in a deploy consumer by the task titled 'Make the core gate suite and the batch-gate narrowing honest in a deploy consumer'. The source store is where narrowing cannot fire, and it discharges nothing either, so the discharge path is broken independently of narrowing. Treat the narrowing as settled and out of scope; the subject here is the resolver and the discharge write.\n\nWHERE THE DECLARATION ACTUALLY LIVES. `verification_scope` is ABSENT from .claude-extensions.json at every depth in this repository -- it is not an existing declaration point and must not be assumed to be one. The two declaration points that do exist are both checked-in TAB-separated data files under agent-system/extensions/core/scripts/tests/: suite-selection-map.data (per-path rows, `path_glob TAB suites TAB reason`, consulted via SUITE_RESOLVER_MAP_DATA) and suite-selection-noclass.data (per-class rows, `path_glob TAB lints TAB reason`, consulted via UNMAPPED_FALLBACK_NOCLASS_DATA, and the file that carries the reserved `__COVERED_BY_PROJECT_GATE__` sentinel defined in scripts/lib/unmapped-fallback-lib.sh). verify-touched.sh preflights both files before any resolution. Settle whether the per-class gate declaration belongs in suite-selection-noclass.data alongside the Lean precedent, or whether a new declaration surface is warranted; if the answer is a manifest key, that key has to be created, not referenced.\n\nWHAT TO SETTLE. For each class the repository actually carries, either a resolver that maps the path to a gate the repository already declares and discharges the row when that gate passes, or an explicit no-suite-by-class row so the path never enters the owed ledger in the first place. A path that genuinely has no gate should be recorded as having none, not as owed forever.\n\nEDIT TARGETS. All edits belong under the source store at agent-system/extensions/core/ -- principally scripts/verify-touched.sh, scripts/lib/unmapped-fallback-lib.sh, scripts/lib/suite-resolver-lib.sh, scripts/orchestrate-batch-gate.sh's discharge block, and the two .data files named above. Never hand-author under .claude/**, which is a disposable deploy artifact regenerated from that store.\n\nDone when: a task touching only non-Lean paths either discharges its owed rows against a gate that genuinely inspects them, or records per class that no gate exists and leaves no owed row; at least one row somewhere in the tree carries a non-null discharged_ts, demonstrating the write path works end to end; the identical-reason-string fallback no longer fires for a class that has a declared gate; and a test pins both the discharge path and the no-gate path. Never close the gap by writing discharged_ts without running a gate.",
@@ -591,7 +618,7 @@
         "overrides": 2,
         "consumed_seq": 19
       },
-      "last_updated": "2026-12-30T01:08:14Z",
+      "last_updated": "2026-12-30T01:51:19Z",
       "session_id": "sess_1798587474_58a5a5",
       "completion_summary": "Gave every non-Lean path class a real coverage answer and made the owed-ledger discharge actually reachable. Three defects, not two: a missing per-class declaration surface (closed by the __NO_GATE_EXISTS__ sentinel, a repository-driven census, seven evidence-grounded declaration rows and a live-corpus assertion), a batch-scoped discharge loop that no later run could ever reach a prior cycle's row through (now tree-wide), and -- found this dispatch -- a close battery that could never reach gate_exit_code -eq 0 because a COMPLETED task left test-lean-vacuous-census.sh unclassified, taking gate 8's boundary lint red tree-wide. One data row fixed that (14/1 -> 15/0). --class-census now reports 0 undeclared debt-carrying classes, down from 2. discharged_ts was never hand-written; the in-dispatch observation of the close's own write is closed by a reasoned exclusion because the close runs after every dispatch of its own invocation returns."
     },
@@ -682,7 +709,7 @@
     {
       "project_number": 936,
       "project_name": "give_each_task_its_own_challenge_snapshot_slot",
-      "status": "completed",
+      "status": "partial",
       "task_type": "meta",
       "title": "Give each task its own challenge snapshot slot",
       "description": "lean-challenge-snapshot.sh writes every task's challenge statements into ONE shared repo-root Challenge.lean, committed under an attributed 'task {N}: snapshot lean challenge statements' subject. Because the path is shared, each later task's snapshot deletes the earlier task's added lines. task-landing-verify.sh's V4 check exempts a diverged path only when every net-added line of the task's own diff is still present verbatim at the tip, so a wholesale-replaced path denies the exemption, the verification refuses with exit 12, and the completion status write is withheld from tasks whose implementations are complete and verified green. The same test fails a second way, measured 2026-12-29 in a consumer repository: a generated certificate (LeanAgentsBook/Execution/book.cert.json) is a single line of JSON, so a later library-wide recertification that rewrites that line (commit b058cdc8, witnessed counts unchanged at 88 and 5) removes the task's only added line, and V4 refuses although nothing of the task's work was lost. Two tasks there are refused today, one on Challenge.lean alone and one on Challenge.lean and the certificate. The refusal's named remedy cannot be taken honestly: there is no work left to commit, and restoring one task's bytes clobbers a later task's and moves the identical refusal onto it. Remove both causes, with no grant and no exemption keyed on a path name. (1) Give each task its own snapshot slot (a per-task CHALLENGE_MODULE) so no snapshot overwrites another's: establish first which readers resolve the challenge module path and what naming scheme keeps a per-task slot discoverable to each, then change the writer and every reader together. (2) Decide, by research and a written design before any edit, what V4 asserts for a path a later commit legitimately regenerates or wholly replaces, weighing at least: verifying a declared generated artifact by regeneration equality, anchoring a snapshot by its manifest's pinned commit and content_sha256, and a declared class of regenerable paths; implement the one that keeps V4 able to detect real loss of a task's work. Done when: a later snapshot cannot change an earlier task's landing verdict; a later regeneration that keeps the task's content does not refuse; a test fixture reproduces each of the two refusals and passes after the change; and, after a redeploy, the two already-refused consumer tasks pass task-landing-verify.sh --check with no task_status_write grant, so the design must cover history that already attributes the shared Challenge.lean to them. Edit targets: agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh and agent-system/extensions/core/scripts/task-landing-verify.sh, with their tests.",
@@ -721,7 +748,7 @@
         "agent-system/extensions/lean/scripts/tests/test-lean-challenge-snapshot.sh"
       ],
       "audit_override": "Caller-supplied backlog audit (skill-meta, prompt mode) recorded disposition=create but emitted it in a non-audit-task-proposals.sh shape (keyed task_index, carrying no proposal.id), so it cannot cover the gate and is recorded here verbatim instead of being re-keyed into the script's own evidence format: 'Keyword probe over state.json for challenge|snapshot|landing|verify returns exactly one match, task 905 (lean_challenge_snapshot_dotted_and_variable), status completed. No open active task covers the shared-slot collision, so this is a create row, not an amend row.'",
-      "last_updated": "2026-12-30T01:43:44Z",
+      "last_updated": "2026-12-30T01:51:21Z",
       "session_id": "sess_1798587474_58a5a5",
       "route_verdict": {
         "verdict": "implement",
@@ -1615,7 +1642,14 @@
         "state": "prepared",
         "updated": "2026-12-19"
       },
-      "batches": [],
+      "batches": [
+        {
+          "task_ids": [
+            940
+          ],
+          "description": "Fix the merged-slice validation bind that blocks re-validating a paths-mode series"
+        }
+      ],
       "gate_evidence": [
         {
           "clause": "merging and privileged operations are grantable",
