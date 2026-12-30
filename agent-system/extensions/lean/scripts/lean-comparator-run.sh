@@ -541,8 +541,13 @@ run_sandboxed() {
     # its tree fingerprint excludes config.json -- see the design record. Never pass
     # --memory-bound here: the README's OUTER systemd-run wrapper below is a security boundary,
     # not a memory bound, and stacking a second systemd-run --user scope inside it adds
-    # complexity with no stated benefit.
-    inner_argv=("$GUARD_BIN" build --dir "$WORKDIR" --no-share -- env "$COMPARATOR_PATH" config.json)
+    # complexity with no stated benefit. --proceed-on-pressure is passed, explicitly and
+    # unconditionally, for the same reasoning the --no-share comment above records for this call
+    # site: the Comparator run is a verdict-producing read-out, so it always attempts the real
+    # run rather than deferring (`build` mode now defers by default on memory pressure, exit 76,
+    # no run attempted) -- see the exit-76 note at classify_verdict()'s fallthrough below for why
+    # that exit code structurally cannot reach this call site once this flag is unconditional.
+    inner_argv=("$GUARD_BIN" build --dir "$WORKDIR" --no-share --proceed-on-pressure -- env "$COMPARATOR_PATH" config.json)
   elif command -v lake >/dev/null 2>&1; then
     echo "lean-comparator-run.sh: WARNING: lake-build-guard.sh not found at '$GUARD_BIN' (override via LEAN_COMPARATOR_RUN_GUARD_BIN); running Comparator WITHOUT build serialisation against concurrent agent builds of the same project." >&2
     inner_argv=(lake env "$COMPARATOR_PATH" config.json)
@@ -739,6 +744,19 @@ classify_verdict() {
   # Fail-closed fallthrough: a non-zero (or unexpectedly bare-0) exit matching none of the named
   # arms above is NEVER reported as verified or comparator_unavailable. See unclassified_failure
   # in verdict_exit_code() above.
+  #
+  # DISPOSITION FOR A GUARD REFUSAL (exit 76): lake-build-guard.sh's `build` mode defers by
+  # default on memory pressure (exit 76, no run attempted) rather than warning-and-proceeding --
+  # see the memory-precondition task's own record. This call site's inner_argv above passes
+  # --proceed-on-pressure UNCONDITIONALLY, so a 76 from the guard cannot occur here: RUN_EXIT_
+  # STATUS can never carry it back to this function. No named verdict branch is added for it
+  # (the explicit-comment disposition, not the named-branch one, per that task's Decision
+  # record) -- a branch for an exit code this call site structurally cannot produce would be
+  # dead code asserting a guarantee the comment already states. If the --proceed-on-pressure
+  # flag is ever removed from inner_argv above, a 76 would otherwise fall through to
+  # unclassified_failure below exactly like any other unrecognized exit status, which would
+  # read as "Comparator failed" rather than "the guard refused to launch" -- revisit this
+  # disposition at the same time the flag is removed, not after.
   local truncated
   truncated="$(printf '%s' "$out" | tr '\n' ' ' | cut -c1-2000)"
   emit_verdict unclassified_failure "" "" "Comparator exited $RUN_EXIT_STATUS with output matching none of the known verdict strings; raw output (truncated): $truncated"

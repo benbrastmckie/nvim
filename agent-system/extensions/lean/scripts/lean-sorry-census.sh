@@ -228,14 +228,19 @@ if [[ $CROSS_CHECK -eq 1 ]]; then
       # second-guess them here. An explicit "-- build" is passed (not left to a guard-side
       # default) so the forwarded lake_args array is never empty (a set -u hazard inside the
       # guard) and today's exact `lake build` semantics are preserved. --dir/--memory-bound/
-      # --defer-on-pressure/--no-share are deliberately NOT passed: this call site defaults to
-      # $PWD like today's undirected invocation, and memory bounding stays opt-in/off here
-      # because the census is a verification read-out whose value is a correct count -- an
-      # aborted or deferred build would silently under-count rather than fail loudly. On the
-      # guard's memory-pressure warn-and-proceed path, one extra stderr line lands inside this
-      # capture; harmless, since the "declaration uses 'sorry'" grep below is substring-based,
-      # but a future reader diffing raw census output should not be surprised by it.
-      BUILD_OUTPUT="$("$GUARD_BIN" build -- build 2>&1)"
+      # --no-share are deliberately NOT passed: this call site defaults to $PWD like today's
+      # undirected invocation, and memory bounding stays opt-in/off here. --proceed-on-pressure
+      # IS passed, explicitly and unconditionally: `build` mode now defers by default on memory
+      # pressure (exit 76, no build launched), and this call site's intent has never changed --
+      # the census is a verification read-out whose value is a correct count, so it must always
+      # attempt a real build; a deferred build would silently under-count rather than fail
+      # loudly. Before the default flip this was a deliberate non-passing of a flag (the old
+      # default already warned-and-proceeded); it is now an explicit opt-out of the new default
+      # instead, same intent, different mechanism. On the guard's memory-pressure
+      # warn-and-proceed path, one extra stderr line lands inside this capture; harmless, since
+      # the "declaration uses 'sorry'" grep below is substring-based, but a future reader
+      # diffing raw census output should not be surprised by it.
+      BUILD_OUTPUT="$("$GUARD_BIN" build --proceed-on-pressure -- build 2>&1)"
     else
       BUILD_OUTPUT="$(lake build 2>&1)"
     fi

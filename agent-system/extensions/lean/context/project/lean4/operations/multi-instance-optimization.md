@@ -33,8 +33,11 @@ coordination:
   instead — a staleness policy decides whether the existing result is fresh enough to reuse or
   whether a fresh build is required.
 - **PSI + swap preflight**: before starting a build, the guard reads the kernel's pressure-stall
-  information and current swap usage. Under real memory pressure it either proceeds with a
-  warning or, with `--defer-on-pressure`, refuses to start a new build until pressure subsides.
+  information and current swap usage. Under real memory pressure `build` mode now defers by
+  default — it refuses to start a new build until pressure subsides (exit 76) — unless the
+  caller passes `--proceed-on-pressure`, which restores the warn-and-proceed behavior that used
+  to be the default. A refusal costs exactly this: the local build simply does not start. It
+  never routes to rented or cloud hardware — that stays a separate, explicitly-authorized path.
 - **Opt-in memory bounding**: `--memory-bound` runs the build inside a `systemd-run --user
   --scope` cgroup with configurable `--memory-high` / `--memory-max` limits, so a runaway
   elaboration cannot alone drive the machine into swap. When user-scope cgroup delegation is

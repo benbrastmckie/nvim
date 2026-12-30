@@ -268,45 +268,55 @@ exactly one real ordering edge into the next, stated per phase below.
 
 ---
 
-### Phase 2: Settle every live call site and the reader-facing contract [NOT STARTED]
+### Phase 2: Settle every live call site and the reader-facing contract [COMPLETED]
 
 - **Goal:** Both live script callers pass the opt-out explicitly with their reasoning recorded, the
   comparator reports a refusal as a refusal rather than an unclassified failure, and the lean
   operations doc states the new default and the refusal's cost to its readers.
 
 - **Tasks:**
-  - [ ] Add `--proceed-on-pressure` to `lean-sorry-census.sh`'s cross-check invocation and rewrite
+  - [x] Add `--proceed-on-pressure` to `lean-sorry-census.sh`'s cross-check invocation and rewrite
     the adjacent comment block: the call site's intent is unchanged (a verification read-out whose
     value is a correct count must always attempt a real build, since a deferred build under-counts
     silently rather than failing loudly), but it is now an explicit opt-out rather than a
-    deliberate non-passing of a flag.
-  - [ ] Add `--proceed-on-pressure` to `lean-comparator-run.sh`'s `inner_argv`, with a comment
+    deliberate non-passing of a flag. *(completed)*
+  - [x] Add `--proceed-on-pressure` to `lean-comparator-run.sh`'s `inner_argv`, with a comment
     recording the same reasoning the existing `--no-share` comment uses: the Comparator run is a
-    verdict-producing read-out, so it always attempts the real run.
-  - [ ] Decide and implement how a refusal surfaces at the comparator if the opt-out is ever
+    verdict-producing read-out, so it always attempts the real run. *(completed)*
+  - [x] Decide and implement how a refusal surfaces at the comparator if the opt-out is ever
     removed: either a named verdict branch for exit 76 distinct from `unclassified_failure`, or an
     explicit comment at the exit-status handling recording that 76 cannot occur because the opt-out
     is passed unconditionally. Pick one and state which in the phase record -- do not leave the
-    fall-through unexamined.
-  - [ ] Extend `tests/test-lean-sorry-census.sh` and `tests/test-lean-comparator-run.sh` to assert
+    fall-through unexamined. *(completed: picked the explicit-comment disposition -- a named
+    branch for an exit code this call site structurally cannot produce, now that
+    --proceed-on-pressure is unconditional, would be dead code asserting what the comment already
+    states)*
+  - [x] Extend `tests/test-lean-sorry-census.sh` and `tests/test-lean-comparator-run.sh` to assert
     the new flag's presence in each captured guard argv, mirroring the comparator suite's existing
-    Case G1 argv assertion rather than inventing a new mechanism.
-  - [ ] Correct `multi-instance-optimization.md`'s PSI-and-swap-preflight bullet so it states
+    Case G1 argv assertion rather than inventing a new mechanism. *(completed: extended Case G1
+    directly in the comparator suite; added an argv-logging seam to make_stub_guard() and a new
+    Fixture M in the census suite, following the same convention)*
+  - [x] Correct `multi-instance-optimization.md`'s PSI-and-swap-preflight bullet so it states
     defer-by-default with the opt-out flag named, instead of implying warn-and-proceed is the
     default. Leave the "Why there is no lean lifecycle hook" reason intact -- it reads correctly
-    under either default and needs no edit.
-  - [ ] Add one sentence to the same document stating the refusal's cost: a refused build did not
-    start, and nothing routes to rented hardware.
-  - [ ] Review this document's two registration descriptions against the edited content and reach a
+    under either default and needs no edit. *(completed)*
+  - [x] Add one sentence to the same document stating the refusal's cost: a refused build did not
+    start, and nothing routes to rented hardware. *(completed: folded into the same bullet edit
+    above)*
+  - [x] Review this document's two registration descriptions against the edited content and reach a
     stated conclusion about each, rather than assuming either is stable: its `index-entries.json`
     `summary` (currently "Optimizing multiple Lean-LSP instances") and its extension `README.md`
     row. Plan-time reading found NO `README.md` row for this path, so only the `summary` is a live
     target; re-grep `agent-system/extensions/lean/README.md` at HEAD and record the conclusion
     either way. If a row has appeared, add that file to this phase's `Files to modify` before
-    editing it and note the widened suite set in the phase record.
-  - [ ] Regenerate the source-store line count for the edited document in this same phase via
+    editing it and note the widened suite set in the phase record. *(completed: re-grepped both at
+    HEAD -- README.md still carries no row for this path, confirming the plan-time reading;
+    index-entries.json's summary "Optimizing multiple Lean-LSP instances" remains accurate, since
+    the document's overall topic is unchanged by this phase's edit -- no row/summary edit needed)*
+  - [x] Regenerate the source-store line count for the edited document in this same phase via
     `bash .claude/scripts/generate-context-line-counts.sh --write` -- this writes to the source
     store and needs only the already-deployed `scripts/` tree, so it does not wait on Phase 3.
+    *(completed: line_count updated 198 -> 201)*
 
 - **Timing:** 1.5 hours
 

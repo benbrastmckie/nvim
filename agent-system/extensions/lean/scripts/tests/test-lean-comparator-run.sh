@@ -390,16 +390,20 @@ write_lake_stub "$BIN_G/lake"
 make_lean_stub "${BIN_G}"
 write_comparator_stub "$BIN_G/comparator" "Your solution is okay!" "" 0
 
-# Case G1: guard present -- assert --no-share present and --memory-bound absent in the CAPTURED
-# argv (never by reading the source).
+# Case G1: guard present -- assert --no-share and --proceed-on-pressure present, --memory-bound
+# absent, in the CAPTURED argv (never by reading the source). --proceed-on-pressure is this
+# call site's explicit, unconditional opt-out of build mode's now-default defer-on-pressure
+# behavior -- see the memory-precondition task's record.
 GUARD_ARGV_LOG="$WORKDIR/guard-argv.log"
 GUARD_G1="$WORKDIR/guard-g1.sh"
 write_guard_stub "$GUARD_G1" "$GUARD_ARGV_LOG"
 run_tool "$BIN_G" "$GUARD_G1" "$REPO_G" >/dev/null 2>&1
-if [ -f "$GUARD_ARGV_LOG" ] && grep -q -- "--no-share" "$GUARD_ARGV_LOG" && ! grep -q -- "--memory-bound" "$GUARD_ARGV_LOG"; then
-  pass "Case G1 (guard routing): captured argv contains --no-share and omits --memory-bound"
+if [ -f "$GUARD_ARGV_LOG" ] && grep -q -- "--no-share" "$GUARD_ARGV_LOG" \
+   && grep -q -- "--proceed-on-pressure" "$GUARD_ARGV_LOG" \
+   && ! grep -q -- "--memory-bound" "$GUARD_ARGV_LOG"; then
+  pass "Case G1 (guard routing): captured argv contains --no-share and --proceed-on-pressure, omits --memory-bound"
 else
-  fail "Case G1 (guard routing): expected --no-share present / --memory-bound absent in captured argv; got: $(cat "$GUARD_ARGV_LOG" 2>/dev/null || echo '(no log)')"
+  fail "Case G1 (guard routing): expected --no-share and --proceed-on-pressure present / --memory-bound absent in captured argv; got: $(cat "$GUARD_ARGV_LOG" 2>/dev/null || echo '(no log)')"
 fi
 
 # Case G2: guard absent, lake present -- a loud warning is printed and the run still proceeds

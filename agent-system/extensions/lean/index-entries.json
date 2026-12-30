@@ -486,7 +486,7 @@
     },
     {
       "path": "project/lean4/operations/multi-instance-optimization.md",
-      "line_count": 198,
+      "line_count": 201,
       "load_when": {
         "agents": [
           "lean-implementation-agent"

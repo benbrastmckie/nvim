@@ -148,17 +148,23 @@ STUBEOF
 }
 
 make_stub_guard() {
-  # make_stub_guard <path> <sorry_count> <exit_status> -- fabricate a stub guard script honoring
-  # the real guard's `build [flags] -- <lake args>` calling convention (its first arg is the
-  # subcommand "build"; it does not otherwise parse flags or forwarded lake args, since this
-  # suite only needs to prove the guarded path was taken, not re-verify the guard's own argument
-  # parsing -- that is test-lake-build-guard.sh's job). Echoes a marker line to stdout so the
-  # test can prove the guarded path was actually taken, then <sorry_count> synthetic
-  # "declaration uses 'sorry'" lines so compiler_sorry_count still parses correctly from the
-  # combined capture, then exits <exit_status>.
-  local path="$1" sorry_count="$2" exit_status="$3"
+  # make_stub_guard <path> <sorry_count> <exit_status> [argv_log] -- fabricate a stub guard
+  # script honoring the real guard's `build [flags] -- <lake args>` calling convention (its
+  # first arg is the subcommand "build"; it does not otherwise parse flags or forwarded lake
+  # args, since this suite only needs to prove the guarded path was taken, not re-verify the
+  # guard's own argument parsing -- that is test-lake-build-guard.sh's job). Echoes a marker
+  # line to stdout so the test can prove the guarded path was actually taken, then
+  # <sorry_count> synthetic "declaration uses 'sorry'" lines so compiler_sorry_count still
+  # parses correctly from the combined capture, then exits <exit_status>. The optional 4th arg,
+  # when given, is a path the stub logs its full captured argv to -- following the comparator
+  # suite's write_guard_stub()/Case G1 convention, so a test can assert on the CAPTURED command
+  # line (e.g. --proceed-on-pressure's presence) rather than by reading the source.
+  local path="$1" sorry_count="$2" exit_status="$3" argv_log="${4:-}"
   cat > "$path" <<STUBEOF
 #!/usr/bin/env bash
+if [ -n "${argv_log:-}" ]; then
+  echo "\$@" > "$argv_log"
+fi
 if [ "\$1" != "build" ]; then
   echo "stub-guard: unexpected first arg: \$1" >&2
   exit 77
@@ -475,6 +481,30 @@ if [ $RC_L -eq 0 ] && [ "$COUNT_L" = "0" ]; then
 else
   fail "Fixture L (existing target, real .lean files, no sorry): expected exit 0 with sorry_count 0; got exit $RC_L, output:
 $OUT_L"
+fi
+
+# =====================================================================
+# Fixture M: --cross-check with `lake` present AND guard present -- assert --proceed-on-pressure
+# is present in the CAPTURED guard argv (never by reading the source), mirroring the comparator
+# suite's Case G1 argv assertion. `build` mode now defers by default on memory pressure (exit
+# 76); this call site always passes --proceed-on-pressure explicitly, since a deferred build
+# would silently under-count rather than fail loudly -- see the memory-precondition task record.
+# =====================================================================
+
+PROJ_M="$WORKDIR/proj_m"
+make_synthetic_lean_project "$PROJ_M"
+GUARD_STUB_M="$WORKDIR/stub_guard_m.sh"
+GUARD_ARGV_LOG_M="$WORKDIR/guard-argv-m.log"
+make_stub_guard "$GUARD_STUB_M" 0 0 "$GUARD_ARGV_LOG_M"
+STUBBIN_M="$WORKDIR/stubbin_m"
+make_stub_lake "$STUBBIN_M" 0 0
+
+(cd "$PROJ_M" && PATH="$STUBBIN_M:$PATH" LEAN_SORRY_CENSUS_GUARD_BIN="$GUARD_STUB_M" bash "$TOOL_SRC" "$WORKDIR/fixture_a.lean" --cross-check >/dev/null 2>&1)
+
+if [ -f "$GUARD_ARGV_LOG_M" ] && grep -q -- "--proceed-on-pressure" "$GUARD_ARGV_LOG_M"; then
+  pass "Fixture M (guard routing): captured argv contains --proceed-on-pressure"
+else
+  fail "Fixture M (guard routing): expected --proceed-on-pressure in captured argv; got: $(cat "$GUARD_ARGV_LOG_M" 2>/dev/null || echo '(no log)')"
 fi
 
 # =====================================================================
