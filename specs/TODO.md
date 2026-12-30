@@ -13,7 +13,7 @@ next_project_number: 941
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,815,887,934,936 | -- | neovim, orchestrator, cloud-offload, ... |
+| 1 | 718,815,887 | -- | neovim, orchestrator, cloud-offload |
 | 2 | 883 | 887 | cloud-offload |
 | 3 | 808 | 883 | cloud-offload |
 
@@ -25,18 +25,13 @@ next_project_number: 941
 
 ### Orchestrator
 
-815 [RESEARCHING] — Local build safety: make the memory refusal the default and...
-934 [PARTIAL] — Give the owed-verification ledger a resolver for the non-Lean...
+815 [RESEARCHED] — Local build safety: make the memory refusal the default and...
 
 ### Cloud Offload
 
 887 [RESEARCHING] — Rebuild the stale warm image that blocks every offload build,...
   └─ 883 [NOT STARTED] — Offload run mechanics: replay gate follows the batch list,...
     └─ 808 [PARTIAL] — Account for the rented machine solving one control nearly...
-
-### Per Task Challenge Snapshot Slots
-
-936 [PARTIAL] — Give each task its own challenge snapshot slot
 
 ## Tasks
 
@@ -120,7 +115,7 @@ Removes: nothing; no existing path submits an existing commit. Net: +400.
 ---
 
 ### 936. Give each task its own challenge snapshot slot
-- **Status**: [PARTIAL]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: Per-task challenge snapshot slots
 - **Dependencies**: None
@@ -155,7 +150,7 @@ Done when: a load-bearing trivial proof can reach implemented status with its ju
 ---
 
 ### 934. Give the owed-verification ledger a resolver for the non-Lean path classes a repository actually carries
-- **Status**: [PARTIAL]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
@@ -234,10 +229,11 @@ DONE WHEN. Each part's cases pass in the suites with a stub provider where one a
 ---
 
 ### 815. Local build safety: make the memory refusal the default and reconcile the guard ratio model with a derived absolute floor
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
+- **Research**: [815_memory_precondition_before_local_build/reports/01_memory-precondition-default-and-floor.md]
 
 **Description**: Make a local build's memory refusal the default, and reconcile the guard's ratio-based pressure model with the derived absolute floor this task specifies.
 

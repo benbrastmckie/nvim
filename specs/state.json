@@ -262,7 +262,7 @@
     {
       "project_number": 815,
       "project_name": "memory_precondition_before_local_build",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "topic": "orchestrator",
       "description": "Make a local build's memory refusal the default, and reconcile the guard's ratio-based pressure model with the derived absolute floor this task specifies.\n\nEFFICIENCY CLASS: (c) recurring per-build cost -- the gate sits in `lake-build-guard.sh`, which every guarded local build passes through.\n\nORIGIN EVIDENCE (measured 2026-12-11, sapience-hackathon) [CARRIED-UNVERIFIED]. This is the incident that motivated filing the task, not a statement of current behavior. A local control sweep reported `batch 7 of 24: 587 s; lowest available memory 0.0 GiB, lowest free swap 3.6 GiB` and went on to batch 8. The machine runs `earlyoom -m10 --prefer ^(lean|lake|claude|node|npm|opencode)$`.\n\nWHAT THE GUARD DOES TODAY (verified against `agent-system/extensions/core/scripts/lake-build-guard.sh`, mtime 2026-12-20). The pre-build memory reading is built and working. Do not rebuild it, and do not re-decide the systemd scope or PSI mechanisms -- they are settled:\n- `preflight` mode reports memory pressure and exits 11 (header lines 104-106, 162-163).\n- `build --defer-on-pressure` refuses to launch and exits 76 (lines 105-106, 151).\n- Thresholds are ratios: `MEM_AVAILABLE_RATIO_THRESHOLD=10` (percent of MemTotal) and `SWAP_USED_RATIO_THRESHOLD=50` (percent of SwapTotal in use), lines 321-322.\n- PSI: `PSI_SOME_AVG10_THRESHOLD=10.0`, `PSI_FULL_AVG10_THRESHOLD=5.0`, `LAKE_BUILD_GUARD_PSI_PATH` defaulting to `/proc/pressure/memory` (lines 260-261, 307, 319-320).\n- systemd scope bounding via `--memory-bound`, `DEFAULT_MEMORY_HIGH=\"60%\"` / `DEFAULT_MEMORY_MAX=\"80%\"` (lines 317-318).\n\nTHE LIVE SCOPE. Two decisions remain, and they are the whole of this task.\n\n1. WHETHER DEFERRAL BECOMES THE DEFAULT IN `build` MODE. It is opt-in: `DEFER_ON_PRESSURE=false` at line 1215, and line 981 states the policy as \"default is warn-and-proceed\", so a build under pressure proceeds with one extra stderr line (line 991). Decide whether `build` defers by default, with an explicit opt-out for callers that must proceed under pressure. Two call sites bound this decision and must be settled with it: `agent-system/extensions/lean/scripts/lean-sorry-census.sh` line 231 records a deliberate choice not to pass the flag, on the stated ground that a deferred build would silently under-count a verification read-out rather than fail loudly -- a default flip turns that into a required explicit opt-out; and `agent-system/extensions/lean/context/project/lean4/operations/multi-instance-optimization.md` lines 37 and 177-178 state the opt-in contract to readers and would have to match.\n\n2. WHETHER THE THRESHOLD STAYS A RATIO OF MemTotal OR BECOMES A DERIVED ABSOLUTE FLOOR. The derivation this task carries is absolute: refuse under 20 GiB, and for a target whose recorded peak exceeds 20 GiB require peak plus 10 GiB. The guard's internal-defaults block carries a standing commitment against that shape -- line 314 reads \"never hardcoded byte/GB constants -- ratios and percentages only\". Reconcile the two: either express the absolute figures as a ratio and record that derivation, or justify an absolute floor against the commitment and amend it at the site. Whichever wins, the threshold is derived and the derivation is recorded, never a round number asserted.\n\nSmaller, still in scope: a refusal must be distinguishable in the record from a build that failed on its merits (exit 76 separates it from the 20 band for build failures -- confirm the record carries that through to the consumer), and the refusal must say whether it stops or routes to rented hardware under a cloud-default policy.\n\nCONCURRENCY IS ANSWERED -- do not re-open it. The guard's header line 70 records that Lake 5.0.0 exposes no `-j`/`--jobs` flag, confirmed against a live `lake build --help`, and lines 71-72 record that `lean`'s own `-j, --threads` is not forwarded by Lake, which exposes no lean-level thread override at all. The only lever is how many modules a build covers.\n\nEDIT TARGETS (under `agent-system/extensions/core/`): `scripts/lake-build-guard.sh`. Conditional on the default flipping, both under `agent-system/extensions/lean/`: `scripts/lean-sorry-census.sh`, `context/project/lean4/operations/multi-instance-optimization.md`.\n\nDONE WHEN. Deferral's default in `build` mode is decided and implemented, with the two bounding call sites settled to match. The threshold question is decided against the guard's ratios-only commitment, with the derivation recorded. Before-and-after timings of the guard from invocation to build start are recorded, with a check that its verdicts above the threshold are unchanged. The record says what a refusal costs: a stopped build or a rental.",
@@ -273,7 +273,7 @@
         "agent-system/extensions/lean/scripts/lean-sorry-census.sh"
       ],
       "created": "2026-12-11T18:49:42Z",
-      "last_updated": "2026-12-29T17:38:27Z",
+      "last_updated": "2026-12-30T05:59:24Z",
       "audit_verdict": {
         "proposal": {
           "id": "memory_precondition_before_local_build",
@@ -326,7 +326,7 @@
       "roadmap_annotation": "no open predecessor remains; both earlier blockers are archived",
       "title": "Local build safety: make the memory refusal the default and reconcile the guard ratio model with a derived absolute floor",
       "dependency_rationale": {},
-      "session_id": "sess_1798565192_d52b7e",
+      "session_id": "sess_1798609508_18bbbc",
       "file_scope_removed": [
         {
           "path": "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
@@ -349,7 +349,34 @@
           "dispatch_seq": null,
           "removed_at": "2026-12-29T17:39:34Z"
         }
-      ]
+      ],
+      "route_verdict": {
+        "verdict": "phased_plan",
+        "rationale": "Three interdependent edit targets (the guard script plus two conditional lean files) with a real ordering constraint -- the new flags/defaults must land in the guard before the lean call site's opt-out and the doc's default-direction correction can be written to match -- plus a large existing test suite to extend and a before/after timing verification step the DONE WHEN criterion requires.",
+        "evidence": [
+          "3 edit-target files, 2 of them conditional on the default-flip decision this round already made",
+          "clear ordering: guard defaults/flags first, then the two dependent files, then test-suite updates, then timing verification",
+          "1600-line existing test suite (test-lake-build-guard.sh) to extend, not write from scratch",
+          "both open decisions (deferral default; ratio-vs-absolute reconciliation) were resolved this round, leaving implementation-shaped work rather than further research"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 25,
+          "timestamp": "2026-12-30T05:59:24Z",
+          "disposition": "accepted"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "specs/815_memory_precondition_before_local_build/reports/01_memory-precondition-default-and-floor.md",
+          "type": "report",
+          "summary": "Confirms the guard's current pressure/defer/ratio behavior against live line numbers, traces the task's 20 GiB/peak+10 figures to an external consuming repo's own one-off measurement, and recommends flipping the build-mode defer default (with an explicit opt-out at the one bounding lean call site) while implementing the absolute floor as an opt-in caller-supplied parameter rather than a new hardcoded guard default."
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 718,
@@ -592,7 +619,7 @@
     {
       "project_number": 934,
       "project_name": "give_the_owedverification_ledger_a_resolver_for_th",
-      "status": "partial",
+      "status": "completed",
       "task_type": "meta",
       "title": "Give the owed-verification ledger a resolver for the non-Lean path classes a repository actually carries",
       "description": "Give verify-touched.sh a real coverage answer for the non-Lean path classes, so a task touching documentation, shell, Lua, JSON, JSONL, Python, log or JavaScript paths stops leaving a standing owed obligation. This is the same gap verify_touched_lean_path_coverage closed for Lean paths, for the classes that work did not cover, and it should follow that task's own settled pattern rather than re-deciding it. That pattern is concretely visible as the `*.lean` row carrying the `__COVERED_BY_PROJECT_GATE__` sentinel in agent-system/extensions/core/scripts/tests/suite-selection-noclass.data.\n\nMEASURED, 2026-12-29, in this repository (/home/benjamin/.config/nvim, which holds the source store at agent-system/extensions/core/). records/full-sweep-owed.jsonl exists in 141 task directories and carries 329 rows in total. The number of rows ever discharged is ZERO of 329. Zero of the 329 name a .lean path, which is the positive evidence that the Lean resolver works. Every one of the 329 carries the identical reason string: 'no map row and no class row; ran the --cost-class free fallback set'. Those three facts together are the spine of this task: they show the discharge path is broken on its own terms, independently of any narrowing.\n\nTHE CLASSES ARE REPOSITORY-SPECIFIC AND MUST NOT BE HARD-CODED FROM ONE MEASUREMENT. This repository's 329-row residual is 191 .md, 81 .sh, 37 .lua, 12 .json, 3 .jsonl, 2 .py, 2 .log and 1 .js. A consumer repository's distribution differs: classes such as .typ, .tsv, .yml and .txt carry rows there and carry zero rows here, while .lua, .jsonl, .log and .js carry rows here and none there. .lua is not an edge case in this repository -- this is a Neovim configuration repository, so .lua is a first-class path class alongside .md and .sh. The resolver must therefore be driven by the classes a repository actually carries, discovered from its own ledger and tree, rather than by a fixed list copied from either measurement. Both repositories must work.\n\nTHE NARROWING IS NOT THE CAUSE, AND MUST NOT BE RE-OPENED HERE. orchestrate-batch-gate.sh narrows to --only-gate 10 when no task touched agent-system/** or .claude/**, and that predicate was built deliberately by narrow_batch_gate_stage_verify_deploy_invocation and made honest in a deploy consumer by the task titled 'Make the core gate suite and the batch-gate narrowing honest in a deploy consumer'. The source store is where narrowing cannot fire, and it discharges nothing either, so the discharge path is broken independently of narrowing. Treat the narrowing as settled and out of scope; the subject here is the resolver and the discharge write.\n\nWHERE THE DECLARATION ACTUALLY LIVES. `verification_scope` is ABSENT from .claude-extensions.json at every depth in this repository -- it is not an existing declaration point and must not be assumed to be one. The two declaration points that do exist are both checked-in TAB-separated data files under agent-system/extensions/core/scripts/tests/: suite-selection-map.data (per-path rows, `path_glob TAB suites TAB reason`, consulted via SUITE_RESOLVER_MAP_DATA) and suite-selection-noclass.data (per-class rows, `path_glob TAB lints TAB reason`, consulted via UNMAPPED_FALLBACK_NOCLASS_DATA, and the file that carries the reserved `__COVERED_BY_PROJECT_GATE__` sentinel defined in scripts/lib/unmapped-fallback-lib.sh). verify-touched.sh preflights both files before any resolution. Settle whether the per-class gate declaration belongs in suite-selection-noclass.data alongside the Lean precedent, or whether a new declaration surface is warranted; if the answer is a manifest key, that key has to be created, not referenced.\n\nWHAT TO SETTLE. For each class the repository actually carries, either a resolver that maps the path to a gate the repository already declares and discharges the row when that gate passes, or an explicit no-suite-by-class row so the path never enters the owed ledger in the first place. A path that genuinely has no gate should be recorded as having none, not as owed forever.\n\nEDIT TARGETS. All edits belong under the source store at agent-system/extensions/core/ -- principally scripts/verify-touched.sh, scripts/lib/unmapped-fallback-lib.sh, scripts/lib/suite-resolver-lib.sh, scripts/orchestrate-batch-gate.sh's discharge block, and the two .data files named above. Never hand-author under .claude/**, which is a disposable deploy artifact regenerated from that store.\n\nDone when: a task touching only non-Lean paths either discharges its owed rows against a gate that genuinely inspects them, or records per class that no gate exists and leaves no owed row; at least one row somewhere in the tree carries a non-null discharged_ts, demonstrating the write path works end to end; the identical-reason-string fallback no longer fires for a class that has a declared gate; and a test pins both the discharge path and the no-gate path. Never close the gap by writing discharged_ts without running a gate.",
@@ -676,8 +703,8 @@
         "overrides": 2,
         "consumed_seq": 19
       },
-      "last_updated": "2026-12-30T01:51:19Z",
-      "session_id": "sess_1798587474_58a5a5",
+      "last_updated": "2026-12-30T05:45:28Z",
+      "session_id": "sess_1798609508_18bbbc",
       "completion_summary": "Gave every non-Lean path class a real coverage answer and made the owed-ledger discharge actually reachable. Three defects, not two: a missing per-class declaration surface (closed by the __NO_GATE_EXISTS__ sentinel, a repository-driven census, seven evidence-grounded declaration rows and a live-corpus assertion), a batch-scoped discharge loop that no later run could ever reach a prior cycle's row through (now tree-wide), and -- found this dispatch -- a close battery that could never reach gate_exit_code -eq 0 because a COMPLETED task left test-lean-vacuous-census.sh unclassified, taking gate 8's boundary lint red tree-wide. One data row fixed that (14/1 -> 15/0). --class-census now reports 0 undeclared debt-carrying classes, down from 2. discharged_ts was never hand-written; the in-dispatch observation of the close's own write is closed by a reasoned exclusion because the close runs after every dispatch of its own invocation returns."
     },
     {
@@ -767,7 +794,7 @@
     {
       "project_number": 936,
       "project_name": "give_each_task_its_own_challenge_snapshot_slot",
-      "status": "partial",
+      "status": "completed",
       "task_type": "meta",
       "title": "Give each task its own challenge snapshot slot",
       "description": "lean-challenge-snapshot.sh writes every task's challenge statements into ONE shared repo-root Challenge.lean, committed under an attributed 'task {N}: snapshot lean challenge statements' subject. Because the path is shared, each later task's snapshot deletes the earlier task's added lines. task-landing-verify.sh's V4 check exempts a diverged path only when every net-added line of the task's own diff is still present verbatim at the tip, so a wholesale-replaced path denies the exemption, the verification refuses with exit 12, and the completion status write is withheld from tasks whose implementations are complete and verified green. The same test fails a second way, measured 2026-12-29 in a consumer repository: a generated certificate (LeanAgentsBook/Execution/book.cert.json) is a single line of JSON, so a later library-wide recertification that rewrites that line (commit b058cdc8, witnessed counts unchanged at 88 and 5) removes the task's only added line, and V4 refuses although nothing of the task's work was lost. Two tasks there are refused today, one on Challenge.lean alone and one on Challenge.lean and the certificate. The refusal's named remedy cannot be taken honestly: there is no work left to commit, and restoring one task's bytes clobbers a later task's and moves the identical refusal onto it. Remove both causes, with no grant and no exemption keyed on a path name. (1) Give each task its own snapshot slot (a per-task CHALLENGE_MODULE) so no snapshot overwrites another's: establish first which readers resolve the challenge module path and what naming scheme keeps a per-task slot discoverable to each, then change the writer and every reader together. (2) Decide, by research and a written design before any edit, what V4 asserts for a path a later commit legitimately regenerates or wholly replaces, weighing at least: verifying a declared generated artifact by regeneration equality, anchoring a snapshot by its manifest's pinned commit and content_sha256, and a declared class of regenerable paths; implement the one that keeps V4 able to detect real loss of a task's work. Done when: a later snapshot cannot change an earlier task's landing verdict; a later regeneration that keeps the task's content does not refuse; a test fixture reproduces each of the two refusals and passes after the change; and, after a redeploy, the two already-refused consumer tasks pass task-landing-verify.sh --check with no task_status_write grant, so the design must cover history that already attributes the shared Challenge.lean to them. Edit targets: agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh and agent-system/extensions/core/scripts/task-landing-verify.sh, with their tests.",
@@ -806,8 +833,8 @@
         "agent-system/extensions/lean/scripts/tests/test-lean-challenge-snapshot.sh"
       ],
       "audit_override": "Caller-supplied backlog audit (skill-meta, prompt mode) recorded disposition=create but emitted it in a non-audit-task-proposals.sh shape (keyed task_index, carrying no proposal.id), so it cannot cover the gate and is recorded here verbatim instead of being re-keyed into the script's own evidence format: 'Keyword probe over state.json for challenge|snapshot|landing|verify returns exactly one match, task 905 (lean_challenge_snapshot_dotted_and_variable), status completed. No open active task covers the shared-slot collision, so this is a create row, not an amend row.'",
-      "last_updated": "2026-12-30T01:51:21Z",
-      "session_id": "sess_1798587474_58a5a5",
+      "last_updated": "2026-12-30T05:46:01Z",
+      "session_id": "sess_1798609508_18bbbc",
       "route_verdict": {
         "verdict": "implement",
         "rationale": "Plan is fully scoped against stable, re-validated research; both premise refusals were re-measured live this round and survive the consumer repo's tip move, and every phase carries a measured selector and baseline.",

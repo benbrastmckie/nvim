@@ -1,21 +1,51 @@
 {
-  "status": "description_updated",
-  "artifacts": [],
-  "next_steps": "Description updated. Run /orchestrate 815 to begin research on the two remaining decisions (default-on deferral; ratio vs derived absolute threshold).",
-  "next": {
-    "verdict": "research",
-    "rationale": "No plan exists to revise; the task needs a research round before a plan can be written.",
-    "evidence": []
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/815_memory_precondition_before_local_build/reports/01_memory-precondition-default-and-floor.md",
+      "summary": "Confirms the guard's current pressure/defer/ratio behavior against live line numbers, traces the task's 20 GiB/peak+10 figures to an external consuming repo's own one-off measurement, and recommends flipping the build-mode defer default (with an explicit opt-out at the one bounding lean call site) while implementing the absolute floor as an opt-in caller-supplied parameter rather than a new hardcoded guard default."
+    }
+  ],
+  "dispatch_seq": 25,
+  "next_steps": "Run /orchestrate 815 to create an implementation plan",
+  "landing_target": {
+    "resolved": true,
+    "kind": "library-module",
+    "target": "agent-system/extensions/core/scripts/lake-build-guard.sh",
+    "obstruction": null
   },
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "Three interdependent edit targets (the guard script plus two conditional lean files) with a real ordering constraint -- the new flags/defaults must land in the guard before the lean call site's opt-out and the doc's default-direction correction can be written to match -- plus a large existing test suite to extend and a before/after timing verification step the DONE WHEN criterion requires.",
+    "evidence": [
+      "3 edit-target files, 2 of them conditional on the default-flip decision this round already made",
+      "clear ordering: guard defaults/flags first, then the two dependent files, then test-suite updates, then timing verification",
+      "1600-line existing test suite (test-lake-build-guard.sh) to extend, not write from scratch",
+      "both open decisions (deferral default; ratio-vs-absolute reconciliation) were resolved this round, leaving implementation-shaped work rather than further research"
+    ]
+  },
+  "memory_candidates": [
+    {
+      "content": "lake-build-guard.sh is this agent-system's shared, cross-repository script (deployed via .claude-extensions.json's source_dir mechanism into multiple consuming repos on potentially different hardware). A task description's absolute figure (e.g. '20 GiB', 'peak + 10 GiB') that traces back to one specific consuming repository's own one-off measurement should never become a new hardcoded DEFAULT inside such a shared script -- it should be implemented as an opt-in, caller-supplied parameter instead, so each consumer supplies its own measured figure. The guard's own standing comment ('never hardcoded byte/GB constants -- ratios and percentages only') is about the guard's own internal defaults, not about forbidding a caller from ever passing an absolute unit.",
+      "category": "PATTERN",
+      "source_artifact": "specs/815_memory_precondition_before_local_build/reports/01_memory-precondition-default-and-floor.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["shared-script", "source-store", "hardcoded-constant", "lake-build-guard", "cross-repo-default"]
+    },
+    {
+      "content": "No per-target memory 'peak' is recorded for an ordinary local `lake build` anywhere in this codebase. The only live peak_mem_bytes/peak_swap_bytes tracking is in solver-offload-run.sh's rented-hardware runstate (solver extension), which lake-build-guard.sh cannot read from. A task description that assumes a 'recorded peak' exists for local builds is assuming infrastructure that does not exist; treat such a clause as an opt-in parameter a future caller may supply, not as something the guard can derive internally without new instrumentation.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/815_memory_precondition_before_local_build/reports/01_memory-precondition-default-and-floor.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["peak-memory", "lake-build-guard", "solver-offload", "instrumentation-gap"]
+    }
+  ],
   "metadata": {
-    "session_id": "sess_1798565680_23f22c",
-    "agent_type": "reviser-agent",
+    "session_id": "sess_1798609508_18bbbc_815",
+    "agent_type": "general-research-agent",
     "delegation_depth": 1,
-    "delegation_path": [
-      "orchestrator",
-      "revise",
-      "reviser-agent"
-    ],
-    "new_description": "Make a local build's memory refusal the default, and reconcile the guard's ratio-based pressure model with the derived absolute floor this task specifies.\n\nEFFICIENCY CLASS: (c) recurring per-build cost -- the gate sits in `lake-build-guard.sh`, which every guarded local build passes through.\n\nORIGIN EVIDENCE (measured 2026-12-11, sapience-hackathon) [CARRIED-UNVERIFIED]. This is the incident that motivated filing the task, not a statement of current behavior. A local control sweep reported `batch 7 of 24: 587 s; lowest available memory 0.0 GiB, lowest free swap 3.6 GiB` and went on to batch 8. The machine runs `earlyoom -m10 --prefer ^(lean|lake|claude|node|npm|opencode)$`.\n\nWHAT THE GUARD DOES TODAY (verified against `agent-system/extensions/core/scripts/lake-build-guard.sh`, mtime 2026-12-20). The pre-build memory reading is built and working. Do not rebuild it, and do not re-decide the systemd scope or PSI mechanisms -- they are settled:\n- `preflight` mode reports memory pressure and exits 11 (header lines 104-106, 162-163).\n- `build --defer-on-pressure` refuses to launch and exits 76 (lines 105-106, 151).\n- Thresholds are ratios: `MEM_AVAILABLE_RATIO_THRESHOLD=10` (percent of MemTotal) and `SWAP_USED_RATIO_THRESHOLD=50` (percent of SwapTotal in use), lines 321-322.\n- PSI: `PSI_SOME_AVG10_THRESHOLD=10.0`, `PSI_FULL_AVG10_THRESHOLD=5.0`, `LAKE_BUILD_GUARD_PSI_PATH` defaulting to `/proc/pressure/memory` (lines 260-261, 307, 319-320).\n- systemd scope bounding via `--memory-bound`, `DEFAULT_MEMORY_HIGH=\"60%\"` / `DEFAULT_MEMORY_MAX=\"80%\"` (lines 317-318).\n\nTHE LIVE SCOPE. Two decisions remain, and they are the whole of this task.\n\n1. WHETHER DEFERRAL BECOMES THE DEFAULT IN `build` MODE. It is opt-in: `DEFER_ON_PRESSURE=false` at line 1215, and line 981 states the policy as \"default is warn-and-proceed\", so a build under pressure proceeds with one extra stderr line (line 991). Decide whether `build` defers by default, with an explicit opt-out for callers that must proceed under pressure. Two call sites bound this decision and must be settled with it: `agent-system/extensions/lean/scripts/lean-sorry-census.sh` line 231 records a deliberate choice not to pass the flag, on the stated ground that a deferred build would silently under-count a verification read-out rather than fail loudly -- a default flip turns that into a required explicit opt-out; and `agent-system/extensions/lean/context/project/lean4/operations/multi-instance-optimization.md` lines 37 and 177-178 state the opt-in contract to readers and would have to match.\n\n2. WHETHER THE THRESHOLD STAYS A RATIO OF MemTotal OR BECOMES A DERIVED ABSOLUTE FLOOR. The derivation this task carries is absolute: refuse under 20 GiB, and for a target whose recorded peak exceeds 20 GiB require peak plus 10 GiB. The guard's internal-defaults block carries a standing commitment against that shape -- line 314 reads \"never hardcoded byte/GB constants -- ratios and percentages only\". Reconcile the two: either express the absolute figures as a ratio and record that derivation, or justify an absolute floor against the commitment and amend it at the site. Whichever wins, the threshold is derived and the derivation is recorded, never a round number asserted.\n\nSmaller, still in scope: a refusal must be distinguishable in the record from a build that failed on its merits (exit 76 separates it from the 20 band for build failures -- confirm the record carries that through to the consumer), and the refusal must say whether it stops or routes to rented hardware under a cloud-default policy.\n\nCONCURRENCY IS ANSWERED -- do not re-open it. The guard's header line 70 records that Lake 5.0.0 exposes no `-j`/`--jobs` flag, confirmed against a live `lake build --help`, and lines 71-72 record that `lean`'s own `-j, --threads` is not forwarded by Lake, which exposes no lean-level thread override at all. The only lever is how many modules a build covers.\n\nEDIT TARGETS (under `agent-system/extensions/core/`): `scripts/lake-build-guard.sh`. Conditional on the default flipping, both under `agent-system/extensions/lean/`: `scripts/lean-sorry-census.sh`, `context/project/lean4/operations/multi-instance-optimization.md`.\n\nDONE WHEN. Deferral's default in `build` mode is decided and implemented, with the two bounding call sites settled to match. The threshold question is decided against the guard's ratios-only commitment, with the derivation recorded. Before-and-after timings of the guard from invocation to build start are recorded, with a check that its verdicts above the threshold are unchanged. The record says what a refusal costs: a stopped build or a rental."
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 7
   }
 }
