@@ -2079,44 +2079,30 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1798587474_58a5a5",
-    "recorded_at": "2026-12-30T01:45:29Z",
+    "session_id": "sess_1798598865_79075b",
+    "recorded_at": "2026-12-30T03:50:52Z",
     "tasks": [
       {
-        "number": 934,
-        "title": "Give the owed-verification ledger a resolver for the non-Lean path classes a repository actually carries",
+        "number": 940,
+        "title": "fix_slice_series_merged_slice_validation_bind",
         "outcome": "completed",
-        "milestone": "M12"
-      },
-      {
-        "number": 936,
-        "title": "Give each task its own challenge snapshot slot",
-        "outcome": "completed",
-        "milestone": "M12"
+        "milestone": "M22"
       }
     ],
     "milestones": [
-      "M12"
+      "M22"
     ],
     "route_verdicts": [
       {
-        "task": 934,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 936,
-        "verdict": "phased_plan",
+        "task": 940,
+        "verdict": "light_plan",
         "phase": "research",
         "from_group": "plan",
         "to_group": "plan",
         "disposition": "accepted"
       },
       {
-        "task": 936,
+        "task": 940,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
