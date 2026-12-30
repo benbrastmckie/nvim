@@ -2178,30 +2178,30 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1798598865_79075b",
-    "recorded_at": "2026-12-30T03:50:52Z",
+    "session_id": "sess_1798609508_18bbbc",
+    "recorded_at": "2026-12-30T07:03:25Z",
     "tasks": [
       {
-        "number": 940,
-        "title": "fix_slice_series_merged_slice_validation_bind",
+        "number": 815,
+        "title": "Local build safety: make the memory refusal the default and reconcile the guard ratio model with a derived absolute floor",
         "outcome": "completed",
-        "milestone": "M22"
+        "milestone": "M7"
       }
     ],
     "milestones": [
-      "M22"
+      "M7"
     ],
     "route_verdicts": [
       {
-        "task": 940,
-        "verdict": "light_plan",
+        "task": 815,
+        "verdict": "phased_plan",
         "phase": "research",
         "from_group": "plan",
         "to_group": "plan",
         "disposition": "accepted"
       },
       {
-        "task": 940,
+        "task": 815,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
