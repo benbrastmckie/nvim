@@ -74,7 +74,7 @@ Use this decision tree to select the right search approach:
 
 ### Stage 0: Initialize Early Metadata
 
-**CRITICAL**: Create `specs/{NNN}_{SLUG}/.return-meta.json` with `"status": "in_progress"` BEFORE any substantive work. Use `agent_type: "general-research-agent"` and `delegation_path: ["orchestrator", "research", "general-research-agent"]`. See `return-metadata-file.md` for full schema.
+**CRITICAL**: Create `specs/{NNN}_{SLUG}/.return-meta.json` with `"status": "in_progress"` BEFORE any substantive work. Use `agent_type: "general-research-agent"`, `delegation_path: ["orchestrator", "research", "general-research-agent"]`, and `delegation_depth: 1` — all three, plus `session_id`, nested INSIDE the `metadata` object, never at the top level of the JSON (see Stage 7's `metadata` block for the exact shape). See `return-metadata-file.md` for full schema.
 
 ### Stage 1: Parse Delegation Context
 
@@ -444,6 +444,25 @@ not a restatement.
 
 Write to `specs/{NNN}_{SLUG}/.return-meta.json` with status `researched`. Agent-specific metadata fields: `findings_count`. Include `memory_candidates` array (from Stage 5) at the top level of the JSON output. Set `next_steps` to `"Run /orchestrate {N} to create implementation plan"`.
 
+**`metadata` shape (four required sub-fields)**: `session_id`, `agent_type`,
+`delegation_depth` and `delegation_path` are **sub-fields of a top-level `metadata` object, never
+top-level fields themselves** — `validate-return-meta.sh` reads each as `.metadata.<field>` and
+fails the return when any one is missing, including `delegation_depth`, which is required on every
+return. Minimal example:
+
+```json
+{
+  "status": "researched",
+  "metadata": {
+    "session_id": "sess_...",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 7
+  }
+}
+```
+
 **`artifacts` shape (required)**: `artifacts` is a **required array of objects**, each with
 `type`, `path`, and `summary` keys — **never an array of bare path strings**. A bare-string array
 parses as valid JSON but silently breaks the orchestrator's artifact-linking read
@@ -471,8 +490,9 @@ full field spec — this is a call-site reminder, not a replacement for that ref
 `context/contracts/route-verdict.md`'s payload shape, choosing `verdict` from that contract's
 research-round set by weighing the signals and worked examples in
 `context/contracts/research-route-rubric.md` — see this file's own `## Research Route Verdict`
-section above. Omitting `next` on a completed research round is rejected by
-`validate-return-meta.sh`. Minimal example:
+section above. That set has exactly five members and `validate-return-meta.sh` rejects any other
+value: `needs_more_research`, `implement_direct`, `light_plan`, `phased_plan`, `divide`. Omitting
+`next` on a completed research round is rejected by the same validator. Minimal example:
 
 ```json
 {
