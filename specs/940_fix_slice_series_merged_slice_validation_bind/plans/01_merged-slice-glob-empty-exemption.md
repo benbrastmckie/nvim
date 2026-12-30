@@ -1,7 +1,7 @@
 # Implementation Plan: Task #940
 
 - **Task**: 940 - Fix the slice-series merged-slice validation bind
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/940_fix_slice_series_merged_slice_validation_bind/reports/01_merged-slice-validation-bind.md

@@ -5,12 +5,12 @@
     {
       "project_number": 940,
       "project_name": "fix_slice_series_merged_slice_validation_bind",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "general",
       "description": "Fix the three-way validation bind in agent-system/extensions/git/scripts/slice-series.sh that makes a paths-mode slice series unvalidatable once any of its slices merges, observed on a live series whose merged slice is depended on by a still-open one. ss_check_assignment_and_globs refuses 25 glob_empty because the merged slice's declared globs now match zero paths of the target->work_ref difference (its content already landed, so nothing differs there); dropping that merged slice from the candidate, which is the documented remedy, then refuses 26 depends_on_unknown because ss_check_depends_on resolves depends_on targets only against the candidate's own slices[]; and editing the open slice's depends_on to drop the now-dangling reference refuses 29 locked_slice_paths, since Decision D9 makes depends_on immutable for a pushed/open slice and its one narrow escape covers only deletion-shaped paths additions. Neither check nor build can pass in any of the three configurations, so no rebuild, re-push or re-open is reachable for the series' remaining open slices. Exempt a slice whose own state is merged from the zero-hit glob_empty refusal, or let ss_check_depends_on treat a depends_on target that is absent from the candidate but recorded merged in the durable document as satisfied; cover whichever is chosen with a case in agent-system/extensions/git/scripts/tests/test-slice-series.sh.",
       "topic": "git",
       "created": "2026-12-30T02:40:54Z",
-      "last_updated": "2026-12-30T03:13:06Z",
+      "last_updated": "2026-12-30T03:49:57Z",
       "audit_verdict": {
         "proposal": {
           "id": "fix_slice_series_merged_slice_validation_bind",
@@ -64,6 +64,11 @@
           "path": "specs/940_fix_slice_series_merged_slice_validation_bind/plans/01_merged-slice-glob-empty-exemption.md",
           "type": "plan",
           "summary": "Three-phase light-tier plan: durable-keyed merged-slice exemption from glob_empty plus two test cases, two prose corrections, redeploy and close."
+        },
+        {
+          "path": "specs/940_fix_slice_series_merged_slice_validation_bind/summaries/01_merged-slice-glob-empty-exemption-summary.md",
+          "type": "summary",
+          "summary": "Durable-keyed merged-slice exemption from the zero-hit glob_empty refusal, its suite coverage, the two corrected prose surfaces, and the redeploy."
         }
       ],
       "next_artifact_number": 2,
@@ -79,7 +84,8 @@
         "agent-system/extensions/git/commands/slice.md",
         "agent-system/extensions/git/scripts/slice-series.sh",
         "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
-      ]
+      ],
+      "completion_summary": "Closed the three-way slice-series validation bind: a slice the DURABLE series document records as merged is now exempt from ss_check_assignment_and_globs's zero-hit 25 glob_empty refusal, disclosed per glob by an always-printed merged_slice_glob_exempt= line from both check and build. Covered by three new suite cases including an end-to-end regression asserting both that check exits 0 and that build reports the open slice built rather than waiting; slice.md STEP 6 and the D9 subsection plus repo-level-declarations.md's repair-direction corollary were corrected to direct the operator to keep a merged slice declared."
     },
     {
       "project_number": 887,
@@ -1696,10 +1702,11 @@
       },
       "batches": [
         {
-          "task_ids": [
+          "task_ids": [],
+          "description": "Fix the merged-slice validation bind that blocks re-validating a paths-mode series",
+          "done_ids": [
             940
-          ],
-          "description": "Fix the merged-slice validation bind that blocks re-validating a paths-mode series"
+          ]
         }
       ],
       "gate_evidence": [
