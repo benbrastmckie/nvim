@@ -148,10 +148,22 @@ RV_ADVISORY_ERE="${RV_PAST_TENSE_ERE}|${RV_DISPOSITION_HEADING_ERE}|${RV_DISPOSI
 # Returns 0 (exempt) for any specs/** path -- the primary exemption (taxonomy zone 1), confirmed
 # explicitly by the repository owner. Returns 1 (not exempt) for everything else. Zone 2 (git
 # commit messages, PR/branch metadata) is not a file path and has no path-level check here.
+#
+# Also exempt: a generated contract golden under tests/contracts/**/goldens/ (taxonomy zone 5).
+# Such a file is machine-written from the application's own state and is never read as a record
+# of anything; its content is whatever the generator emits. A single-line value holding a whole
+# compiled route table matches the BLOCKING supersession group on any application route whose own
+# name contains "supersede", and every regeneration re-presents that value as an added line, so
+# the file is unstageable for a reason that has nothing to do with draft history. The exemption is
+# a path class rather than a marker because a generated file cannot carry a hand-written marker
+# across a regeneration.
 is_exempt_path() {
   local path="$1"
   case "$path" in
     specs/*|*/specs/*)
+      return 0
+      ;;
+    tests/contracts/*/goldens/*|*/tests/contracts/*/goldens/*)
       return 0
       ;;
     *)

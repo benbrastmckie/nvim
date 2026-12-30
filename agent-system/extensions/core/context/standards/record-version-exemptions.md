@@ -67,7 +67,7 @@ that, in the motivating case, was never built against — both "versions" were d
 
 ## Exemption Taxonomy
 
-Version language is permitted, marker-free, in exactly four zones. Everything else is governed by
+Version language is permitted, marker-free, in exactly five zones. Everything else is governed by
 the Forbidden Categories and Tiers table below.
 
 | Category | Verdict | Marker required? | Example |
@@ -78,6 +78,7 @@ the Forbidden Categories and Tiers table below.
 | 3b. File-format and schema versions (durable axis) | Not record-versioning language | No | `book.toml` `schema = 2`, `books/schema/book-toml-v2.md`, `` `book-cert-v2.md` ``, `Global Index Schema (v2)` (a `schema`/`format` noun within 40 characters of a bare `vN` token) |
 | 3c. CI cache-key epoch segments (durable axis) | Not record-versioning language | No | `pnpm-v1-`, `lake-recheck-v3-` in a cache-key table |
 | 4. Dated cross-document amendment note | Records a real change to an accepted decision, not a draft lineage | No | `**Amended by** [books/convention.md](...), 2026-09-30: this decision fixes identity to the certificate.` |
+| 5. Generated contract goldens under `tests/contracts/**/goldens/` | Path-level exemption, no marker — a machine-written snapshot of application state, never read as a record | No | A single-line `ROUTES` value holding a whole compiled route table, where one of the application's own routes is named `/supersede` |
 
 Zones 3a–3c are the three **durable, non-record** version axes: they describe a real external or
 mechanical version (a pinned toolchain release, a schema's own format version, a cache key's
@@ -95,7 +96,15 @@ violations sharing the same surface shape ("Draft System v2", "Himalaya Plugin A
 which must stay BLOCKING. Both new shapes are matched case-sensitively (lowercase `v` only) for
 the same reason — an uppercase `V<N>` page-title label must never be swept into this exemption.
 
-Beyond these four zones, an exception requires **explicit user permission**, expressed through the
+Zone 5 is a path class rather than a marker because the file is regenerated: a hand-written
+`version-ok` marker does not survive the next generator run, so a marker-based exemption would
+have to be re-added by hand at every regeneration. The matched content is also not prose about a
+document — it is the application's own data, in which a route, field or enum member whose name
+happens to contain `supersede` reads as a supersession claim to any content-level pattern. The
+exemption is deliberately narrow: `tests/contracts/<anything>/goldens/<anything>`, not
+`tests/**` and not every file named `*golden*`.
+
+Beyond these five zones, an exception requires **explicit user permission**, expressed through the
 Marker Convention below.
 
 ## Forbidden Categories and Tiers
