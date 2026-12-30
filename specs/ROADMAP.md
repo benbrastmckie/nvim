@@ -36,7 +36,7 @@
   - M26: A cloud-built proof is witnessed locally, not reported by the remote machine -- completed, ready to slice -- gate not met
   - M27: One warm machine solves many targets, and a plan declares what it pays for -- active -- 1/4 tasks done
   - M24: The solver extension disposes what it rents, and owns no diverged copy -- completed, ready to slice
-  - M7: The plan contract, Lean compliance checks and the build guard's refusals -- active -- 5/6 tasks done
+  - M7: The plan contract, Lean compliance checks and the build guard's refusals -- completed, ready to slice -- 6/6 tasks done -- gate not met
 
 - **Each domain lives in its own loadable extension**: Domain knowledge, rules, agents and scripts belong to the extension that owns them, never to core: loading one turns the domain on, unloading turns it off, and what an extension reports about its own work -- what it retrieved, converted, saved or deployed -- is true. A convention a consumer has had to ask for by hand twice belongs in an extension instead of in the asking.
   - M19: The extension loader trusts its project root -- completed, ready to slice
@@ -52,12 +52,6 @@
 
 ## Available now
 
-**M7 batch 2** -- Behind the guard repair: memory-starved starts, the measured facts, the snapshot's gaps
-
-```
-/orchestrate 815
-```
-
 **M27 batch 1** -- Alone and attended: it rents a real machine, so rebuild the stale warm image under watch
 
 ```
@@ -68,18 +62,6 @@
 
 ```
 /orchestrate 718
-```
-
-<a id="milestone-m7"></a>
-## M7: The plan contract, Lean compliance checks and the build guard's refusals
-
-Stop the compliance check failing on end-state deliverables it cannot yet see, make lake-build-guard refuse a stale replay and a build the machine cannot afford, and land the plan-format amendments, a checkable Lean Challenge block first.
-
-**Batch 2** -- Behind the guard repair: memory-starved starts, the measured facts, the snapshot's gaps (1/2 done)
-
-```
-/orchestrate 815
-815 ready           Local build safety: make the memory refusal the default and reconcile the gua...
 ```
 
 <a id="milestone-m27"></a>
