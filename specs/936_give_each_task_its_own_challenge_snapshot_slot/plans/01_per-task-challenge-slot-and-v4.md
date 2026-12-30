@@ -123,7 +123,7 @@ share a wave rather than being serialized.
 
 ---
 
-### Phase 1: V4 dispositions and the argv repair [IN PROGRESS]
+### Phase 1: V4 dispositions and the argv repair [COMPLETED]
 
 **Goal**: V4 stops refusing a diverged path whose task-local pin still verifies or whose
 regeneration a repository has declared and whose structure survived, without losing its ability to
