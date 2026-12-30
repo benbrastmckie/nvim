@@ -1,40 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/936_give_each_task_its_own_challenge_snapshot_slot/plans/01_per-task-challenge-slot-and-v4.md",
-      "summary": "Three-phase, two-wave plan: V4's argv repair plus verified pinned-anchor and declared-generator-owned dispositions (Phase 1); the per-task Challenge{N} slot with its blocking --check resolution-exclusion prerequisite (Phase 2); declarations, documentation, both redeploys, the consumer generator_owned_paths key, and the two-task acceptance measurement (Phase 3)."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable, re-validated research; both premise refusals were re-measured live this round and survive the consumer repo's tip move, and every phase carries a measured selector and baseline.",
-    "evidence": [
-      "Both consumer refusals re-confirmed live at tip 605be422 (report measured 7be4b6d6); same offender commits, so no phase changes",
-      "validate-artifact.sh passes in both default and --strict mode with 0 warnings",
-      "Per-phase suite selectors measured via suite_selection_select over each phase's complete declared Files-to-modify set",
-      "Phase 1 criterion phrased baseline-relative against a measured 7-passed/2-failed baseline at starting commit c99a148dd"
-    ]
-  },
-  "next_steps": "Run /orchestrate 936 to execute the plan",
+  "status": "in_progress",
+  "dispatch_seq": 24,
   "metadata": {
-    "session_id": "sess_1798587474_58a5a5_936",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 7.5,
-    "dependency_waves": 2
-  },
-  "memory_candidates": [
-    {
-      "content": "A plan phase's declared Files-to-modify set determines its Tier Justification selector output, and two path classes widen it sharply and non-obviously: a context .md under an extension's context/ tree resolves to the __FULL_SWEEP__ sentinel (no suite maps to it), and an extension README.md resolves to ~25 suites. Measuring suite_selection_select per-path, not just over the union, attributes the widening and often reveals that moving every documentation and registration surface into the phase that already declares `full` is both cheaper and more honest than keeping each doc beside the code it describes -- the alternative forces either a dishonest narrow tier or redundant full gate runs on non-final phases. The same restructuring also satisfies the coupled-generated-surface obligation for index-entries.json line_count, which is commit-blocking because INDEX_TRUTH_GATE_MODE defaults to hard.",
-      "category": "PATTERN",
-      "source_artifact": "specs/936_give_each_task_its_own_challenge_snapshot_slot/plans/01_per-task-challenge-slot-and-v4.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["plan-authoring", "verification-tier", "suite-selection", "full-sweep", "index-entries", "line-count"]
-    }
-  ],
-  "dispatch_seq": 22
+    "session_id": "sess_1798587474_58a5a5",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

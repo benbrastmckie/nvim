@@ -57,11 +57,38 @@
 #                    (BATCH_ADMISSION_STATE_TERRITORY in lib/batch-admission-lib.sh).
 #   V4  blob equality  For every path of the set, the blob at the branch tip equals the blob at
 #                    the task's end commit. A mismatch refuses and names the commits that
-#                    touched the path after the end commit UNLESS every net-added line of the
-#                    task's own diff over that path survives verbatim at the tip, in which case
-#                    V4 grants an EXEMPTION instead of refusing -- the divergence is attributable
-#                    entirely to other tasks' non-conflicting edits. The proof's `v4` field
-#                    records which disposition (`blob_equality` or `exemption`) applied and why.
+#                    touched the path after the end commit UNLESS the diverged path is forgiven
+#                    by one of three dispositions, tried in this order per path:
+#                      1. EXEMPTION -- every net-added line of the task's own diff over that path
+#                         survives verbatim at the tip, so the divergence is attributable
+#                         entirely to other tasks' non-conflicting edits.
+#                      2. PINNED ANCHOR -- the task's own specs/{NNN}_{SLUG}/ tree records a pin
+#                         for that path (one JSON object carrying `commit`, `content_sha256`,
+#                         and some key whose string value is the path), and `git show
+#                         <commit>:<path>` STILL hashes to the recorded `content_sha256`. The
+#                         hash is recomputed here, never trusted: an anchor that no longer
+#                         retrieves, or whose bytes no longer hash, forgives nothing. No path
+#                         name is named by this disposition -- it reads a task-local record and
+#                         takes the path from it, so a repository with no such record behaves
+#                         exactly as it did before this disposition existed. This is what makes a
+#                         wholesale-replaced snapshot artifact, whose immutable anchor is the
+#                         pinned commit rather than the tip copy, verifiable rather than lost.
+#                      3. GENERATED PATH -- BOTH of: the path matches a glob of the repository's
+#                         own `generator_owned_paths` declaration in `.claude-extensions.json`
+#                         (context/standards/repo-level-declarations.md), AND the path parses as
+#                         JSON at both the end commit and the tip with every structural leaf
+#                         POINTER of the task's version still present at the tip. Leaf-pointer
+#                         presence, never leaf-value equality: a regeneration that legitimately
+#                         moves a value (a self-digest, a timestamp) while dropping no pointer is
+#                         forgiven, where a truncated or emptied artifact loses pointers and is
+#                         refused. The declaration alone forgives nothing, and every absence
+#                         condition (no declaration file, no key, an empty array, a path that
+#                         does not parse as JSON at both ends) resolves to "not declared", which
+#                         keeps today's refusal.
+#                    A path forgiven by none of the three refuses. The proof's `v4` field records
+#                    which disposition applied (`blob_equality`, `exemption`, `pinned_anchor`,
+#                    `generated_path`) and why, plus a `path_dispositions` object naming the
+#                    disposition each diverged path took.
 #   V5  nothing left behind  No path of the set, and no reported modified path inside the
 #                    repository and outside the state territory, differs between the working
 #                    tree and the tip (untracked reported files included). Reported paths can
@@ -413,6 +440,7 @@ fi
 
 # --- V4: blob equality between the tip and the end commit ------------------------------------
 v4_disposition="blob_equality"
+v4_path_dispositions="{}"
 if [ "${#paths[@]}" -eq 0 ]; then
   v4_reason="the task's path set is empty, so V4 holds vacuously."
 else
@@ -422,13 +450,26 @@ fi
 # the parent of the task's first commit touching it through $end_commit, is present verbatim in
 # the blob at $tip (grep -qxF: full-line match only). An empty net-added-line set is vacuously
 # intact -- the task contributed nothing there to lose.
+#
+# NO BLOB CONTENT IS EVER PASSED AS AN ARGV ELEMENT. An earlier form tested each added line with
+# `grep -qxF -- "$added"`, which dies with "Argument list too long" for any line longer than
+# Linux's per-argument MAX_ARG_STRLEN (measured 131,072 bytes on this machine, independent of
+# ARG_MAX), and whose nonzero status was then silently read as "not intact". A single-line
+# generated artifact -- the motivating case was one line of 789,386 bytes -- was therefore
+# reported as having lost the task's content for a reason with nothing to do with its content.
+# Both sides now go through files: one `grep -qxFvf <tip> <added>` pass prints a line (exit 0)
+# exactly when some added line has NO full-line match at the tip, so the verdict inverts to this
+# function's own return. That verdict is identical to the per-line loop's for every input; only
+# the long-line failure mode is gone.
 v4_path_intact() {
-  local p="$1" first_sha parent_sha line added tip_blob
+  local p="$1" first_sha parent_sha line added tip_file added_file rc
   first_sha="${path_first_commit[$p]:-}"
   [ -n "$first_sha" ] || return 1
   parent_sha="$(g rev-parse -q --verify "${first_sha}^" 2>/dev/null || true)"
   [ -n "$parent_sha" ] || parent_sha="$EMPTY_TREE"
-  tip_blob="$(g show "${tip}:${p}" 2>/dev/null || true)"
+  tip_file="$(mktemp)" || return 1
+  added_file="$(mktemp)" || { rm -f "$tip_file"; return 1; }
+  g show "${tip}:${p}" > "$tip_file" 2>/dev/null || true
   while IFS= read -r line; do
     case "$line" in
       '+++'*) continue ;;
@@ -436,9 +477,185 @@ v4_path_intact() {
       *) continue ;;
     esac
     [ -n "$added" ] || continue
-    grep -qxF -- "$added" <<<"$tip_blob" || return 1
+    printf '%s\n' "$added" >> "$added_file"
   done < <(g diff --no-renames "$parent_sha" "$end_commit" -- "$p" 2>/dev/null)
+  if grep -qxFvf "$tip_file" "$added_file" 2>/dev/null; then
+    rc=1
+  else
+    rc=0
+  fi
+  rm -f "$tip_file" "$added_file"
+  return "$rc"
+}
+
+# landing_task_dir -- memoized: the task's own specs/{NNN}_{SLUG}/ directory, or the empty string
+# when it cannot be resolved. Called first by V4's pinned-anchor disposition below and again by
+# the proof's phase block; only the first call does any work.
+LANDING_TASK_DIR_RESOLVED="false"
+LANDING_TASK_DIR=""
+landing_task_dir() {
+  if [ "$LANDING_TASK_DIR_RESOLVED" != "true" ]; then
+    LANDING_TASK_DIR_RESOLVED="true"
+    [ -n "$project_name" ] && LANDING_TASK_DIR="$(task_lookup_dir "$task_number" "$project_name" "$PROJECT_ROOT" 2>/dev/null || true)"
+  fi
+  printf '%s' "$LANDING_TASK_DIR"
+}
+
+# v4_pinned_anchor <path> -- 0 when the task's OWN recorded pin for <path> still verifies. Scans
+# every JSON file under the task's own specs/{NNN}_{SLUG}/ tree for an object carrying ALL THREE
+# of `commit`, `content_sha256`, and some key whose string value equals <path>; for each match,
+# re-retrieves `git show <commit>:<path>` and requires its sha256 to equal the recorded
+# `content_sha256`. Requiring all three in ONE object is what keeps an unrelated JSON object in
+# the task's directory from matching, and recomputing the hash is what keeps the pin checked
+# rather than trusted. An ordinary clobbered file has no pin, so this disposition cannot forgive
+# one. `sha256sum` missing fails the predicate, which forgives nothing.
+v4_pinned_anchor() {
+  local p="$1" td jf pin pin_commit pin_hash actual tmpf
+  command -v sha256sum >/dev/null 2>&1 || return 1
+  td="$(landing_task_dir)"
+  [ -n "$td" ] && [ -d "$td" ] || return 1
+  while IFS= read -r jf; do
+    [ -n "$jf" ] && [ -f "$jf" ] || continue
+    while IFS= read -r pin; do
+      [ -n "$pin" ] || continue
+      pin_commit="$(printf '%s' "$pin" | jq -r '.commit // empty' 2>/dev/null || true)"
+      pin_hash="$(printf '%s' "$pin" | jq -r '.content_sha256 // empty' 2>/dev/null || true)"
+      [ -n "$pin_commit" ] && [ -n "$pin_hash" ] || continue
+      tmpf="$(mktemp)" || continue
+      if g show "${pin_commit}:${p}" > "$tmpf" 2>/dev/null; then
+        actual="$(sha256sum "$tmpf" 2>/dev/null | awk '{print $1}')"
+        if [ -n "$actual" ] && [ "$actual" = "$pin_hash" ]; then
+          rm -f "$tmpf"
+          return 0
+        fi
+      fi
+      rm -f "$tmpf"
+    done < <(jq -c --arg p "$p" '
+      [.. | objects
+       | select(has("commit") and has("content_sha256"))
+       | select([to_entries[] | select(.value == $p)] | length > 0)][]' "$jf" 2>/dev/null || true)
+  done < <(find "$td" -type f -name '*.json' 2>/dev/null)
+  return 1
+}
+
+# landing_load_generator_owned -- memoized, fail-open read of the repository's own
+# `generator_owned_paths` declaration from `.claude-extensions.json` (project root, outside
+# `.claude/**`; see context/standards/repo-level-declarations.md). Every absence condition -- no
+# file, unparseable JSON, an absent key, a non-array value, a non-string or empty member --
+# contributes nothing, so a repository that declares nothing behaves exactly as it did before
+# this reader existed. The reader is inline here rather than in a library because this is its one
+# consumer; the declaration itself is shared, the reader is not.
+LANDING_GOP_LOADED="false"
+LANDING_GOP=()
+landing_load_generator_owned() {
+  [ "$LANDING_GOP_LOADED" = "true" ] && return 0
+  LANDING_GOP_LOADED="true"
+  local decl_file="${PROJECT_ROOT}/.claude-extensions.json" glob
+  [ -f "$decl_file" ] || return 0
+  jq -e . "$decl_file" >/dev/null 2>&1 || return 0
+  while IFS= read -r glob; do
+    [ -n "$glob" ] && LANDING_GOP+=("$glob")
+  done < <(jq -r '
+    (.generator_owned_paths // [])
+    | (if (type == "array") then . else [] end)
+    | .[] | select(type == "string") | select(length > 0)' "$decl_file" 2>/dev/null || true)
   return 0
+}
+
+# v4_generator_owned <path> -- 0 when <path> matches a glob of the repository's declared
+# `generator_owned_paths`. This establishes only that the repository has SAID a generator owns
+# the path; on its own it forgives nothing, and the caller pairs it with v4_structure_survived
+# below. The declaration is a statement of fact about the repository, recomputed from the
+# repository's own file at verification time -- not a grant, and not keyed on a path name inside
+# this script.
+v4_generator_owned() {
+  local p="$1" glob
+  landing_load_generator_owned
+  [ "${#LANDING_GOP[@]}" -gt 0 ] || return 1
+  for glob in "${LANDING_GOP[@]}"; do
+    # shellcheck disable=SC2254  # the declared value IS a glob; matching it is the point
+    case "$p" in $glob) return 0 ;; esac
+  done
+  return 1
+}
+
+# v4_structure_survived <path> -- 0 when <path> parses as JSON at BOTH $end_commit and $tip and
+# every structural leaf POINTER present in the task's version is still present at the tip.
+# Leaf-POINTER presence, never leaf-VALUE equality: measured against the motivating corpus, a
+# library-wide regeneration moved exactly one value (a certificate's own self-digest) while
+# dropping zero of 11,866 pointers, so a value-equality rule would still have refused a
+# regeneration that lost nothing. A truncated or emptied artifact loses pointers and is refused.
+# A path that does not parse as JSON at both ends fails this predicate: the structural rule
+# covers JSON only, and widening it to further structured formats waits for a path that needs it.
+v4_structure_survived() {
+  local p="$1" a b rc
+  command -v python3 >/dev/null 2>&1 || return 1
+  a="$(mktemp)" || return 1
+  b="$(mktemp)" || { rm -f "$a"; return 1; }
+  if g show "${end_commit}:${p}" > "$a" 2>/dev/null && g show "${tip}:${p}" > "$b" 2>/dev/null; then
+    python3 -I - "$a" "$b" <<'PYEOF'
+import json
+import sys
+
+
+def leaves(node, prefix, out):
+    """Every structural leaf pointer of `node`, in RFC-6901-ish form.
+
+    An empty object and an empty list are leaves themselves: dropping their contents entirely
+    must be visible as a lost pointer rather than silently equal.
+    """
+    if isinstance(node, dict):
+        if not node:
+            out.add(prefix + "/{}")
+            return
+        for k, v in node.items():
+            token = str(k).replace("~", "~0").replace("/", "~1")
+            leaves(v, prefix + "/" + token, out)
+    elif isinstance(node, list):
+        if not node:
+            out.add(prefix + "/[]")
+            return
+        for i, v in enumerate(node):
+            leaves(v, prefix + "/" + str(i), out)
+    else:
+        out.add(prefix)
+
+
+try:
+    with open(sys.argv[1], encoding="utf-8") as f:
+        old = json.load(f)
+    with open(sys.argv[2], encoding="utf-8") as f:
+        new = json.load(f)
+except Exception:
+    sys.exit(1)
+
+old_leaves = set()
+new_leaves = set()
+leaves(old, "", old_leaves)
+leaves(new, "", new_leaves)
+sys.exit(0 if old_leaves <= new_leaves else 1)
+PYEOF
+    rc=$?
+  else
+    rc=1
+  fi
+  rm -f "$a" "$b"
+  return "$rc"
+}
+
+# v4_disposition_for <path> -- the name of the disposition that forgives <path>'s divergence, or
+# nothing when none does. The precedence is fixed and ordered weakest-forgiveness-first: the
+# existing line-survival exemption, then the task's own verified pin, then the repository's own
+# declaration corroborated by structural survival.
+v4_disposition_for() {
+  local p="$1"
+  if v4_path_intact "$p"; then printf 'exemption'; return 0; fi
+  if v4_pinned_anchor "$p"; then printf 'pinned_anchor'; return 0; fi
+  if v4_generator_owned "$p" && v4_structure_survived "$p"; then
+    printf 'generated_path'
+    return 0
+  fi
+  return 1
 }
 if [ "${#paths[@]}" -gt 0 ]; then
   mismatched=()
@@ -448,18 +665,39 @@ if [ "${#paths[@]}" -gt 0 ]; then
   if [ "${#mismatched[@]}" -gt 0 ]; then
     detail=""
     intact="true"
+    unforgiven=""
+    # RANK: the weakest (most forgiving) disposition any diverged path needed. The recorded
+    # `v4.disposition` is that one, because it is the strongest claim the proof can honestly
+    # make about the whole set; `v4.path_dispositions` carries the per-path detail beside it.
+    v4_rank=0
+    v4_path_dispositions="{}"
     for p in "${mismatched[@]}"; do
       offenders="$(g log --format='%h %s' "${end_commit}..${tip}" -- "$p" 2>/dev/null | paste -sd';' - | sed 's/;/; /g')"
       detail="${detail:+${detail} | }${p} <- ${offenders:-no commit found}"
-      v4_path_intact "$p" || intact="false"
+      if p_disp="$(v4_disposition_for "$p")"; then
+        case "$p_disp" in
+          exemption) [ "$v4_rank" -ge 1 ] || v4_rank=1 ;;
+          pinned_anchor) [ "$v4_rank" -ge 2 ] || v4_rank=2 ;;
+          generated_path) v4_rank=3 ;;
+        esac
+        v4_path_dispositions="$(jq -c --arg k "$p" --arg v "$p_disp" '. + {($k): $v}' \
+          <<<"$v4_path_dispositions" 2>/dev/null || printf '%s' "$v4_path_dispositions")"
+      else
+        intact="false"
+        unforgiven="${unforgiven:+${unforgiven}, }${p}"
+      fi
     done
     if [ "$intact" = "true" ]; then
-      v4_disposition="exemption"
-      v4_reason="${#mismatched[@]} path(s) differ from the task's end commit ${end_commit:0:12}, but every net-added line of the task's own diff over each is present verbatim at the tip of '${integration_branch}', so the divergence is attributable entirely to other tasks' non-conflicting edits: ${detail}"
-      echo "LANDING-EXEMPT task ${task_number} [V4 blob equality]: ${#mismatched[@]} path(s) of the task differ between the tip of '${integration_branch}' and the task's end commit ${end_commit:0:12}, but the task's own added content was verified intact at the tip for each: ${detail}." >&2
+      case "$v4_rank" in
+        3) v4_disposition="generated_path" ;;
+        2) v4_disposition="pinned_anchor" ;;
+        *) v4_disposition="exemption" ;;
+      esac
+      v4_reason="${#mismatched[@]} path(s) differ from the task's end commit ${end_commit:0:12}, and each is forgiven by a V4 disposition recomputed at verification time (per-path: $(printf '%s' "$v4_path_dispositions")): ${detail}"
+      echo "LANDING-EXEMPT task ${task_number} [V4 blob equality]: ${#mismatched[@]} path(s) of the task differ between the tip of '${integration_branch}' and the task's end commit ${end_commit:0:12}, but each was verified represented at the tip by disposition $(printf '%s' "$v4_path_dispositions"): ${detail}." >&2
     fi
     [ "$intact" = "true" ] ||
-    refuse 12 "V4 blob equality" "${#mismatched[@]} path(s) of the task differ between the tip of '${integration_branch}' and the task's end commit ${end_commit:0:12}, changed afterwards by: ${detail}. No ref was changed. Remedy: reconcile the named commit(s) with the task's work in a new commit under the task's subject convention, then re-run."
+    refuse 12 "V4 blob equality" "${#mismatched[@]} path(s) of the task differ between the tip of '${integration_branch}' and the task's end commit ${end_commit:0:12}, changed afterwards by: ${detail}. Of those, no V4 disposition covers: ${unforgiven}. No ref was changed. Remedy: reconcile the named commit(s) with the task's work in a new commit under the task's subject convention, then re-run."
   fi
 fi
 
@@ -525,8 +763,7 @@ fi
 
 # phases: the completed phase headings of the task's newest plan file.
 phases="[]"
-task_dir=""
-[ -n "$project_name" ] && task_dir="$(task_lookup_dir "$task_number" "$project_name" "$PROJECT_ROOT" 2>/dev/null || true)"
+task_dir="$(landing_task_dir)"
 plan_file=""
 if [ -n "$task_dir" ] && [ -d "${task_dir}/plans" ]; then
   plan_file="$(find "${task_dir}/plans" -maxdepth 1 -type f -name '*.md' 2>/dev/null | LC_ALL=C sort | tail -n 1)"
@@ -550,12 +787,12 @@ proof="$(jq -n -c \
   --argjson paths "$(json_array "${paths[@]}")" --argjson shared "$(json_array "${shared[@]}")" \
   --argjson phases "$phases" --argjson ssc "$source_store_commits" \
   --arg v2d "$v2_disposition" --arg v2r "$v2_reason" \
-  --arg v4d "$v4_disposition" --arg v4r "$v4_reason" \
+  --arg v4d "$v4_disposition" --arg v4r "$v4_reason" --argjson v4p "$v4_path_dispositions" \
   '{task_number: $task, session_id: $session, landed_at: $landed, integration_branch: $branch,
     commits: $commits, end_commit: $end, tip_at_verification: $tip, paths: $paths,
     shared_paths: $shared, phases: $phases, source_store_commits: $ssc,
     v2: {disposition: $v2d, reason: $v2r},
-    v4: {disposition: $v4d, reason: $v4r}}' 2>/dev/null || true)"
+    v4: {disposition: $v4d, reason: $v4r, path_dispositions: $v4p}}' 2>/dev/null || true)"
 
 appended=""
 [ -n "$proof" ] && appended="$(batch_admission_append_landing_proof "$record" "$proof")"

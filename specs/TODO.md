@@ -35,7 +35,7 @@ next_project_number: 940
 
 ### Per Task Challenge Snapshot Slots
 
-936 [PLANNED] — Give each task its own challenge snapshot slot
+936 [IMPLEMENTING] — Give each task its own challenge snapshot slot
 
 ## Tasks
 
@@ -106,7 +106,7 @@ Removes: nothing; no existing path submits an existing commit. Net: +400.
 ---
 
 ### 936. Give each task its own challenge snapshot slot
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: Per-task challenge snapshot slots
 - **Dependencies**: None

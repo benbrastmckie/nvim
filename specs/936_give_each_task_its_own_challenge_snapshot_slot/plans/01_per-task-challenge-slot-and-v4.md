@@ -1,7 +1,7 @@
 # Implementation Plan: Task #936
 
 - **Task**: 936 - Give each task its own challenge snapshot slot, and decide what V4 asserts for a regenerated path
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 7.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/936_give_each_task_its_own_challenge_snapshot_slot/reports/01_per-task-challenge-slot-and-v4.md
@@ -123,7 +123,7 @@ share a wave rather than being serialized.
 
 ---
 
-### Phase 1: V4 dispositions and the argv repair [NOT STARTED]
+### Phase 1: V4 dispositions and the argv repair [IN PROGRESS]
 
 **Goal**: V4 stops refusing a diverged path whose task-local pin still verifies or whose
 regeneration a repository has declared and whose structure survived, without losing its ability to
@@ -131,35 +131,35 @@ detect real loss — and stops dying on a long line.
 
 **Tasks**:
 
-- [ ] Replace `v4_path_intact`'s `grep -qxF -- "$added"` (task-landing-verify.sh:439) with a form
+- [x] Replace `v4_path_intact`'s `grep -qxF -- "$added"` (task-landing-verify.sh:439) with a form
       that never passes blob content as an argv element — feed the needle on stdin
       (`grep -qxF -f -`) or do the whole containment check in one `python3 -I` pass over both
-      blobs. This is R5 and it lands regardless of the two dispositions below.
-- [ ] Add a `v4_pinned_anchor <path>` predicate (R3, Part 1 — the `Challenge.lean` direction): scan
+      blobs. This is R5 and it lands regardless of the two dispositions below. *(completed: one `grep -qxFvf` pass over two files; no blob content in argv)*
+- [x] Add a `v4_pinned_anchor <path>` predicate (R3, Part 1 — the `Challenge.lean` direction): scan
       JSON files under the task's own `specs/{NNN}_{SLUG}/` for an object carrying all three of
       `commit`, `content_sha256`, and a key whose string value equals the diverged path; for each
       match, recompute `git show <pin.commit>:<path> | sha256sum` and require it to equal the
       recorded `content_sha256`. Name no file and no module: the predicate reads task-local JSON
-      and takes the path from it.
-- [ ] Add a `v4_generator_owned <path>` predicate (R4, Part 2 — the certificate direction, a
+      and takes the path from it. *(completed)*
+- [x] Add a `v4_generator_owned <path>` predicate (R4, Part 2 — the certificate direction, a
       distinct body of work from the pinned-anchor predicate above, not a variant of it): read a
       new top-level `generator_owned_paths` key from the repository's `.claude-extensions.json`
       under the same guarded-source/fail-open pattern `specs-ignore-lib.sh` already uses at
       `task-landing-verify.sh:175-180`, and match the diverged path against its globs. Every
       absence condition (no file, no `jq`, key absent, empty array) resolves to "not declared",
-      which forgives nothing.
-- [ ] Add a `v4_structure_survived <path>` predicate: parse the path as JSON at both `$end_commit`
+      which forgives nothing. *(completed: inline fail-open reader of `generator_owned_paths`)*
+- [x] Add a `v4_structure_survived <path>` predicate: parse the path as JSON at both `$end_commit`
       and `$tip` under `python3 -I`, and require every structural leaf *pointer* present in the
       task's version to still be present at the tip. **Leaf-pointer presence, never leaf-value
       equality** — the live regeneration moved exactly one value (`/identity`, the certificate's
       own self-digest) while dropping zero of 11,866 pointers, so a value-equality rule would still
-      refuse. A path that does not parse as JSON at both ends fails this predicate.
-- [ ] Wire the three predicates into the V4 decision block (`task-landing-verify.sh:443-464`) in
+      refuse. A path that does not parse as JSON at both ends fails this predicate. *(completed: leaf-pointer presence under `python3 -I`)*
+- [x] Wire the three predicates into the V4 decision block (`task-landing-verify.sh:443-464`) in
       this precedence: existing line-survival exemption, then `v4_pinned_anchor`, then
       (`v4_generator_owned` AND `v4_structure_survived`). Record the applying disposition in the
       proof's `v4` field as `pinned_anchor` or `generated_path`, alongside the existing
       `blob_equality` and `exemption` values, and extend the V4 contract prose at
-      `task-landing-verify.sh:58-68` to describe both new dispositions.
+      `task-landing-verify.sh:58-68` to describe both new dispositions. *(completed: per-path dispositions plus a `path_dispositions` proof field)*
 - [ ] Add the pinned-anchor fixtures to `test-task-landing-verify.sh` (R6): a task commits a file
       and records a `{commit, <path>, content_sha256}` manifest under its own `specs/` dir, a later
       commit replaces the file wholesale -> passes with `jq -r '.v4.disposition'` equal to
