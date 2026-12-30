@@ -1,10 +1,142 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 24,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/936_give_each_task_its_own_challenge_snapshot_slot/summaries/01_per-task-challenge-slot-and-v4-summary.md",
+      "summary": "Per-task challenge slot, three V4 dispositions, the argv repair, the new declaration schema, and the two-repository acceptance measurement"
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Gave every lean4 task its own Challenge{task_number} snapshot slot (widening --check's resolution exclusion to every manifest-recorded challenge_path first, as the blocking prerequisite) and taught task-landing-verify.sh's V4 two verified dispositions -- a recomputed task-local pin and a repository-declared generator-owned path corroborated by structural leaf-pointer survival -- plus an unconditional argv-length repair in v4_path_intact. Both consumer tasks that were refused now pass task-landing-verify.sh --check with no grant, each by the predicted disposition, with all six sibling snapshot-taking tasks still passing."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/task-landing-verify.sh",
+    "agent-system/extensions/core/scripts/tests/test-task-landing-verify.sh",
+    "agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh",
+    "agent-system/extensions/lean/scripts/tests/test-lean-challenge-snapshot.sh",
+    "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+    "agent-system/extensions/lean/context/project/lean4/domain/challenge-snapshot.md",
+    "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/lean/index-entries.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "grep's -f PATTERNFILE form is the way to test line containment without putting content in argv: `grep -qxFvf <haystack> <needles>` exits 0 exactly when some needle has NO full-line match, so the verdict inverts to the caller's return. Linux's per-argument MAX_ARG_STRLEN is 131,072 bytes independent of ARG_MAX, so `grep -qxF -- \"$line\"` dies with 'Argument list too long' on any line past 128 KiB -- and a caller reading that nonzero status as a content verdict silently gets the wrong answer. Verified equivalent to a per-line loop on empty-needles, empty-haystack, both-empty and 789-KiB-line inputs.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/936_give_each_task_its_own_challenge_snapshot_slot/summaries/01_per-task-challenge-slot-and-v4-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "grep",
+        "argv-limit",
+        "MAX_ARG_STRLEN",
+        "line-containment",
+        "shell"
+      ]
+    },
+    {
+      "content": "A fixture built around a measured environment constant should re-measure it against its own data rather than hard-code the figure. The regenerated-artifact fixture asserts that ITS OWN generated line cannot be passed as one argv element (by attempting exactly that and requiring failure), so on a machine with a larger limit the case fails loudly as proving nothing instead of silently passing for the wrong reason.",
+      "category": "PATTERN",
+      "source_artifact": "specs/936_give_each_task_its_own_challenge_snapshot_slot/summaries/01_per-task-challenge-slot-and-v4-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "test-fixture",
+        "environment-constant",
+        "self-confirming",
+        "threshold"
+      ]
+    },
+    {
+      "content": "When a positive fixture's verdict would be the same with and without the fix, it is not a regression test for that fix. The regenerated-artifact fixture has the long line but passes by a different predicate either way; a separate case whose long line SURVIVES at the tip -- so only the repaired containment check can forgive it -- is what actually exercises the repair. Check which predicate decides the fixture, not just whether the fixture's input looks like the motivating case.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/936_give_each_task_its_own_challenge_snapshot_slot/summaries/01_per-task-challenge-slot-and-v4-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "regression-test",
+        "fixture-design",
+        "load-bearing",
+        "predicate"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "git-commit-phase.sh --objective narrowing",
+      "predicate": "constraint is",
+      "value": "Passing --objective ID narrows the derived stage list to that ONE objective's files_touched array; the per-phase form (no --objective) unions every objective's array. A commit meant to cover several objectives must omit --objective, or paths recorded under the other objectives are left dirty. The script's own post-commit dirty-and-unnamed sweep catches this by name, but only for paths inside the declared file_scope.",
+      "ko_type": "constraint",
+      "confidence": 0.95,
+      "source_loc": ".claude/scripts/git-commit-phase.sh:48"
+    },
+    {
+      "subject": "Linux per-argument length limit",
+      "predicate": "measured fact is",
+      "value": "MAX_ARG_STRLEN is exactly 131,072 bytes per argv element on this machine, independent of ARG_MAX (2,097,152). 131,000 bytes passes; 131,072 fails with 'Argument list too long'. Any shell code passing file content as a single argv element is therefore unevaluable for a line over 128 KiB, and a caller that reads the resulting nonzero exit status as a content verdict gets a silently wrong answer rather than an error.",
+      "ko_type": "measurement",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/task-landing-verify.sh v4_path_intact"
+    },
+    {
+      "subject": "V4 forgiveness for a regenerated path",
+      "predicate": "decision is",
+      "value": "The structural rule is leaf-POINTER presence, never leaf-VALUE equality, and this was decided by measurement rather than taste: the motivating library-wide regeneration moved exactly one value (the certificate's own /identity self-digest) while dropping zero of 11,866 pointers, so a value-equality rule would still have refused a regeneration that lost nothing. The declaration is a conjunct and never a verdict -- a declared path is forgiven only when its structure also survived, so a truncated or emptied artifact is still refused however it is declared.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/standards/repo-level-declarations.md"
+    },
+    {
+      "subject": "Minting a new repo-level declaration key versus reusing one",
+      "predicate": "decision is",
+      "value": "generator_owned_paths was minted as a sibling key rather than folded into coupled_generated_surfaces because that key's own standard states it is read at plan-acceptance time by an advisory check with no blocking behaviour. Adding a consumer that can decide a landing verdict would have contradicted the key's written contract and required amending it; a sibling key leaves the advisory contract intact at the cost of one index row and one section. The near-duplicate schema is the accepted price.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/standards/repo-level-declarations.md"
+    },
+    {
+      "subject": "Per-task artifact slots and ambiguity checks",
+      "predicate": "non-obvious constraint is",
+      "value": "Moving a shared artifact to per-task slots at a project root makes every sibling slot a new identifier-resolution candidate, so an ambiguity check that previously saw one copy now sees N. Measured in the motivating repository: three bare theorem names each recur across four tasks' manifests, so landing the per-task slot WITHOUT first widening the resolution exclusion would have converted one landing refusal into four exit-71 check failures. The exclusion must be driven by the same source the slots are -- the manifests -- not by a name pattern, which re-hardcodes the scheme in a second place and stops working under an explicit override.",
+      "ko_type": "constraint",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh do_check"
+    },
+    {
+      "subject": "verify-touched.sh and source-store edits",
+      "predicate": "correction is",
+      "value": "verify-touched.sh resolves run-all.sh in DEPLOYED mode, so a scoped battery run against a source-store edit exercises the still-old deployed copies of both the subject and its test suite -- it cannot witness the change before the redeploy. A green scoped battery before the deploy therefore establishes only that the old deployed tree is internally consistent. Evidence for a pre-redeploy phase must be the direct source-store suite invocation; the true read arrives only on the post-deploy re-run.",
+      "ko_type": "correction",
+      "confidence": 0.9,
+      "source_loc": ".claude/scripts/verify-touched.sh"
+    },
+    {
+      "subject": "A repository's .claude-extensions.json tracking posture",
+      "predicate": "measured fact is",
+      "value": "A consumer repository can gitignore its own .claude-extensions.json (observed: /.claude-extensions.json at .gitignore:8 in a live consumer), making a hand-added sibling declaration key machine-local config with no commit in any repository. A plan that budgets for 'whose commit is this declaration' should check the tracking posture first -- the question may not arise at all.",
+      "ko_type": "measurement",
+      "confidence": 0.85,
+      "source_loc": "/home/benjamin/Projects/Sapience/lean-agents/.gitignore:8"
+    },
+    {
+      "subject": "Recording a verification disposition when several apply at once",
+      "predicate": "decision is",
+      "value": "When a check can forgive several paths by different dispositions, recording a single scalar disposition forces a choice. The resolution taken: the scalar names the WEAKEST (most forgiving) disposition any path needed, because that is the strongest claim the record can honestly make about the whole set, and a sibling per-path object carries the detail so nothing is lost. A task in the motivating repository needs two dispositions at once, so the single-value design the plan assumed was not sufficient.",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798587474_58a5a5",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }

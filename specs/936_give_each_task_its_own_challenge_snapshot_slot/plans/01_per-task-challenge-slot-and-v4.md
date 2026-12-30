@@ -296,7 +296,7 @@ recorded with `challenge_module: "Challenge"`, and every documentation and regis
 
 ---
 
-### Phase 3: Declarations, documentation, redeploy, and the acceptance measurement [IN PROGRESS]
+### Phase 3: Declarations, documentation, redeploy, and the acceptance measurement [COMPLETED]
 
 **Goal**: The new declaration key and the per-task slot are documented where a future reader finds
 them, both deployed trees agree with the source store again, and both already-refused consumer
@@ -330,13 +330,13 @@ tasks pass `task-landing-verify.sh --check` with no `task_status_write` grant.
       agent-system/extensions/core/context/standards/repo-level-declarations.md,agent-system/extensions/lean/context/project/lean4/domain/challenge-snapshot.md`
       to bring both declared `line_count` values back into agreement with the edited files, then
       confirm with `generate-context-line-counts.sh --check`. *(completed: 2 changed, then --check PASSED with 657/657 exact)*
-- [ ] Redeploy this repository's own `.claude/` tree so Gate 5, deferred by both earlier phases, has
-      a tree to pass against.
-- [ ] Redeploy the consumer repository `/home/benjamin/Projects/Sapience/lean-agents`, bringing both
+- [x] Redeploy this repository's own `.claude/` tree so Gate 5, deferred by both earlier phases, has
+      a tree to pass against. *(completed: RESULT=landed_verify_clean, verify-deploy PASS 43/0 — Gate 5 discharged)*
+- [x] Redeploy the consumer repository `/home/benjamin/Projects/Sapience/lean-agents`, bringing both
       edited scripts into its `.claude/scripts/`. Confirm first — by reading, not assuming — that
       its deployed copies were byte-identical to the source store before the redeploy, which the
-      report measured and which makes a plain redeploy sufficient for the script half.
-- [ ] Add the `generator_owned_paths` key to
+      report measured and which makes a plain redeploy sufficient for the script half. *(completed: byte-identical confirmed before and after; the run's landed_verify_red is a pre-existing unrelated task-reference-lint failure in that repository's own content)*
+- [x] Add the `generator_owned_paths` key to
       `/home/benjamin/Projects/Sapience/lean-agents/.claude-extensions.json`, declaring the
       certificate glob (`LeanAgentsBook/*/book.cert.json`, the exact shape commit `b058cdc8`'s 17
       paths all match). **Confirm the file exists and carries no such key before editing** — it did
@@ -344,18 +344,18 @@ tasks pass `task-landing-verify.sh --check` with no `task_status_write` grant.
       `uncommittable_paths` all absent; if a key is already present, extend it rather than replacing
       it. This is a declaration of fact about that repository, sited at the project root outside
       `.claude/**`, and is the mechanism `repo-level-declarations.md`'s "Why
-      `.claude-extensions.json` Survives a Hand-Authored Sibling Key" section documents.
-- [ ] Run `bash .claude/scripts/task-landing-verify.sh 166 --session <sid> --check` in the consumer
-      repository and confirm it passes with disposition `pinned_anchor`, no grant.
-- [ ] Run `bash .claude/scripts/task-landing-verify.sh 163 --session <sid> --check` in the consumer
+      `.claude-extensions.json` Survives a Hand-Authored Sibling Key" section documents. *(completed: key confirmed absent, then added as `["LeanAgentsBook/*/book.cert.json"]`; glob re-derived from b058cdc8's 17 paths)*
+- [x] Run `bash .claude/scripts/task-landing-verify.sh 166 --session <sid> --check` in the consumer
+      repository and confirm it passes with disposition `pinned_anchor`, no grant. *(completed: exit 0, disposition pinned_anchor, no grant)*
+- [x] Run `bash .claude/scripts/task-landing-verify.sh 163 --session <sid> --check` in the consumer
       repository and confirm it passes on **both** of its diverged paths — `Challenge.lean` via
       `pinned_anchor` and the certificate via `generated_path` — no grant. If 163 still refuses, the
-      declaration glob or the structural predicate is wrong; do not reach for a grant.
-- [ ] Record in the task's issue log whether the consumer repository's commit of the
+      declaration glob or the structural predicate is wrong; do not reach for a grant. *(completed: exit 0, pinned_anchor on Challenge.lean and generated_path on the certificate, no grant)*
+- [x] Record in the task's issue log whether the consumer repository's commit of the
       `.claude-extensions.json` key is in scope for this task's own commits or belongs to that
       repository's own operator — it is a different git repository, so this task's scoped staging
       must not attempt to stage it (see `context/standards/git-staging-scope.md`'s
-      different-repository containment nuance).
+      different-repository containment nuance). *(completed: the file is gitignored and untracked there, so there is no commit in either repository and this task's scoped staging has nothing to attempt)*
 
 **Timing**: 1.5 hours
 
@@ -411,18 +411,18 @@ regeneration is scheduled here rather than deferred.
 
 ## Testing & Validation
 
-- [ ] Pinned-anchor positive fixture passes with `.v4.disposition == "pinned_anchor"`.
-- [ ] Pinned-anchor negative twin (wrong recorded hash) refuses with exit 12.
-- [ ] Regenerated-artifact positive fixture (one line > 131,072 bytes, declared glob, every leaf
-      pointer preserved) passes with `.v4.disposition == "generated_path"`.
-- [ ] Regenerated-artifact negative twin (declaration absent) refuses with exit 12.
-- [ ] Regenerated-artifact negative twin (one leaf pointer dropped) refuses with exit 12.
-- [ ] Existing `core: hand edit` over `src/a.txt` still refuses with exit 12, unchanged.
-- [ ] Two task numbers produce two distinct slots; neither snapshot commit changes the other's file.
-- [ ] Two co-resident slots sharing a bare `theorem_names` entry do not produce exit 71.
-- [ ] `test-lean-challenge-snapshot.sh` M1 and M3 pass reading `challenge_path` from the manifest.
-- [ ] `generate-context-line-counts.sh --check` exits 0 after both markdown edits.
-- [ ] Consumer tasks 163 and 166 both pass `--check` after redeploy and declaration, no grant.
+- [x] Pinned-anchor positive fixture passes with `.v4.disposition == "pinned_anchor"`. *(verified)*
+- [x] Pinned-anchor negative twin (wrong recorded hash) refuses with exit 12. *(verified)*
+- [x] Regenerated-artifact positive fixture (one line > 131,072 bytes, declared glob, every leaf
+      pointer preserved) passes with `.v4.disposition == "generated_path"`. *(verified: the fixture measures the per-argv limit against its own 200,039-byte line rather than inheriting the figure)*
+- [x] Regenerated-artifact negative twin (declaration absent) refuses with exit 12. *(verified)*
+- [x] Regenerated-artifact negative twin (one leaf pointer dropped) refuses with exit 12. *(verified)*
+- [x] Existing `core: hand edit` over `src/a.txt` still refuses with exit 12, unchanged. *(verified: byte-for-byte unchanged)*
+- [x] Two task numbers produce two distinct slots; neither snapshot commit changes the other's file. *(verified: cases S1a/S1b/S1c)*
+- [x] Two co-resident slots sharing a bare `theorem_names` entry do not produce exit 71. *(verified: case S2a, with S2b confirming the exclusion is load-bearing)*
+- [x] `test-lean-challenge-snapshot.sh` M1 and M3 pass reading `challenge_path` from the manifest. *(verified)*
+- [x] `generate-context-line-counts.sh --check` exits 0 after both markdown edits. *(verified: 657/657 exact)*
+- [x] Consumer tasks 163 and 166 both pass `--check` after redeploy and declaration, no grant. *(verified: both exit 0, with the predicted dispositions and no grant)*
 
 ## Artifacts & Outputs
 
