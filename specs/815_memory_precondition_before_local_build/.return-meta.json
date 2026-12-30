@@ -1,10 +1,129 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 27,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/815_memory_precondition_before_local_build/summaries/01_memory-precondition-default-and-floor-summary.md",
+      "summary": "Flipped lake-build-guard.sh's build-mode memory deferral to the default with a --proceed-on-pressure opt-out, added an opt-in absolute floor and target-peak-plus-buffer parameters, settled both live call sites, redeployed, and recorded before/after timings."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Flipped lake-build-guard.sh's build mode to defer on memory pressure by default (exit 76) with an explicit --proceed-on-pressure opt-out; added an opt-in absolute MemAvailable floor and caller-supplied target-peak-plus-buffer parameters, additive to the existing ratio/PSI signals and never a hardcoded default; settled both live script callers (lean-sorry-census.sh, lean-comparator-run.sh) to pass the opt-out explicitly; and redeployed so the flip reaches real builds, with before/after timings showing no regression (39-43 ms across all three measurements)."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/lake-build-guard.sh",
+    "agent-system/extensions/core/scripts/tests/test-lake-build-guard.sh",
+    "specs/815_memory_precondition_before_local_build/records/guard-timing-baseline.md",
+    "agent-system/extensions/lean/scripts/lean-sorry-census.sh",
+    "agent-system/extensions/lean/scripts/lean-comparator-run.sh",
+    "agent-system/extensions/lean/scripts/tests/test-lean-sorry-census.sh",
+    "agent-system/extensions/lean/scripts/tests/test-lean-comparator-run.sh",
+    "agent-system/extensions/lean/context/project/lean4/operations/multi-instance-optimization.md",
+    "agent-system/extensions/lean/index-entries.json",
+    ".claude-extensions.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When extending an existing test-fixture builder function (e.g. a stub-script generator like make_stub_guard()) to add a new capability such as argv logging, add it as an OPTIONAL trailing parameter with a default-empty guard inside the generated heredoc, rather than changing the function's required signature or inventing a parallel builder. This preserves every existing call site unchanged while letting a new test case opt in to the richer behavior -- the same convention the comparator suite's write_guard_stub()/Case G1 already used, now mirrored into a sibling suite that lacked it.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/815_memory_precondition_before_local_build/summaries/01_memory-precondition-default-and-floor-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "test-fixture",
+        "stub-script",
+        "argv-logging",
+        "optional-parameter",
+        "shell-test-convention"
+      ]
+    },
+    {
+      "content": "verify-touched.sh's OWED-NOT-PAID fallback can fire on a path a dispatch itself just wrote as part of ITS OWN verification record (e.g. a specs/{task}/records/*.md file), not only on a genuinely unmapped source path -- because no suite/gate covers bare specs/** prose. This mechanically fails the unrelated repo-health audit test-suite-selection-data-shape.sh ('live-corpus class coverage'). This is sanctioned, not a regression: the owed row is append-only and deferred to the once-per-invocation orchestrate-batch-gate.sh close, which discharges it. Do not hand-edit or delete the owed row to 'fix' this -- the correct response is recording the deferral in the phase's own verification notes.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/815_memory_precondition_before_local_build/summaries/01_memory-precondition-default-and-floor-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "verify-touched",
+        "owed-record",
+        "batch-gate-deferral",
+        "suite-selection",
+        "specs-records"
+      ]
+    },
+    {
+      "content": "When flipping a shell script's compiled-in boolean default (e.g. DEFER_ON_PRESSURE=false -> true) that callers already set explicitly via a flag, keep the OLD flag name accepted as a redundant affirmation of the new default, and add a NEW flag for the opt-out, rather than repurposing or removing the old flag. Every existing documented invocation and every existing test that passes the old flag then keeps working unchanged, and the new default is still explicit and discoverable via the new flag's name.",
+      "category": "PATTERN",
+      "source_artifact": "specs/815_memory_precondition_before_local_build/summaries/01_memory-precondition-default-and-floor-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "default-flip",
+        "backward-compatible-flag",
+        "cli-design",
+        "opt-out",
+        "shell-script"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "lake-build-guard.sh build mode",
+      "predicate": "decision is",
+      "value": "build mode's memory-pressure deferral is now the default (exit 76, no build launched); the prior warn-and-proceed behavior is preserved only via an explicit --proceed-on-pressure opt-out. The old --defer-on-pressure flag is kept accepted as a now-redundant affirmation of the default, never removed.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lake-build-guard.sh"
+    },
+    {
+      "subject": "shared build-guard script defaults",
+      "predicate": "finding is",
+      "value": "a round absolute memory figure carried in a task description (e.g. '20 GiB floor') may trace to one consuming repository's own measured peak on its own machine, not a universal constant -- a shared script must never adopt it as its own internal default. The correct shape is an opt-in, caller-supplied parameter (lake-build-guard.sh's --min-available-gib/--target-peak-gib), left unset by default.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lake-build-guard.sh"
+    },
+    {
+      "subject": "lake-build-guard.sh absolute floor",
+      "predicate": "decision is",
+      "value": "the guard's 'never hardcoded byte/GB constants -- ratios and percentages only' internal-defaults commitment was amended, not eroded, to admit an opt-in absolute MemAvailable floor and an optional target-peak-plus-buffer, both caller-supplied and unset by default; the carve-out is recorded explicitly at the commitment's own site.",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lake-build-guard.sh"
+    },
+    {
+      "subject": "verify-touched.sh OWED-NOT-PAID classification",
+      "predicate": "finding is",
+      "value": "a specs/**/records/*.md file a dispatch writes as its own verification record, when passed as an explicit touched path to verify-touched.sh, is classified OWED-NOT-PAID (no suite/gate covers bare specs/** prose) and recorded as an open, undischarged row in that task's full-sweep-owed.jsonl. This mechanically fails the unrelated test-suite-selection-data-shape.sh audit until orchestrate-batch-gate.sh's once-per-invocation close discharges it -- expected and by design, never hand-fixed.",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "specs/815_memory_precondition_before_local_build/records/guard-timing-baseline.md"
+    },
+    {
+      "subject": ".claude-extensions.json cross-task staleness",
+      "predicate": "finding is",
+      "value": "under a multi-task /orchestrate batch, .claude-extensions.json can sit dirty and uncommitted between sibling tasks as each runs deploy-headless.sh, which regenerates the WHOLE file unconditionally. A dirty copy's source_git_head/source_content_digest fields can reflect a DIFFERENT sibling task's own already-landed commits, not the current task's edits -- re-read and verify what a pending diff actually contains before assuming a stale plan-time description of it ('pure key reordering') still holds.",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "specs/815_memory_precondition_before_local_build/records/guard-timing-baseline.md"
+    },
+    {
+      "subject": "Lean memory-pressure origin incident (2026-12-11, sapience-hackathon)",
+      "predicate": "finding is",
+      "value": "re-deriving the origin incident's own reported figures (lowest available memory 0.0 GiB, lowest free swap 3.6 GiB on a 31.5 GiB swap total) against the guard's existing ratio thresholds shows both the MemAvailable-ratio and swap-in-use-ratio checks would already have fired at that moment -- the sweep proceeded anyway because build mode's default was warn-and-proceed, not because the threshold SHAPE was wrong. A 20 GiB absolute floor would not have fired any earlier than the ratio check did.",
+      "ko_type": "finding",
+      "confidence": 0.75,
+      "source_loc": "specs/815_memory_precondition_before_local_build/plans/01_memory-precondition-default-and-floor.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798609508_18bbbc",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 27
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
+  }
 }

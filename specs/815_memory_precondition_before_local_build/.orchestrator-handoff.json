@@ -1,28 +1,21 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phase": "implement",
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Authored a three-phase plan for task 815: flip lake-build-guard.sh's build-mode memory deferral to the default with a --proceed-on-pressure opt-out, add the task's absolute floor as opt-in caller-supplied parameters (never a hardcoded default) with the ratios-only commitment amended at its own site, settle every live call site, then redeploy and record before/after timings. Plan-time re-checks closed all three residuals the research report left open: the contention risk is retired (tasks 670 and 533 are archived, no live file_scope overlap), gates 3 and 5 measured PASS at starting commit 7d51115c6, and the guard's preflight path timed at a stable 40-42 ms giving the DONE WHEN comparison a plan-committed baseline. Two scope judgments are flagged for review: the plan widens the task's declared edit targets by one file (a third live caller the description and report both missed) and adds a redeploy phase the task did not name. Plan passes validate-artifact.sh in default and --strict mode with zero warnings.",
+  "dispatch_seq": 27,
+  "summary": "Flipped lake-build-guard.sh's build mode to defer on memory pressure by default (exit 76) with an explicit --proceed-on-pressure opt-out, replacing the prior warn-and-proceed default. Added an opt-in absolute MemAvailable floor (--min-available-gib) and a caller-supplied target-peak-plus-buffer (--target-peak-gib / LAKE_BUILD_GUARD_PEAK_BUFFER_GIB), additive to the existing ratio/PSI signals and never a hardcoded default, amending the guard's ratios-only commitment at its own site. Both live script callers (lean-sorry-census.sh, lean-comparator-run.sh) now pass the opt-out explicitly with their reasoning recorded; the comparator's exit-status handling documents why exit 76 can no longer reach its unclassified_failure fallthrough. Redeployed (deploy-headless.sh, RESULT=landed_verify_clean, 43 checks 0 failures, Gates 3 and 5 both PASS) and recorded before/after timings showing no regression (39-43 ms across all three measurements). The guard's own test suite grew from 54 to 62 passing lines; both lean suites gained argv assertions for the new flag.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/815_memory_precondition_before_local_build/plans/01_memory-precondition-default-and-floor.md",
-      "summary": "Three-phase plan flipping lake-build-guard.sh's build-mode memory deferral to the default with an explicit opt-out, adding the absolute floor as opt-in caller-supplied parameters, settling three live call sites, and redeploying."
+      "type": "summary",
+      "path": "specs/815_memory_precondition_before_local_build/summaries/01_memory-precondition-default-and-floor-summary.md",
+      "summary": "Flipped lake-build-guard.sh's build-mode memory deferral to the default with a --proceed-on-pressure opt-out, added an opt-in absolute floor and target-peak-plus-buffer parameters, settled both live call sites, redeployed, and recorded before/after timings."
+    },
+    {
+      "type": "record",
+      "path": "specs/815_memory_precondition_before_local_build/records/guard-timing-baseline.md",
+      "summary": "Plan-time baseline, Phase 1 and Phase 3 re-measurements, the three-way timing comparison, the verdict-unchanged confirmation, and the refusal-cost statement."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; both open decisions were resolved this round and the plan's own plan-time measurements closed every residual the report left open.",
-    "evidence": [
-      "Both open decisions (deferral default, ratio-vs-absolute reconciliation) resolved and implemented as phased work",
-      "Research report's contention risk retired: tasks 670 and 533 confirmed archived, no live file_scope overlap on any target path",
-      "Report's recommended caller re-census run at plan time, finding a third live caller (lean-comparator-run.sh:545) now in scope",
-      "Gates 3 and 5 measured PASS at starting commit 7d51115c6, grounding the redeploy phase rather than assuming it",
-      "Timing baseline measured at plan time (40-42 ms over seven preflight runs), so the DONE WHEN comparison has a plan-committed reference",
-      "Plan passes validate-artifact.sh in both default and --strict mode with zero warnings"
-    ]
-  },
-  "dispatch_seq": 26
+  ]
 }

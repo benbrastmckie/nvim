@@ -13,7 +13,7 @@ next_project_number: 942
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,815,887,941 | -- | neovim, orchestrator, git, ... |
+| 1 | 718,887,941 | -- | neovim, git, cloud-offload |
 | 2 | 883 | 887 | cloud-offload |
 | 3 | 808 | 883 | cloud-offload |
 
@@ -22,10 +22,6 @@ next_project_number: 942
 ### Neovim
 
 718 [NOT STARTED] — Move local email from the Himalaya CLI to notmuch.nvim:...
-
-### Orchestrator
-
-815 [IMPLEMENTING] — Local build safety: make the memory refusal the default and...
 
 ### Git
 
@@ -249,12 +245,13 @@ DONE WHEN. Each part's cases pass in the suites with a stub provider where one a
 ---
 
 ### 815. Local build safety: make the memory refusal the default and reconcile the guard ratio model with a derived absolute floor
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
 - **Research**: [815_memory_precondition_before_local_build/reports/01_memory-precondition-default-and-floor.md]
 - **Plan**: [815_memory_precondition_before_local_build/plans/01_memory-precondition-default-and-floor.md]
+- **Summary**: [815_memory_precondition_before_local_build/summaries/01_memory-precondition-default-and-floor-summary.md]
 
 **Description**: Make a local build's memory refusal the default, and reconcile the guard's ratio-based pressure model with the derived absolute floor this task specifies.
 

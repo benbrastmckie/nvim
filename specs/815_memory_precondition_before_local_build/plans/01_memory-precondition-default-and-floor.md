@@ -1,7 +1,7 @@
 # Implementation Plan: Memory precondition before a local build -- default refusal and derived floor
 
 - **Task**: 815 - Local build safety: make the memory refusal the default and reconcile the guard's ratio model with a derived absolute floor
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/815_memory_precondition_before_local_build/reports/01_memory-precondition-default-and-floor.md
