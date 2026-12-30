@@ -137,6 +137,7 @@ test-lean-mcp-registration.sh	unit	-
 test-lean-plan-compliance-check.sh	unit	-
 test-lean-sorry-census.sh	unit	-
 test-lean-src-roots.sh	unit	-
+test-lean-vacuous-census.sh	unit	-
 test-lint-agent-contracts-await-notification.sh	unit	-
 test-lint-agent-contracts-blockers-admission.sh	unit	-
 test-lint-agent-contracts-handoff-section.sh	unit	-
