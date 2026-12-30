@@ -1168,6 +1168,63 @@ a declared-backend author (in a consumer repository) reads to grow coverage over
 never a blocking gate (`--strict` is opt-in; see that script's own header for the rejected
 blocking-gate alternative).
 
+**The five dispositions an unresolved path takes.** `scripts/lib/unmapped-fallback-lib.sh`
+classifies whatever `suite_resolver_resolve` leaves `UNRESOLVED` into exactly one of five
+outcomes, never silently nothing — its own header is the authoritative statement of each:
+(a) `NO-SUITE-BY-CLASS`, a class row naming real lint suites that read the class corpus-wide;
+(b) an explicit map row, resolved upstream and never seen by this library;
+(c) `OWED`, the cheap declared fallback set now plus a durable `records/full-sweep-owed.jsonl`
+row only a later complete, unnarrowed batch-gate run discharges;
+(d) `COVERED-BY-GATE`, via the reserved `__COVERED_BY_PROJECT_GATE__` sentinel — a mandatory
+gate elsewhere in the same phase close already inspects the class; and
+(e) `NO-GATE-BY-CLASS`, via the reserved `__NO_GATE_EXISTS__` sentinel — **nothing** in the
+repository reads the class, stated with the evidence in the row's own `reason`.
+
+(d) and (e) are opposite assertions, not synonyms, and are deliberately kept as distinct
+sentinels and distinct report headings: (d) claims coverage, (e) claims its absence. Both write
+no owed row, but collapsing them would make every no-coverage record read as coverage to every
+downstream reader. A class with no honest gate takes (e) — a path that genuinely has no gate is
+recorded as having none, never carried as a standing debt no later event can pay, and never
+dressed up as (d). Both sentinels are subject to the same two preflight rules: exempt from the
+suite-existence check when the sentinel is the entire `lints` field, and refused when mixed with
+a real basename.
+
+**Choosing a declaration.** Prefer a real suite list whenever a suite's own PASS/FAIL is
+genuinely sensitive to the class. Reach for (d) when the only thing reading the class live is a
+`verify-deploy.sh` gate rather than a suite — the common case for a lint whose own test suite is
+fixture-driven and therefore, by `suite-selection-noclass.data`'s own header rule, may not be
+named as covering. Reach for (e) only after checking **both** `scripts/gate-registry.data` (no
+row declares a corpus covering the class) **and** every corpus-scanning lint's own pattern list
+under `scripts/lint/` (none passes the class's glob to `lint_corpus_scan_collect_files`), and
+record that evidence in the reason.
+
+**The class census: repository-driven, never hard-coded.** The declared class set must follow
+the classes a repository actually carries, not a list copied from one measurement — the
+distributions genuinely differ (a Neovim configuration repository carries `*.lua` as a
+first-class class; a document repository carries `*.typ` and `*.tsv` and no `*.lua` at all).
+`unmapped_fallback_class_census <project_root>` (read-only) unions two sources — every OPEN row
+across `specs/*/records/full-sweep-owed.jsonl`, and the working tree itself — and emits
+`<class>\t<open_row_count>\t<disposition>` per class, probing a representative CONCRETE path
+rather than a bare extension glob (every row in `suite-selection-noclass.data` is a full
+repo-relative path glob, so a bare `*.md` probe would report a false `UNDECLARED`). Its
+`UNDECLARED` value deliberately does not say `OWED`: whether such a path ultimately lands on OWED
+also depends on the upstream resolver strata this per-path library never runs.
+
+`scripts/verify-touched.sh --class-census` is the consumer surface: it prints that census, adds
+a full-pipeline probe running the real resolver over every open owed row's own path, and exits 0
+having run no suite, lint, or project gate and written or discharged no owed record. The
+corresponding enforcement is a live-corpus assertion in `tests/test-suite-selection-data-shape.sh`
+— a class carrying open owed rows with no declaration fails that suite, and an (e)-classified
+class is named explicitly in the output rather than counted as resolved.
+
+**Discharge is a property of the RUN, not of who incurred the debt.** `orchestrate-batch-gate.sh`'s
+owed sweep enumerates every `specs/*/records/full-sweep-owed.jsonl` under the project root, not
+just the current invocation's own batch: the obligation a row carries is "a later complete,
+unnarrowed batch-gate run", and the row's originating task number is no part of it. The three
+gating conditions are unchanged by that widening — discharge fires only when the gate exited 0,
+the run is not a dry run, and the scope is `full`. `specs/*/records/` deliberately does not reach
+`specs/archive/<task>/records/`: an archived task is closed, and its ledger is history.
+
 ### End-of-run failure roster and the known-failures baseline
 
 `run-all.sh` prints two things beyond the per-suite `[FAIL] <path>` lines: an end-of-run roster

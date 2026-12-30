@@ -210,7 +210,7 @@ is the contingency file it lands in.
 
 ---
 
-### Phase 4: Document, redeploy, and demonstrate the discharge end to end [NOT STARTED]
+### Phase 4: Document, redeploy, and demonstrate the discharge end to end [IN PROGRESS]
 
 **Goal**: The deployed tree carries all three changes, the resolver's disposition list is
 documented, and a real row in the tree carries a non-null `discharged_ts` written by a gate run.
