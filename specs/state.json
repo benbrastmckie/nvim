@@ -1986,34 +1986,28 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1798566211_97c8d2",
-    "recorded_at": "2026-12-29T22:34:15Z",
+    "session_id": "sess_1798587474_58a5a5",
+    "recorded_at": "2026-12-30T01:45:29Z",
     "tasks": [
       {
-        "number": 938,
-        "title": "Let /slice --pr open a request series from a stack line's own landed commits",
+        "number": 934,
+        "title": "Give the owed-verification ledger a resolver for the non-Lean path classes a repository actually carries",
         "outcome": "completed",
-        "milestone": null
+        "milestone": "M12"
       },
       {
-        "number": 939,
-        "title": "Add /slice --config: prompt once for each mode's source and target and save them as the declaration",
+        "number": 936,
+        "title": "Give each task its own challenge snapshot slot",
         "outcome": "completed",
-        "milestone": null
+        "milestone": "M12"
       }
     ],
-    "milestones": [],
+    "milestones": [
+      "M12"
+    ],
     "route_verdicts": [
       {
-        "task": 938,
-        "verdict": "phased_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 938,
+        "task": 934,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
@@ -2021,15 +2015,15 @@
         "disposition": "accepted"
       },
       {
-        "task": 939,
+        "task": 936,
         "verdict": "phased_plan",
-        "phase": "creation",
-        "from_group": "research",
+        "phase": "research",
+        "from_group": "plan",
         "to_group": "plan",
         "disposition": "accepted"
       },
       {
-        "task": 939,
+        "task": 936,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
