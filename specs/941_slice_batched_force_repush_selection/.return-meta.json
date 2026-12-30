@@ -1,0 +1,53 @@
+{
+  "status": "researched",
+  "dispatch_seq": 1,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/941_slice_batched_force_repush_selection/reports/01_slice-batched-force-repush.md",
+      "summary": "Design research for a push_slice_force grant class giving /slice a batched, operator-selected force-with-lease re-push path: measured proof that no existing categorical exclusion needs loosening, the five library wiring points, the two-invocation mint structure, the selection surface, and the measured eager-context ceiling blocker."
+    }
+  ],
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "A new grant class spanning two hooks, a wrapper, a library with five per-class wiring points, a command step, five prose surfaces and a test suite, with one hard external constraint (2 bytes of eager-context headroom) that must be settled before the prose lands.",
+    "evidence": [
+      "14 files mention push_slice_series; the new class touches a comparable set",
+      "five distinct per-class extension points in push-grant-lib.sh, three of which fail quietly if omitted",
+      "measured eager surface 83,598 B against a baseline_bytes ceiling of 83,600 B, with a required ~250-300 B addition to an eager-loaded rule",
+      "library/hook/wrapper changes are independently testable and cost no eager bytes, so a phase boundary falls naturally before the prose edits",
+      "green test baseline established (96/96) so each phase has a comparable gate"
+    ]
+  },
+  "next_steps": "Run /orchestrate 941 to create implementation plan",
+  "memory_candidates": [
+    {
+      "content": "The agent-system's eager-context surface is measured by 'REPO_ROOT=$(pwd) bash agent-system/extensions/core/scripts/measure-eager-context.sh --check', compared against eager_load.baseline_bytes in agent-system/extensions/core/context/config/orchestrator-context-budget.json. Measured 2026-12-30: 83,598 B against a baseline of 83,600 B -- 2 bytes of headroom. Any task adding prose to an eager-loaded rule (rules/*.md, CLAUDE.md fragments) must budget for compaction or a reviewed, dated baseline move; the budget file explicitly forbids silently re-deriving baseline_bytes from a fresh measurement.",
+      "category": "CONFIG",
+      "source_artifact": "specs/941_slice_batched_force_repush_selection/reports/01_slice-batched-force-repush.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["eager-context", "baseline_bytes", "measure-eager-context", "orchestrator-context-budget", "ceiling", "pr-prohibition"]
+    },
+    {
+      "content": "Adding a new push-grant action class touches FIVE places in push-grant-lib.sh, only two of which fail loudly: (1) PG_ACTION_CLASSES -- pg_grant_verify rejects an unregistered class, fail-closed; (2) please-grant.sh's own mint arm -- what makes a class mintable. The three quiet ones: (3) pg_grant_find_match's HEAD_SHA-binding conditional, where an omitted class silently falls into the bare-HEAD branch and dies on any concurrent commit; (4) pg_grant_revoke_scoped's hardcoded two-bucket rule, where a multi-grant class left in the singleton bucket is wiped by the next unrelated mint; (5) pg_grant_expiry_window, where the 600s global is too short for any multi-push class.",
+      "category": "PATTERN",
+      "source_artifact": "specs/941_slice_batched_force_repush_selection/reports/01_slice-batched-force-repush.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["push-grant-lib", "action class", "PG_ACTION_CLASSES", "pg_grant_find_match", "pg_grant_revoke_scoped", "grant wiring"]
+    },
+    {
+      "content": "pg_categorical_excluded's exclusion rules are ordered so that a new force-bearing grant class needs no edit to that function at all: the bare --force/-f rule is class-blind and first; the force refusal for push_slice_series is keyed on that one class name; the default-branch rule is force-keyed and class-blind. Probed live: a hypothetical push_slice_force class at FORCE=lease on a slice/<sid>/<id> ref is admitted, while bare force on any ref, lease on the default branch, and every force form under push_slice_series all stay refused. Note pg_is_default_branch fails CLOSED when neither tier resolves a default branch, so a test fixture must set init.defaultBranch or its lease cases refuse for the wrong reason.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/941_slice_batched_force_repush_selection/reports/01_slice-batched-force-repush.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["pg_categorical_excluded", "force-with-lease", "push_slice_force", "default branch", "fail-closed", "grant exclusions"]
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1798617358_166d7f_941",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 12
+  }
+}
