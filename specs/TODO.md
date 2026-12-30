@@ -30,7 +30,7 @@ next_project_number: 941
 
 ### Git
 
-940 [RESEARCHED] — Fix the three-way validation bind in...
+940 [PLANNED] — Fix the three-way validation bind in...
 
 ### Cloud Offload
 
@@ -45,11 +45,12 @@ next_project_number: 941
 ## Tasks
 
 ### 940. Fix slice series merged slice validation bind
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: general
 - **Topic**: git
 - **Dependencies**: None
 - **Research**: [940_fix_slice_series_merged_slice_validation_bind/reports/01_merged-slice-validation-bind.md]
+- **Plan**: [940_fix_slice_series_merged_slice_validation_bind/plans/01_merged-slice-glob-empty-exemption.md]
 
 **Description**: Fix the three-way validation bind in agent-system/extensions/git/scripts/slice-series.sh that makes a paths-mode slice series unvalidatable once any of its slices merges, observed on a live series whose merged slice is depended on by a still-open one. ss_check_assignment_and_globs refuses 25 glob_empty because the merged slice's declared globs now match zero paths of the target->work_ref difference (its content already landed, so nothing differs there); dropping that merged slice from the candidate, which is the documented remedy, then refuses 26 depends_on_unknown because ss_check_depends_on resolves depends_on targets only against the candidate's own slices[]; and editing the open slice's depends_on to drop the now-dangling reference refuses 29 locked_slice_paths, since Decision D9 makes depends_on immutable for a pushed/open slice and its one narrow escape covers only deletion-shaped paths additions. Neither check nor build can pass in any of the three configurations, so no rebuild, re-push or re-open is reachable for the series' remaining open slices. Exempt a slice whose own state is merged from the zero-hit glob_empty refusal, or let ss_check_depends_on treat a depends_on target that is absent from the candidate but recorded merged in the durable document as satisfied; cover whichever is chosen with a case in agent-system/extensions/git/scripts/tests/test-slice-series.sh.
 

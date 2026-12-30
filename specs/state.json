@@ -5,12 +5,12 @@
     {
       "project_number": 940,
       "project_name": "fix_slice_series_merged_slice_validation_bind",
-      "status": "researched",
+      "status": "planned",
       "task_type": "general",
       "description": "Fix the three-way validation bind in agent-system/extensions/git/scripts/slice-series.sh that makes a paths-mode slice series unvalidatable once any of its slices merges, observed on a live series whose merged slice is depended on by a still-open one. ss_check_assignment_and_globs refuses 25 glob_empty because the merged slice's declared globs now match zero paths of the target->work_ref difference (its content already landed, so nothing differs there); dropping that merged slice from the candidate, which is the documented remedy, then refuses 26 depends_on_unknown because ss_check_depends_on resolves depends_on targets only against the candidate's own slices[]; and editing the open slice's depends_on to drop the now-dangling reference refuses 29 locked_slice_paths, since Decision D9 makes depends_on immutable for a pushed/open slice and its one narrow escape covers only deletion-shaped paths additions. Neither check nor build can pass in any of the three configurations, so no rebuild, re-push or re-open is reachable for the series' remaining open slices. Exempt a slice whose own state is merged from the zero-hit glob_empty refusal, or let ss_check_depends_on treat a depends_on target that is absent from the candidate but recorded merged in the durable document as satisfied; cover whichever is chosen with a case in agent-system/extensions/git/scripts/tests/test-slice-series.sh.",
       "topic": "git",
       "created": "2026-12-30T02:40:54Z",
-      "last_updated": "2026-12-30T03:02:25Z",
+      "last_updated": "2026-12-30T03:12:49Z",
       "audit_verdict": {
         "proposal": {
           "id": "fix_slice_series_merged_slice_validation_bind",
@@ -30,14 +30,12 @@
       },
       "session_id": "sess_1798598865_79075b",
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "The fix is settled and prototype-verified but spans four edit sites across three files, so a short plan naming each site and the verification command adds value without needing phases.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against a mechanically-verified research report that already settled the remedy choice, the single edit site, and the keying decision; no further research, revision, or division needed.",
         "evidence": [
-          "one edit site in ss_check_assignment_and_globs, prototype passes 340/340 existing cases",
-          "two further sites in the same script: the 25 glob_empty exit-code table entry and the function doc comment",
-          "a required correction in commands/slice.md STEP 6, verified false against live code",
-          "two new cases in test-slice-series.sh, one needing a fixture helper the suite does not have",
-          "no dependency ordering between the sites and no shared territory with a live sibling dispatch"
+          "Research reproduced the 25/26/29 bind exit-for-exit and measured remedy B's silent exit-0 build stall, eliminating the second of the task's two offered remedies",
+          "All four correction targets confirmed present on disk at authoring time (slice.md:822, repo-level-declarations.md:778-787, slice-series.sh:569-574, test-slice-series.sh:369-375)",
+          "Both non-final phases' Tier Justification suite lists measured by one suite_selection_select call over each phase's whole declared Files to modify set; validate-artifact.sh reports PASS with only the light-tier size WARN"
         ]
       },
       "route_verdict_history": [
@@ -47,6 +45,13 @@
           "dispatch_seq": 1,
           "timestamp": "2026-12-30T03:02:25Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 2,
+          "timestamp": "2026-12-30T03:12:49Z",
+          "disposition": "accepted"
         }
       ],
       "artifacts": [
@@ -54,9 +59,27 @@
           "path": "specs/940_fix_slice_series_merged_slice_validation_bind/reports/01_merged-slice-validation-bind.md",
           "type": "report",
           "summary": "Reproduces the 25/26/29 merged-slice validation bind in slice-series.sh, refutes the depends_on remedy as a silent build stall, and specifies the glob_empty merged-slice exemption with its two companion doc corrections and test coverage."
+        },
+        {
+          "path": "specs/940_fix_slice_series_merged_slice_validation_bind/plans/01_merged-slice-glob-empty-exemption.md",
+          "type": "plan",
+          "summary": "Three-phase light-tier plan: durable-keyed merged-slice exemption from glob_empty plus two test cases, two prose corrections, redeploy and close."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 1
+      },
+      "file_scope": [
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/git/commands/slice.md",
+        "agent-system/extensions/git/scripts/slice-series.sh",
+        "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+      ]
     },
     {
       "project_number": 887,
